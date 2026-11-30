@@ -139,11 +139,7 @@ Object.assign(UI, {
       defs = `<linearGradient id="chartBarGrad" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="${cfg.color}" stop-opacity="0.95"/>
           <stop offset="100%" stop-color="${cfg.color}" stop-opacity="0.35"/>
-        </linearGradient>
-        <filter id="chartBarGlow" x="-40%" y="-40%" width="180%" height="180%">
-          <feGaussianBlur stdDeviation="2.2" result="b"/>
-          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-        </filter>`;
+        </linearGradient>`;
       cfg.values.forEach((t, i) => {
         if (!Number.isFinite(t)) return;
         const h = Math.max(2, scale(t) * ih);
@@ -200,35 +196,12 @@ Object.assign(UI, {
             <stop offset="100%" stop-color="${cfg.color}" stop-opacity="0"/>
           </linearGradient>`;
       }
-      defs += `
-        <filter id="chartLineGlow" x="-20%" y="-40%" width="140%" height="180%">
-          <feGaussianBlur stdDeviation="3.2" result="blur"/>
-          <feMerge>
-            <feMergeNode in="blur"/>
-            <feMergeNode in="SourceGraphic"/>
-          </feMerge>
-        </filter>
-        <filter id="chartDotGlow" x="-80%" y="-80%" width="260%" height="260%">
-          <feGaussianBlur stdDeviation="1.6" result="blur"/>
-          <feMerge>
-            <feMergeNode in="blur"/>
-            <feMergeNode in="SourceGraphic"/>
-          </feMerge>
-        </filter>`;
       if (mainD) {
         line = `
           ${areaD ? `<path d="${areaD}" fill="url(#${fillId})"/>` : ''}
           <path d="${mainD}" fill="none" stroke="${stroke}" stroke-width="12" stroke-opacity="0.18" stroke-linecap="round" stroke-linejoin="round"/>
           <path d="${mainD}" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
           <path d="${mainD}" fill="none" stroke="${stroke}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`;
-      }
-      if (cfg.gusts) {
-        const gustD = smoothD(seriesPts(cfg.gusts));
-        if (gustD) {
-          line += `
-            <path d="${gustD}" fill="none" stroke="${cfg.gustColor}" stroke-width="7" stroke-opacity="0.22" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="${gustD}" fill="none" stroke="${cfg.gustColor}" stroke-width="2.8" stroke-dasharray="7 5" stroke-linecap="round" stroke-linejoin="round"/>`;
-        }
       }
       dots = cfg.values.map((t, i) => {
         if (!Number.isFinite(t)) return '';
@@ -329,18 +302,17 @@ Object.assign(UI, {
       if (modeBtn) this._setMode(modeBtn.getAttribute('data-mode'));
     });
 
-    let startX = null, startY = null, dx = 0, dy = 0, peakX = 0, peakY = 0, down = false, axis = null;
+    let startX = null, startY = null, dx = 0, dy = 0, peakX = 0, down = false, axis = null;
 
     container.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'touch') return;
       if (e.target.closest('.hourly-chart__modes')) return;
-      down = true; startX = e.clientX; startY = e.clientY; dx = 0; dy = 0; peakX = 0; peakY = 0; axis = null; this._chartDragged = false;
+      down = true; startX = e.clientX; startY = e.clientY; dx = 0; dy = 0; peakX = 0; axis = null; this._chartDragged = false;
     });
     container.addEventListener('pointermove', (e) => {
       if (!down || e.pointerType === 'touch') return;
       dx = e.clientX - startX; dy = e.clientY - startY;
       if (Math.abs(dx) > Math.abs(peakX)) peakX = dx;
-      if (Math.abs(dy) > Math.abs(peakY)) peakY = dy;
       if (axis === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
         axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
       }
@@ -358,7 +330,7 @@ Object.assign(UI, {
       if (e.target.closest('.hourly-chart__modes')) return;
       const t = e.touches[0];
       if (!t) return;
-      down = true; startX = t.clientX; startY = t.clientY; dx = 0; dy = 0; peakX = 0; peakY = 0; axis = null; this._chartDragged = false;
+      down = true; startX = t.clientX; startY = t.clientY; dx = 0; dy = 0; peakX = 0; axis = null; this._chartDragged = false;
     }, { passive: true });
     container.addEventListener('touchmove', (e) => {
       if (!down) return;
@@ -366,7 +338,6 @@ Object.assign(UI, {
       if (!t) return;
       dx = t.clientX - startX; dy = t.clientY - startY;
       if (Math.abs(dx) > Math.abs(peakX)) peakX = dx;
-      if (Math.abs(dy) > Math.abs(peakY)) peakY = dy;
       if (axis === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
         axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
       }

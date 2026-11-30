@@ -12,7 +12,7 @@ Object.assign(UI, {
     const boxes = [];
 
     const precipNow = Utils.formatPrecip(c.precipitation, units) || (units === 'imperial' ? '0 in' : '0 mm');
-    const outlook = (d.time && d.time[0]) ? this.dayOutlook(d.time[0], d, data.hourly, units) : null;
+    const outlook = (d.time && d.time[0]) ? this.dayOutlook(d.time[0], d, data.hourly) : null;
     const popToday = outlook ? outlook.pop : null;
     const precipSub = [];
     if (popToday != null) precipSub.push(`${popToday}% chance today`);
@@ -125,7 +125,7 @@ Object.assign(UI, {
     }
 
     const conditionsGrid = conditions.map((s) => `
-      <div class="conditions-item${s.id ? ` conditions-item--press` : ''}${s.wide ? ` conditions-item--wide` : ''}"${s.id ? ` id="${s.id}"` : ''}>
+      <div class="conditions-item${s.id ? ' conditions-item--press' : ''}"${s.id ? ` id="${s.id}"` : ''}>
         <span class="conditions-item__label">${s.icon ? `<span class="conditions-item__icon">${s.icon}</span>` : ''}${s.label}</span>
         <span class="conditions-item__value">${s.value}</span>
         <span class="conditions-item__sub">${s.sub || ''}${s.id ? `<span class="conditions-item__swap" title="Tap to toggle pressure units">${this._metricIcon('swap')}</span>` : ''}</span>
@@ -265,13 +265,6 @@ Object.assign(UI, {
     if (windSec) windSec.classList.add('hidden');
   },
 
-  // Highest chance on that calendar day, plus whether any hourly stamps are in it.
-  // Today (fromMs set) starts at the current hour. The next morning belongs
-  // to the next day. Omit fromMs for a later day's own hours.
-  daytimeMaxPop(dateStr, hourly, fromMs) {
-    return Utils.windowMaxPop(dateStr, hourly, fromMs, this._tz);
-  },
-
   // Day-row chance is the highest hourly chance from sunrise up to sunset,
   // switching to dusk-to-dawn on today after sunset. The daily maximum is a
   // fallback only when today's window has no hourly stamps at all, or when
@@ -295,7 +288,7 @@ Object.assign(UI, {
       }
     }
     const span = Utils.windowMaxPop(dateStr, hourly, isToday ? Date.now() : null, this._tz, rise, set, nextRise);
-    return Utils.resolveDayPop(span, isToday, dailyMax);
+    return Utils.resolveDayPop(span, dailyMax);
   },
 
   // Chance for the current hour. Current weather has no chance of its own,
@@ -315,13 +308,12 @@ Object.assign(UI, {
 
   // Day row and day modal: the icon on the most daylight hours (sunrise to
   // sunset), switching to dusk-to-dawn on today after sunset.
-  dayOutlook(dateStr, daily, hourly, units) {
+  dayOutlook(dateStr, daily, hourly) {
     if (!daily || !daily.time || dateStr == null) return null;
     const idx = daily.time.indexOf(String(dateStr));
     if (idx < 0) return null;
     const pop = this.meaningfulDayPop(dateStr, daily, hourly);
     const rainSum = daily.rain_sum && daily.rain_sum[idx] != null ? daily.rain_sum[idx] : 0;
-    const snowSum = daily.snowfall_sum && daily.snowfall_sum[idx] != null ? daily.snowfall_sum[idx] : 0;
     const isToday = String(dateStr) === this._todayDateKey();
     const nowMs = isToday ? Date.now() : null;
     const rise = daily.sunrise && daily.sunrise[idx];
@@ -332,22 +324,6 @@ Object.assign(UI, {
     const overnight = !!(isToday && Utils.isAfterSunset(dateStr, nowMs, this._tz, set));
     const iconCode = WeatherIcons.dayIcon(dateStr, hourly, nowMs, this._tz, rise, set, nextRise);
     const shown = WeatherIcons.dayShownAmount(dateStr, hourly, nowMs, this._tz, rise, set, nextRise);
-    return { idx, pop, rainSum, snowSum, iconCode, kind: shown.word, shown, overnight };
-  },
-
-  // Min/max across the 24 hours of a date for a given hourly key (e.g. dew point).
-  dayMinMax(dateStr, hourly, key) {
-    if (!hourly || !hourly.time || !hourly[key]) return null;
-    const prefix = dateStr + 'T';
-    let min = null;
-    let max = null;
-    for (let k = 0; k < hourly.time.length; k++) {
-      if (!String(hourly.time[k] || '').startsWith(prefix)) continue;
-      const v = hourly[key][k];
-      if (v == null || !Number.isFinite(Number(v))) continue;
-      if (min == null || v < min) min = v;
-      if (max == null || v > max) max = v;
-    }
-    return min == null ? null : { min, max };
+    return { pop, rainSum, iconCode, kind: shown.word, shown, overnight };
   },
 });

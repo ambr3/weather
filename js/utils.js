@@ -192,10 +192,6 @@ const Utils = {
     return true;
   },
 
-  // Hourly stamp in the window for dateStr.
-  // nowKey set: that date from the current hour forward, plus the next
-  // date's 00–05 (tonight after midnight). Past hours stay out.
-  // nowKey empty: every hour of dateStr (a later forecast day).
   // Sunrise up to sunset. Missing sun uses 06:00–18:00 local. Past hours stay out.
   // This is not hourOnDate: night hours on the date do not count.
   hourInDaylight(stamp, dateStr, nowKey, riseIso, setIso, tz) {
@@ -243,18 +239,6 @@ const Utils = {
     return ms >= start.getTime() && ms < end.getTime();
   },
 
-  hourInWindow(stamp, dateStr, nowKey) {
-    const t = String(stamp || '');
-    if (t.length < 13 || !dateStr) return false;
-    if (nowKey && t.slice(0, 13) < nowKey) return false;
-    if (t.startsWith(String(dateStr) + 'T')) return true;
-    if (!nowKey) return false;
-    const next = this.nextDateKey(dateStr);
-    if (!next || !t.startsWith(next + 'T')) return false;
-    const hour = Number(t.slice(11, 13));
-    return hour >= 0 && hour < 6;
-  },
-
   // Highest chance from sunrise to sunset. Today drops hours already past.
   // At dusk (after sunset), switches to dusk-to-dawn when nextRiseIso is given,
   // or falls back to hours still ahead on that date.
@@ -286,72 +270,14 @@ const Utils = {
 
   // Daily maximum fills in only when that day has no hourly stamps.
   // Stamps with a null or zero chance do not fall through to the daily maximum.
-  resolveDayPop(span, isToday, dailyMax) {
+  resolveDayPop(span, dailyMax) {
     if (span && span.max != null && span.max > 0) return Math.round(span.max);
     if (span && span.hasHours) return null;
     if (dailyMax == null || !(Number(dailyMax) > 0)) return null;
     return Math.round(Number(dailyMax));
   },
 
-  // Timing, chance, and amount from hours still ahead whose icon is wet.
-  // A cloud or sun hour does not set the percentage, the time, or the millimetres.
-  // Includes tonight after midnight (next date 00:00–05:59). Past hours stay out.
-  // nowObs, when set, is this hour's code and amount, same numbers as the Now icon.
-  rainTiming(dateStr, hourly, nowMs, tz, nowObs) {
-    const empty = { when: '', pop: null, precip: null, hours: [] };
-    if (!dateStr || !hourly || !hourly.time || !hourly.precipitation_probability) return empty;
-    if (typeof WeatherIcons === 'undefined' || !WeatherIcons.hourIcon) return empty;
-    const nowKey = nowMs != null && Number.isFinite(Number(nowMs)) ? this.hourKey(Number(nowMs), tz) : '';
-    const nextKey = nowKey ? this.nextDateKey(dateStr) : '';
-    const slots = [];
-    for (let k = 0; k < hourly.time.length; k++) {
-      const t = String(hourly.time[k] || '');
-      if (!this.hourInWindow(t, dateStr, nowKey)) continue;
-      const pop = hourly.precipitation_probability[k];
-      if (pop == null || !(Number(pop) > 0)) continue;
-      const hour = Number(t.slice(11, 13));
-      if (!Number.isFinite(hour)) continue;
-      let precip = hourly.precipitation && hourly.precipitation[k] != null ? Number(hourly.precipitation[k]) : 0;
-      let snow = hourly.snowfall && hourly.snowfall[k] != null ? Number(hourly.snowfall[k]) : 0;
-      let code = hourly.weather_code ? hourly.weather_code[k] : null;
-      let cloud = hourly.cloud_cover ? hourly.cloud_cover[k] : null;
-      if (nowObs && nowKey && t.slice(0, 13) === nowKey) {
-        if (nowObs.code != null) code = nowObs.code;
-        if (nowObs.precip != null && Number.isFinite(Number(nowObs.precip))) precip = Number(nowObs.precip);
-        if (nowObs.snow != null && Number.isFinite(Number(nowObs.snow))) snow = Number(nowObs.snow);
-        if (nowObs.cloud != null) cloud = nowObs.cloud;
-      }
-      if (!Number.isFinite(precip)) precip = 0;
-      if (!Number.isFinite(snow)) snow = 0;
-      const icon = WeatherIcons.hourIcon(code, pop, precip, snow, cloud);
-      if (!WeatherIcons._isWet(icon)) continue;
-      const onNextNight = nextKey && t.startsWith(nextKey + 'T');
-      slots.push({
-        hour,
-        pop: Number(pop),
-        precip,
-        snow,
-        code: icon,
-        cloud,
-        part: onNextNight ? 'tonight' : this._clockPart(hour),
-      });
-    }
-    if (!slots.length) return empty;
-    const max = Math.max(...slots.map((s) => s.pop));
-    const cut = max >= 50 ? 50 : Math.max(1, max - 15);
-    const picked = slots.filter((s) => s.pop >= cut);
-    const when = this.partPhrase(this._partFlags(picked), true).when;
-    const pop = Math.round(Math.max(...picked.map((s) => s.pop)));
-    const precip = picked.reduce((sum, s) => sum + s.precip, 0);
-    const hours = picked.map((s) => ({
-      pop: s.pop, code: s.code, precip: s.precip, snow: s.snow, cloud: s.cloud,
-    }));
-    return { when, pop, precip, hours };
-  },
-
   // Clock order is early morning, morning, midday, afternoon, evening.
-  // "Tonight" is only the next date's 00:00–05:59, which comes after this evening.
-  // The early hours of a day are not tonight, and a phrase never walks backwards.
   _clockPart(hour) {
     if (hour < 6) return 'early';
     if (hour < 12) return 'morning';
@@ -362,7 +288,7 @@ const Utils = {
 
   _partFlags(slots) {
     const flags = {
-      early: false, morning: false, midday: false, afternoon: false, evening: false, tonight: false,
+      early: false, morning: false, midday: false, afternoon: false, evening: false,
     };
     (slots || []).forEach((s) => {
       const part = s && s.part ? s.part : this._clockPart(s.hour);
@@ -372,7 +298,7 @@ const Utils = {
   },
 
   partPhrase(flags, today) {
-    const order = ['early', 'morning', 'midday', 'afternoon', 'evening', 'tonight'];
+    const order = ['early', 'morning', 'midday', 'afternoon', 'evening'];
     const on = order.filter((k) => flags && flags[k]);
     const point = {
       early: 'in the early morning',
@@ -380,7 +306,6 @@ const Utils = {
       midday: 'around midday',
       afternoon: today ? 'this afternoon' : 'in the afternoon',
       evening: today ? 'this evening' : 'in the evening',
-      tonight: 'tonight',
     };
     const fromWord = {
       early: 'the early morning',
@@ -388,20 +313,16 @@ const Utils = {
       midday: 'midday',
       afternoon: 'the afternoon',
       evening: 'the evening',
-      tonight: 'tonight',
     };
     if (!on.length) return { when: '', span: false };
     if (on.length === 1) return { when: point[on[0]], span: false };
     const has = (k) => on.indexOf(k) !== -1;
     if (has('morning') && has('evening')) {
-      let when = 'through the day';
-      if (has('early')) when = 'from the early morning through the evening';
-      if (has('tonight')) when = has('early') ? 'from the early morning through tonight' : 'through the day and tonight';
+      const when = has('early') ? 'from the early morning through the evening' : 'through the day';
       return { when, span: true };
     }
     const a = on[0];
     const b = on[on.length - 1];
-    if (a === 'evening' && b === 'tonight') return { when: 'tonight', span: false };
     if (a === 'early' && b === 'midday') return { when: 'from the early morning until midday', span: true };
     if (a === 'early' && b === 'morning') return { when: 'through the morning', span: true };
     return { when: `from ${fromWord[a]} through ${fromWord[b]}`, span: true };
@@ -432,64 +353,27 @@ const Utils = {
     return { when: 'through the night', span: true };
   },
 
-  // When the day's shown chance falls. Same hours as the day row: that
-  // calendar day, and today only from the current hour forward. The peak
-  // band matches rainTiming so a small chance does not stretch the phrase.
-  // A dry hour still counts — the percentage is shown even when the icon stays sky.
-  chanceWhen(dateStr, hourly, nowMs, tz) {
-    const empty = { when: '', span: false };
-    if (!dateStr || !hourly || !Array.isArray(hourly.time) || !hourly.precipitation_probability) return empty;
-    const nowKey = nowMs != null && Number.isFinite(Number(nowMs)) ? this.hourKey(Number(nowMs), tz) : '';
-    const slots = [];
-    for (let k = 0; k < hourly.time.length; k++) {
-      const t = String(hourly.time[k] || '');
-      if (!this.hourOnDate(t, dateStr, nowKey)) continue;
-      const pop = hourly.precipitation_probability[k];
-      if (pop == null || !(Number(pop) > 0)) continue;
-      const hour = Number(t.slice(11, 13));
-      if (!Number.isFinite(hour)) continue;
-      slots.push({ hour, pop: Number(pop), part: this._clockPart(hour) });
-    }
-    if (!slots.length) return empty;
-    const max = Math.max(...slots.map((s) => s.pop));
-    const cut = max >= 50 ? 50 : Math.max(1, max - 15);
-    const picked = slots.filter((s) => s.pop >= cut);
-    const hours = picked.map((s) => s.hour);
-    const spanHours = Math.max(...hours) - Math.min(...hours);
-    const peak = picked.reduce((best, s) => (s.pop > best.pop ? s : best), picked[0]);
-    if (spanHours <= 4) return this.partPhrase({ [peak.part]: true }, !!nowKey);
-    return this.partPhrase(this._partFlags(picked), !!nowKey);
-  },
-
   // Peak-chance hours for one day, split into sky hours and wet-icon hours.
   // Day cards pass sun { rise, set, nextRise } and count sunrise to sunset,
   // switching to dusk-to-dawn once today passes sunset.
-  explainChance(dateStr, hourly, nowMs, tz, iconCode, includeTonight, sun) {
+  explainChance(dateStr, hourly, nowMs, tz, iconCode, sun) {
     const out = {
-      when: '', stayWhen: '', span: false, dry: 0, wet: 0, wetWord: '', wetPrecip: 0,
-      allSame: false, staySame: false, tonightWet: false, overnight: false, hours: 0,
+      when: '', span: false, dry: 0, wet: 0, wetWord: '', wetPrecip: 0,
+      allSame: false, overnight: false, hours: 0,
     };
     if (!dateStr || !hourly || !Array.isArray(hourly.time) || typeof WeatherIcons === 'undefined') return out;
     const nowKey = nowMs != null && Number.isFinite(Number(nowMs)) ? this.hourKey(Number(nowMs), tz) : '';
-    const nextKey = includeTonight && nowKey ? this.nextDateKey(dateStr) : '';
     const rise = sun && sun.rise;
     const set = sun && sun.set;
     const nextRise = sun && sun.nextRise;
-    const dusk = !!(
-      !includeTonight && nowKey && nextRise && this.isAfterSunset(dateStr, nowMs, tz, set)
-    );
+    const dusk = !!(nowKey && nextRise && this.isAfterSunset(dateStr, nowMs, tz, set));
     const picture = iconCode != null ? WeatherIcons._group(iconCode) : '';
     let same = picture !== '';
-    let staySame = picture !== '';
-    let stayHours = 0;
     const slots = [];
-    const take = (t) => {
-      if (includeTonight) return this.hourInWindow(t, dateStr, nowKey);
-      if (dusk) return this.hourInOvernight(t, dateStr, nowKey, set, nextRise, tz);
-      if (this.hourInDaylight(t, dateStr, nowKey, rise, set, tz)) return true;
-      return false;
-    };
-    const pushHour = (k, t, tonight) => {
+    const take = (t) => (dusk
+      ? this.hourInOvernight(t, dateStr, nowKey, set, nextRise, tz)
+      : this.hourInDaylight(t, dateStr, nowKey, rise, set, tz));
+    const pushHour = (k, t) => {
       const code = hourly.weather_code ? hourly.weather_code[k] : null;
       const pop = hourly.precipitation_probability ? hourly.precipitation_probability[k] : null;
       const precip = hourly.precipitation && hourly.precipitation[k] != null ? Number(hourly.precipitation[k]) : 0;
@@ -499,10 +383,6 @@ const Utils = {
       const icon = WeatherIcons.hourIcon(code, pop, Number.isFinite(precip) ? precip : 0, Number.isFinite(snow) ? snow : 0, cloud);
       out.hours += 1;
       if (picture && WeatherIcons._group(icon) !== picture) same = false;
-      if (!tonight) {
-        stayHours += 1;
-        if (picture && WeatherIcons._group(icon) !== picture) staySame = false;
-      }
       const p = pop == null ? null : Number(pop);
       if (p == null || !(p > 0)) return;
       const hour = Number(t.slice(11, 13));
@@ -513,33 +393,29 @@ const Utils = {
         pop: p,
         icon,
         precip: Number.isFinite(precip) ? precip : 0,
-        part: dusk ? this._nightPart(t, dateStr) : (tonight ? 'tonight' : this._clockPart(hour)),
+        part: dusk ? this._nightPart(t, dateStr) : this._clockPart(hour),
       });
     };
     let sawWindow = false;
     for (let k = 0; k < hourly.time.length; k++) {
       const t = String(hourly.time[k] || '');
-      const tonight = !!(nextKey && t.startsWith(nextKey + 'T') && this.hourInWindow(t, dateStr, nowKey));
-      if (!take(t) && !tonight) continue;
-      if (!tonight) sawWindow = true;
-      pushHour(k, t, tonight && !this.hourOnDate(t, dateStr, nowKey));
+      if (!take(t)) continue;
+      sawWindow = true;
+      pushHour(k, t);
     }
     if (dusk && sawWindow) {
       out.overnight = true;
-    } else if (!includeTonight && !sawWindow && nowKey) {
+    } else if (!sawWindow && nowKey) {
       slots.length = 0;
       out.hours = 0;
       same = picture !== '';
-      staySame = picture !== '';
-      stayHours = 0;
       for (let k = 0; k < hourly.time.length; k++) {
         const t = String(hourly.time[k] || '');
         if (!this.hourOnDate(t, dateStr, nowKey)) continue;
-        pushHour(k, t, false);
+        pushHour(k, t);
       }
     }
     out.allSame = out.hours > 0 && same;
-    out.staySame = stayHours > 0 && staySame;
     if (!slots.length) return out;
     const max = Math.max(...slots.map((s) => s.pop));
     const cut = max >= 50 ? 50 : Math.max(1, max - 15);
@@ -555,21 +431,17 @@ const Utils = {
         ? this.nightPartPhrase({ [peak.part]: true })
         : this.nightPartPhrase(nFlags);
     } else {
-      const tonight = picked.some((s) => s.part === 'tonight');
-      phrase = (!tonight && spanHours <= 4)
+      phrase = spanHours <= 4
         ? this.partPhrase({ [peak.part]: true }, !!nowKey)
         : this.partPhrase(this._partFlags(picked), !!nowKey);
     }
     out.when = phrase.when;
     out.span = phrase.span;
-    const stay = picked.filter((s) => s.part !== 'tonight');
-    out.stayWhen = !out.overnight && stay.length ? this.partPhrase(this._partFlags(stay), !!nowKey).when : '';
     const words = new Map();
     picked.forEach((s) => {
       if (WeatherIcons._isWet(s.icon)) {
         out.wet += 1;
         out.wetPrecip += s.precip;
-        if (s.part === 'tonight') out.tonightWet = true;
         const word = this.getWeatherDescription(s.icon).toLowerCase();
         words.set(word, (words.get(word) || 0) + 1);
       } else {
@@ -882,33 +754,33 @@ const Utils = {
 
   getAQILevel(aqi, scale) {
     if (aqi == null || !Number.isFinite(Number(aqi))) {
-      return { label: '—', tone: 'good', color: '#4caf50' };
+      return { label: '—', tone: 'good' };
     }
     if (scale === 'us') {
-      if (aqi <= 50) return { label: 'Good', tone: 'good', color: '#4caf50' };
-      if (aqi <= 100) return { label: 'Moderate', tone: 'moderate', color: '#ff9800' };
-      if (aqi <= 150) return { label: 'Unhealthy for sensitive', tone: 'high', color: '#f44336' };
-      if (aqi <= 200) return { label: 'Unhealthy', tone: 'very-high', color: '#9c27b0' };
-      if (aqi <= 300) return { label: 'Very Unhealthy', tone: 'extreme', color: '#880e4f' };
-      return { label: 'Hazardous', tone: 'hazard', color: '#4a148c' };
+      if (aqi <= 50) return { label: 'Good', tone: 'good' };
+      if (aqi <= 100) return { label: 'Moderate', tone: 'moderate' };
+      if (aqi <= 150) return { label: 'Unhealthy for sensitive', tone: 'high' };
+      if (aqi <= 200) return { label: 'Unhealthy', tone: 'very-high' };
+      if (aqi <= 300) return { label: 'Very Unhealthy', tone: 'extreme' };
+      return { label: 'Hazardous', tone: 'hazard' };
     }
-    if (aqi <= 20) return { label: 'Good', tone: 'good', color: '#4caf50' };
-    if (aqi <= 40) return { label: 'Fair', tone: 'fair', color: '#8bc34a' };
-    if (aqi <= 60) return { label: 'Moderate', tone: 'moderate', color: '#ff9800' };
-    if (aqi <= 80) return { label: 'Poor', tone: 'high', color: '#f44336' };
-    if (aqi <= 100) return { label: 'Very Poor', tone: 'very-high', color: '#9c27b0' };
-    return { label: 'Extremely Poor', tone: 'extreme', color: '#880e4f' };
+    if (aqi <= 20) return { label: 'Good', tone: 'good' };
+    if (aqi <= 40) return { label: 'Fair', tone: 'fair' };
+    if (aqi <= 60) return { label: 'Moderate', tone: 'moderate' };
+    if (aqi <= 80) return { label: 'Poor', tone: 'high' };
+    if (aqi <= 100) return { label: 'Very Poor', tone: 'very-high' };
+    return { label: 'Extremely Poor', tone: 'extreme' };
   },
 
   getUVLevel(uvi) {
     if (uvi == null || !Number.isFinite(Number(uvi))) {
-      return { label: '—', tone: 'good', color: '#4caf50' };
+      return { label: '—', tone: 'good' };
     }
-    if (uvi <= 2) return { label: 'Low', tone: 'good', color: '#4caf50' };
-    if (uvi <= 5) return { label: 'Moderate', tone: 'moderate', color: '#ff9800' };
-    if (uvi <= 7) return { label: 'High', tone: 'high', color: '#f44336' };
-    if (uvi <= 10) return { label: 'Very High', tone: 'very-high', color: '#9c27b0' };
-    return { label: 'Extreme', tone: 'extreme', color: '#880e4f' };
+    if (uvi <= 2) return { label: 'Low', tone: 'good' };
+    if (uvi <= 5) return { label: 'Moderate', tone: 'moderate' };
+    if (uvi <= 7) return { label: 'High', tone: 'high' };
+    if (uvi <= 10) return { label: 'Very High', tone: 'very-high' };
+    return { label: 'Extreme', tone: 'extreme' };
   },
 
   getTempColor(value, units) {
@@ -992,10 +864,10 @@ const Utils = {
 
   getPollenLevel(value) {
     if (value == null) return null;
-    if (value < 5) return { label: 'Low', tone: 'good', color: '#4caf50' };
-    if (value < 30) return { label: 'Moderate', tone: 'moderate', color: '#ff9800' };
-    if (value < 100) return { label: 'High', tone: 'high', color: '#f44336' };
-    return { label: 'Very High', tone: 'extreme', color: '#880e4f' };
+    if (value < 5) return { label: 'Low', tone: 'good' };
+    if (value < 30) return { label: 'Moderate', tone: 'moderate' };
+    if (value < 100) return { label: 'High', tone: 'high' };
+    return { label: 'Very High', tone: 'extreme' };
   },
 
   getWeatherDescription(code) {
@@ -1040,13 +912,6 @@ const Utils = {
     } catch {
       return fallback;
     }
-  },
-
-  PLACE_KEYS: ['lastCity', 'lastCountry', 'lastLat', 'lastLon', 'lastPlaceAt', 'weatherCache'],
-
-  /** Always on — last place is kept for WEATHER_CACHE_TTL_MS after last use. */
-  rememberPlace() {
-    return true;
   },
 
   safeSet(key, value) {
@@ -1154,12 +1019,9 @@ const Utils = {
       'temperature_2m_max', 'temperature_2m_min',
       'apparent_temperature_max', 'apparent_temperature_min',
     ];
-    const precipKeys = ['precipitation', 'precipitation_sum', 'rain_sum'];
-    const snowKeys = ['snowfall', 'snowfall_sum'];
-    const windKeys = [
-      'wind_speed_10m', 'wind_gusts_10m',
-      'wind_speed_10m_max', 'wind_gusts_10m_max',
-    ];
+    const precipKeys = ['precipitation', 'rain_sum'];
+    const snowKeys = ['snowfall'];
+    const windKeys = ['wind_speed_10m', 'wind_gusts_10m'];
 
     const mapArr = (obj, key, fn) => {
       if (!obj || obj[key] == null) return;

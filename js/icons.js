@@ -61,25 +61,6 @@ const WeatherIcons = {
     return 'rain';
   },
 
-  // Word for the Now sentence: precip type on the highest-chance hour
-  // whose icon is actually wet. A cloud or sun hour does not become rain.
-  kindFromHours(hours) {
-    let best = null;
-    let bestPop = -1;
-    const list = Array.isArray(hours) ? hours : [];
-    for (let i = 0; i < list.length; i++) {
-      const h = list[i];
-      if (!h) continue;
-      const icon = this.hourIcon(h.code, h.pop, h.precip, h.snow, h.cloud);
-      if (!this._isWet(icon)) continue;
-      const pop = Number(h.pop);
-      if (!Number.isFinite(pop) || pop <= bestPop) continue;
-      bestPop = pop;
-      best = this.precipWord(icon);
-    }
-    return best || '';
-  },
-
   _nowKey(nowMs, tz) {
     if (nowMs == null || !Number.isFinite(Number(nowMs))) return '';
     if (typeof Utils === 'undefined' || !Utils.hourKey) return '';

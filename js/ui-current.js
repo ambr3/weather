@@ -67,8 +67,6 @@ Object.assign(UI, {
       dayHigh,
       dayLow,
       pop: nowPop != null && nowPop > 0 ? Math.round(nowPop) : null,
-      iconCode,
-      isDay,
       iconLive,
     };
 
@@ -196,8 +194,6 @@ Object.assign(UI, {
             <text class="current-weather__compass" id="earthMarkE" x="29.2" y="51.2" text-anchor="middle" dominant-baseline="middle">E</text>
             <text class="current-weather__compass" id="earthMarkW" x="70.8" y="51.2" text-anchor="middle" dominant-baseline="middle">W</text>
           </g>
-          <text class="current-weather__orbit-mark current-weather__orbit-mark--soft" id="orbitMarkNoon" x="50" y="9" text-anchor="middle"></text>
-          <text class="current-weather__orbit-mark current-weather__orbit-mark--soft" id="orbitMarkNight" x="50" y="98" text-anchor="middle"></text>
         </svg>
         <div class="current-weather__arc-orb current-weather__arc-sun${sunOrb && sunOrb.below ? ' is-below' : ''}${sunOrb ? '' : ' is-hidden'}">${WeatherIcons._sun()}</div>
         <div class="current-weather__arc-orb current-weather__arc-moon${moonOrb && moonOrb.below ? ' is-below' : ''}${moonOrb ? '' : ' is-hidden'}">${WeatherIcons._moon()}</div>

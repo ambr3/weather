@@ -39,8 +39,7 @@
     "windUnit",
     "visUnit",
     "pressUnit",
-    "chartMode",
-    "rememberPlace"
+    "chartMode"
   ];
 
   /*
@@ -143,9 +142,6 @@
     var vis = stored.visUnit === "mi" || stored.visUnit === "km" ? stored.visUnit : null;
     var press = stored.pressUnit === "inHg" || stored.pressUnit === "hPa" ? stored.pressUnit : null;
     var chart = ["temp", "rain", "solar"].indexOf(stored.chartMode) >= 0 ? stored.chartMode : null;
-    var remember = stored.rememberPlace === "on" || stored.rememberPlace === "off"
-      ? stored.rememberPlace
-      : null;
 
     return {
       theme: stored.theme === "light" || stored.theme === "dark" ? stored.theme : "system",
@@ -153,8 +149,7 @@
       windUnit: wind,
       visUnit: vis,
       pressUnit: press,
-      chartMode: chart,
-      rememberPlace: remember
+      chartMode: chart
     };
   }
 
@@ -228,6 +223,7 @@
     removeRaw(KEY_SETTINGS);
     removeRaw(KEY_THEME);
     for (var i = 0; i < LEGACY_PREF_KEYS.length; i++) removeRaw(LEGACY_PREF_KEYS[i]);
+    removeRaw("rememberPlace");
     removeRaw("weatherCache");
   }
 
@@ -239,9 +235,6 @@
     setSettings: setSettings,
     getTheme: getTheme,
     setTheme: setTheme,
-    clearAll: clearAll,
-    isPersistent: function () {
-      return !!store;
-    }
+    clearAll: clearAll
   };
 })();

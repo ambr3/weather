@@ -34,7 +34,7 @@ Object.assign(UI, {
       if (e.target.closest('.hourly-modal__nav--next')) { this._navModal(1); return; }
     });
 
-    let startX = null, startY = null, dx = 0, dy = 0, peakX = 0, peakY = 0, down = false, axis = null;
+    let startX = null, startY = null, dx = 0, dy = 0, peakX = 0, down = false, axis = null;
 
     const trackEl = () => modal.querySelector('.hourly-modal__track');
     const setTrackX = (px, withTransition) => {
@@ -63,7 +63,6 @@ Object.assign(UI, {
         finished = true;
         track.removeEventListener('transitionend', finish);
         this._modalIndex += dir;
-        this._modalSlideDir = 0;
         this._renderHourlyModal();
       };
       track.addEventListener('transitionend', finish);
@@ -74,14 +73,13 @@ Object.assign(UI, {
       if (e.pointerType === 'touch') return;
       if (!e.target.closest('.hourly-modal__body')) return;
       if (e.target.closest('button')) return;
-      down = true; startX = e.clientX; startY = e.clientY; dx = 0; dy = 0; peakX = 0; peakY = 0; axis = null;
+      down = true; startX = e.clientX; startY = e.clientY; dx = 0; dy = 0; peakX = 0; axis = null;
       setTrackX(0, false);
     });
     modal.addEventListener('pointermove', (e) => {
       if (!down || e.pointerType === 'touch') return;
       dx = e.clientX - startX; dy = e.clientY - startY;
       if (Math.abs(dx) > Math.abs(peakX)) peakX = dx;
-      if (Math.abs(dy) > Math.abs(peakY)) peakY = dy;
       if (axis === null && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
         axis = Math.abs(dx) > Math.abs(dy) * 1.15 ? 'x' : 'y';
       }
@@ -107,7 +105,7 @@ Object.assign(UI, {
       if (e.target.closest('button')) return;
       const t = e.touches[0];
       if (!t) return;
-      down = true; startX = t.clientX; startY = t.clientY; dx = 0; dy = 0; peakX = 0; peakY = 0; axis = null;
+      down = true; startX = t.clientX; startY = t.clientY; dx = 0; dy = 0; peakX = 0; axis = null;
       setTrackX(0, false);
     }, { passive: true });
     modal.addEventListener('touchmove', (e) => {
@@ -116,7 +114,6 @@ Object.assign(UI, {
       if (!t) return;
       dx = t.clientX - startX; dy = t.clientY - startY;
       if (Math.abs(dx) > Math.abs(peakX)) peakX = dx;
-      if (Math.abs(dy) > Math.abs(peakY)) peakY = dy;
       if (axis === null && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
         axis = Math.abs(dx) > Math.abs(dy) * 1.15 ? 'x' : 'y';
       }
@@ -161,7 +158,6 @@ Object.assign(UI, {
     this._modalIndex = Math.max(0, Math.min(this._hourlyCount - 1, i));
     this._modalReturnFocus = document.activeElement;
     this._modalOpen = true;
-    this._modalSlideDir = 0;
     this._addModalKeyHandler();
     this._renderHourlyModal();
   },
@@ -170,7 +166,6 @@ Object.assign(UI, {
     if (!this._forecastDaily || !this._forecastDaily.time) return;
     const total = Math.min(14, this._forecastDaily.time.length);
     if (!total) return;
-    this._forecastCount = total;
     this._modalMode = 'forecast';
     this._modalPaneH = null;
     this._modalPaneHLocked = false;
@@ -178,7 +173,6 @@ Object.assign(UI, {
     this._modalIndex = Math.max(0, Math.min(total - 1, i));
     this._modalReturnFocus = document.activeElement;
     this._modalOpen = true;
-    this._modalSlideDir = 0;
     this._addModalKeyHandler();
     this._renderHourlyModal();
   },
@@ -192,7 +186,6 @@ Object.assign(UI, {
     const viewport = track && track.parentElement;
     if (!track || !viewport) {
       this._modalIndex = n;
-      this._modalSlideDir = dir;
       this._renderHourlyModal();
       return;
     }
@@ -206,7 +199,6 @@ Object.assign(UI, {
       finished = true;
       track.removeEventListener('transitionend', finish);
       this._modalIndex = n;
-      this._modalSlideDir = 0;
       this._renderHourlyModal();
     };
     track.addEventListener('transitionend', finish);
@@ -281,8 +273,6 @@ Object.assign(UI, {
       if (prev) prev.setAttribute('aria-label', prevLabel);
       if (next) next.setAttribute('aria-label', nextLabel);
     }
-    modal.classList.toggle('hourly-modal--forecast', this._modalMode === 'forecast');
-    modal.classList.toggle('hourly-modal--hourly', this._modalMode !== 'forecast');
     this._updateModalHint();
     return modal.querySelector('.hourly-modal__track');
   },
@@ -433,7 +423,7 @@ Object.assign(UI, {
     const low = pair.low != null ? Utils.formatTemp(pair.low, units) : '—';
     const feelsHigh = pair.feelsHigh != null ? Utils.formatTemp(pair.feelsHigh, units) : null;
     const feelsLow = pair.feelsLow != null ? Utils.formatTemp(pair.feelsLow, units) : null;
-    const outlook = this.dayOutlook(date, d, this._forecastHourly, units);
+    const outlook = this.dayOutlook(date, d, this._forecastHourly);
     const pop = outlook && outlook.pop != null ? outlook.pop : 0;
     const rainSum = outlook ? outlook.rainSum : (d.rain_sum ? d.rain_sum[modalIndex] : null);
     const sunshine = d.sunshine_duration && d.sunshine_duration[modalIndex] != null ? Utils.formatDuration(d.sunshine_duration[modalIndex]) : null;
@@ -464,7 +454,7 @@ Object.assign(UI, {
         : null,
     };
     const iconCode = outlook ? outlook.iconCode : WeatherIcons.dayIcon(date, this._forecastHourly, isToday ? Date.now() : null, this._tz, sun.rise, sun.set, sun.nextRise);
-    const explain = Utils.explainChance(date, this._forecastHourly, isToday ? Date.now() : null, this._tz, iconCode, false, sun);
+    const explain = Utils.explainChance(date, this._forecastHourly, isToday ? Date.now() : null, this._tz, iconCode, sun);
     const dayName = isToday
       ? 'today'
       : parsed.toLocaleDateString('en-US', { timeZone: this._tz || undefined, weekday: 'long' });

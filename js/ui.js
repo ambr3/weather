@@ -8,7 +8,6 @@ const UI = {
   _hourlyStart: 0,
   _hourlyCount: 0,
   _forecastDaily: null,
-  _forecastCount: 0,
   _forecastUnits: 'metric',
   _forecastHourly: null,
   _modalUnits: 'metric',
@@ -16,7 +15,6 @@ const UI = {
   _modalCount: 0,
   _modalIndex: null,
   _modalOpen: false,
-  _modalSlideDir: 0,
   _modalReturnFocus: null,
   _tz: null,
   _hourlyModalBound: false,
@@ -98,8 +96,6 @@ const UI = {
     return {
       left: +(cx + rad * Math.cos(angle)).toFixed(2),
       top: +(cy - rad * Math.sin(angle)).toFixed(2),
-      angle,
-      deg: +((-angle * 180) / Math.PI).toFixed(2),
       below,
     };
   },
@@ -260,7 +256,6 @@ const UI = {
         : (hourly && hourly.cloud_cover && startIdx != null && hourly.cloud_cover[startIdx] != null
           ? hourly.cloud_cover[startIdx] : null),
       visibility: cur.visibility != null ? Utils.formatVisibility(cur.visibility, UI.visUnit) : null,
-      cape: cur.cape != null ? cur.cape : null,
       code: cur.weather_code != null ? cur.weather_code
         : (hourly && hourly.weather_code ? hourly.weather_code[startIdx] : null),
       isDay: cur.is_day != null ? cur.is_day : null,
@@ -332,7 +327,6 @@ const UI = {
         this._arc.isDay = isDay;
         const iconEl = document.querySelector('.hourly-now__icon');
         if (iconEl) {
-          iconEl.classList.toggle('is-night', isDay === 0);
           iconEl.innerHTML = WeatherIcons.get(weatherCode, isDay);
         }
         if (!this._modalOpen && this._forecastDaily && this._forecastHourly) {
@@ -352,15 +346,9 @@ const UI = {
     this.hideError();
     this._tz = weatherData.timezone ? weatherData.timezone : null;
     this._current = weatherData.current || null;
-    weatherData._cityName = cityName;
-    weatherData._country = country;
     this._setActivePlace(cityName, country);
     this.$('weatherContent').classList.remove('hidden');
     this.$('weatherContent').classList.add('weather-content--visible');
-    if (!this._weatherStaggered) {
-      this._weatherStaggered = true;
-      this.$('weatherContent').classList.add('weather-content--stagger');
-    }
     this.renderCurrentWeather(weatherData, units);
     this.renderForecast(weatherData.daily, units, weatherData.hourly);
     this.renderHourly(weatherData.hourly, units);
@@ -500,7 +488,6 @@ const UI = {
     const icons = {
       precip: `<path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/>`,
       humidity: `<path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z"/><path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"/>`,
-      wind: `<path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/>`,
       uv: `<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M4.93 4.93l1.41 1.41"/><path d="M17.66 17.66l1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M6.34 17.66l-1.41 1.41"/><path d="M19.07 4.93l-1.41 1.41"/>`,
       visibility: `<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>`,
       pressure: `<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>`,

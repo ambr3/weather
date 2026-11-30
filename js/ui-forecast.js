@@ -5,7 +5,6 @@ Object.assign(UI, {
     const count = Math.min(14, daily.time.length);
     const pageSize = 7;
     this._forecastDaily = daily;
-    this._forecastCount = count;
     this._forecastUnits = units;
     this._forecastHourly = hourly;
 
@@ -13,7 +12,7 @@ Object.assign(UI, {
       const pair = Utils.dayNightTemps(daily, hourly, i, this._tz);
       const max = pair.high != null ? Math.round(pair.high) : '—';
       const min = pair.low != null ? Math.round(pair.low) : '—';
-      const outlook = this.dayOutlook(date, daily, hourly, units);
+      const outlook = this.dayOutlook(date, daily, hourly);
       const pop = outlook && outlook.pop != null ? outlook.pop : 0;
       const iconCode = outlook ? outlook.iconCode : WeatherIcons.dayIcon(date, hourly);
       const kind = outlook && outlook.kind ? outlook.kind : '';
@@ -258,10 +257,9 @@ Object.assign(UI, {
             </span>
           </div>
         </div>
-        <div class="hourly-now__icon${nowSummary.isDay === 0 ? ' is-night' : ''}">${nowSummary.iconLive}</div>
+        <div class="hourly-now__icon">${nowSummary.iconLive}</div>
       </div>` : '';
 
-    Utils.dynCSS.del('hourly-h');
     this.$('hourlyScroll').innerHTML = `
       <div class="hourly-card forecast-card">
         ${nowHeader}
@@ -435,7 +433,6 @@ Object.assign(UI, {
   },
 
   _updateHourlyScroll() {
-    Utils.dynCSS.del('hourly-h');
     if (!this._hourlyLayout) return;
     this._layoutHourly(this._hourlyLayout);
     this._hourlyRange = '';

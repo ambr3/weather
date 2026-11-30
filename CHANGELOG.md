@@ -4,6 +4,12 @@ All notable changes to **Seclusa Weather**.
 
 ## Unreleased
 
+## 0.9.10 — 2026-11-30
+
+- Removed dead JS helpers, unused CSS rules/keyframes, unused SVG filter defs, and unused Open-Meteo API request fields.
+- Removed 8 unused legacy `icon-*` assets and dropped them from the service worker precache list.
+- Updated the How-to-use help note to reference the Details card.
+
 ## 0.9.9 — 2026-11-30
 
 - Simplified README in plain English and added hobbyist/AI disclaimer.
