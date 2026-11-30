@@ -4,6 +4,14 @@ All notable changes to **Seclusa Weather**.
 
 ## Unreleased
 
+## 0.9.11 — 2026-11-30
+
+- A city pick or Use my location can no longer be replaced by an in-flight search.
+- Wall-clock times stay on the city's clock through a spring-forward gap on this device.
+- The day card's rainfall or snowfall is the sunrise-to-sunset total, or dusk-to-dawn after sunset.
+- A slow first load waits for the page instead of showing the offline screen. The chart redraws from its own data.
+- Removed unused Store and Theme exports, the unused toolbar id, the unused daily rain total, and the unused dark phone screenshot.
+
 ## 0.9.10 — 2026-11-30
 
 - Removed dead JS helpers, unused CSS rules/keyframes, unused SVG filter defs, and unused Open-Meteo API request fields.

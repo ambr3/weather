@@ -20,7 +20,7 @@ Object.assign(UI, {
     if (shown && shown.word === 'snow' && shown.snow > 0) {
       const snowLabel = Utils.formatSnow(shown.snow, units);
       if (snowLabel) precipSub.push(`${snowLabel} snow`);
-    } else if (shown && (shown.word === 'rain' || shown.word === 'thunder') && shown.precip > 0) {
+    } else if (shown && (shown.word === 'rain' || shown.word === 'drizzle' || shown.word === 'thunder') && shown.precip > 0) {
       const rainLabel = Utils.formatPrecip(shown.precip, units);
       if (rainLabel) precipSub.push(`${rainLabel} ${shown.word}`);
     }
@@ -313,7 +313,6 @@ Object.assign(UI, {
     const idx = daily.time.indexOf(String(dateStr));
     if (idx < 0) return null;
     const pop = this.meaningfulDayPop(dateStr, daily, hourly);
-    const rainSum = daily.rain_sum && daily.rain_sum[idx] != null ? daily.rain_sum[idx] : 0;
     const isToday = String(dateStr) === this._todayDateKey();
     const nowMs = isToday ? Date.now() : null;
     const rise = daily.sunrise && daily.sunrise[idx];
@@ -324,6 +323,6 @@ Object.assign(UI, {
     const overnight = !!(isToday && Utils.isAfterSunset(dateStr, nowMs, this._tz, set));
     const iconCode = WeatherIcons.dayIcon(dateStr, hourly, nowMs, this._tz, rise, set, nextRise);
     const shown = WeatherIcons.dayShownAmount(dateStr, hourly, nowMs, this._tz, rise, set, nextRise);
-    return { pop, rainSum, iconCode, kind: shown.word, shown, overnight };
+    return { pop, iconCode, kind: shown.word, shown, overnight };
   },
 });

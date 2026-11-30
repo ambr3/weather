@@ -37,7 +37,6 @@ const API = {
       name: String(r.name || '').slice(0, 80),
       country: String(r.country_code || '').slice(0, 8),
       admin1: String(r.admin1 || '').slice(0, 80),
-      tz: typeof r.timezone === 'string' ? r.timezone.slice(0, 64) : undefined,
     })).filter((r) => this._validCoords(r.lat, r.lon) && r.name);
   },
 
@@ -55,7 +54,7 @@ const API = {
       `longitude=${lo}`,
       `current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day,surface_pressure,pressure_msl,cloud_cover,precipitation,snowfall,visibility,dew_point_2m,cape`,
       `hourly=temperature_2m,apparent_temperature,dew_point_2m,weather_code,precipitation_probability,precipitation,snowfall,wind_speed_10m,wind_direction_10m,wind_gusts_10m,relative_humidity_2m,cloud_cover,visibility,pressure_msl,shortwave_radiation,is_day`,
-      `daily=temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,sunrise,sunset,moonrise,moonset,moon_phase,rain_sum,precipitation_probability_max,uv_index_max,uv_index_clear_sky_max,sunshine_duration,daylight_duration,shortwave_radiation_sum`,
+      `daily=temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,sunrise,sunset,moonrise,moonset,moon_phase,precipitation_probability_max,uv_index_max,uv_index_clear_sky_max,sunshine_duration,daylight_duration,shortwave_radiation_sum`,
       `temperature_unit=${tempUnit}`,
       `wind_speed_unit=${wind}`,
       `precipitation_unit=${precipUnit}`,

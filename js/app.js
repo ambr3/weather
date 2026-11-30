@@ -284,11 +284,9 @@ const App = {
     }
 
     // No silent default location — wait for search, locate, or a restored cache.
-    if (navigator.onLine) {
+    if (navigator.onLine && Number.isFinite(this.lastLat) && Number.isFinite(this.lastLon)) {
       this.startAutoRefresh();
-      if (Number.isFinite(this.lastLat) && Number.isFinite(this.lastLon)) {
-        this.refreshSilently();
-      }
+      this.refreshSilently();
     }
 
     if (!this._last) {
@@ -511,6 +509,9 @@ const App = {
   selectDropdown(idx) {
     const r = this.dropdownResults[idx];
     if (!r) return;
+    // Drop an in-flight search or typeahead so it cannot replace this pick.
+    this._searchSeq += 1;
+    this._suggestSeq += 1;
     const displayName = r.name || 'Location';
     this.$('searchInput').value = displayName;
     this.hideDropdown();
@@ -663,7 +664,7 @@ const App = {
               Utils.safeSet('lastLon', cached.lon);
               Utils.safeSet('lastPlaceAt', Date.now());
             }
-          } catch (renderErr) {
+          } catch {
             UI.showError('Something went wrong.');
           }
           return;
@@ -695,7 +696,7 @@ const App = {
         Utils.safeSet('lastPlaceAt', Date.now());
         Utils.saveWeatherCache({ savedAt: Date.now(), units: this.units, windUnit: this.windUnit, name, country, lat, lon, weather, aq });
         this.startAutoRefresh();
-      } catch (renderErr) {
+      } catch {
         UI.showError('Something went wrong.');
       }
     } finally {
@@ -704,11 +705,15 @@ const App = {
   },
 
   async useLocation() {
-    const locId = ++this._locSeq;
     if (!navigator.geolocation) {
       UI.showError('Geolocation is not supported by your browser.');
       return;
     }
+    const locId = ++this._locSeq;
+    // Drop an in-flight city search so its first hit cannot replace this location.
+    this._searchSeq += 1;
+    this._suggestSeq += 1;
+    this.hideDropdown();
 
     UI.showLoading();
     navigator.geolocation.getCurrentPosition(

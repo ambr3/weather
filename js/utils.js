@@ -571,13 +571,23 @@ const Utils = {
   },
 
   // Wall-clock ISO string → epoch, in the given IANA timezone.
-  // Falls back to the device-local parse when tz is missing.
-  // Iterate offset so spring-forward mornings land on the right instant.
+  // Digits are read as text. new Date(iso) would apply the device zone first,
+  // and a spring-forward gap on this device rewrites the hour for every city.
+  // Falls back to a device-local Date when tz is missing.
   parseLocal(iso, tz) {
-    const d = new Date(iso);
-    if (!tz || isNaN(d)) return d;
-    if (/Z$|[+-]\d\d:\d\d$/.test(iso)) return d;
-    const asUTC = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds());
+    if (iso instanceof Date) return iso;
+    const s = String(iso || '');
+    const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(s);
+    if (!m) return new Date(NaN);
+    const year = Number(m[1]);
+    const month = Number(m[2]);
+    const day = Number(m[3]);
+    const hour = m[4] != null ? Number(m[4]) : 0;
+    const minute = m[5] != null ? Number(m[5]) : 0;
+    const second = m[6] != null ? Number(m[6]) : 0;
+    if (!tz) return new Date(year, month - 1, day, hour, minute, second);
+    if (/Z$|[+-]\d\d:\d\d$/.test(s)) return new Date(s);
+    const asUTC = Date.UTC(year, month - 1, day, hour, minute, second);
     let guess = asUTC;
     try {
       for (let i = 0; i < 3; i++) {
@@ -588,7 +598,7 @@ const Utils = {
       }
       return new Date(guess);
     } catch {
-      return d;
+      return new Date(asUTC);
     }
   },
 
@@ -1019,7 +1029,7 @@ const Utils = {
       'temperature_2m_max', 'temperature_2m_min',
       'apparent_temperature_max', 'apparent_temperature_min',
     ];
-    const precipKeys = ['precipitation', 'rain_sum'];
+    const precipKeys = ['precipitation'];
     const snowKeys = ['snowfall'];
     const windKeys = ['wind_speed_10m', 'wind_gusts_10m'];
 

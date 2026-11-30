@@ -394,6 +394,8 @@ const UI = {
       sx += Math.cos(r);
       sy += Math.sin(r);
     }
+    // Directions that cancel have no prevailing wind. atan2(0, 0) is North.
+    if (sx * sx + sy * sy < 1e-6) return null;
     return (Math.round(Math.atan2(sy, sx) * 180 / Math.PI) % 360 + 360) % 360;
   },
 

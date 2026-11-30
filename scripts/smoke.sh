@@ -554,6 +554,18 @@ if (Utils.partPhrase({ early: true, morning: true, midday: true }, false).when !
   console.error('early through midday phrase', Utils.partPhrase({ early: true, morning: true, midday: true }, false));
   process.exit(1);
 }
+// 29 Mar 2026 01:00 does not exist in Europe/London. The digits are the
+// target zone's wall clock, so a London device must not turn them into 02:00.
+const nySpring = Utils.parseLocal('2026-03-29T01:00', 'America/New_York').getTime();
+if (nySpring !== Date.UTC(2026, 2, 29, 5, 0)) {
+  console.error('spring-forward morning must stay 01:00 in the target zone', nySpring);
+  process.exit(1);
+}
+const utcSpring = Utils.parseLocal('2026-03-29T01:00', 'UTC').getTime();
+if (utcSpring !== Date.UTC(2026, 2, 29, 1, 0)) {
+  console.error('UTC wall clock must stay 01:00', utcSpring);
+  process.exit(1);
+}
 const oneShower = {
   time: ['2026-11-27T09:00', '2026-11-27T12:00', '2026-11-27T15:00'],
   is_day: [1, 1, 1],
@@ -731,6 +743,14 @@ pass "local fonts"
 
 # --- regression guards ---
 grep -q '_suggestSeq' js/app.js || bad "typeahead must have its own sequence counter"
+grep -q '_searchSeq += 1' js/app.js || bad "a city pick must drop the in-flight search"
+grep -q "shown.word === 'drizzle'" js/ui-details.js || bad "details card must show a drizzle amount"
+grep -q 'fallLabel' js/ui-modal.js || bad "day card amount must follow the daylight window"
+! grep -q 'rain_sum' js/api.js js/ui-details.js js/ui-modal.js js/utils.js || bad "unused daily rain_sum is back"
+! grep -q 'setData:' js/store.js || bad "unused Store.setData export is back"
+! grep -q 'prefersDark:' js/theme.js || bad "unused Theme.prefersDark export is back"
+! grep -q 'id="toolbar"' index.html || bad "unused toolbar id is back"
+grep -q 'Same fetch, still in flight' sw.js || bad "slow navigation must keep waiting on the same fetch"
 grep -q 'sameSpot' js/app.js || bad "offline fallback must match the requested place"
 grep -q '_modalAnimId' js/ui.js js/ui-*.js || bad "modal slide must ignore stale timers"
 grep -qF "timeZone: this._tz || undefined, weekday: 'short' })" js/ui.js js/ui-*.js || bad "hourly weekday labels must use the place timezone"

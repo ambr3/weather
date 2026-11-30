@@ -1,5 +1,7 @@
 Object.assign(UI, {
   renderHourlyChart(hourly, units) {
+    this._chartHourly = hourly;
+    this._chartUnits = units;
     const container = this.$('hourlyChart');
     if (!container || !hourly || !hourly.time) return;
 
@@ -126,10 +128,13 @@ Object.assign(UI, {
       xlabels += `<text x="${pos(i).toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="18" font-weight="600" fill="currentColor" fill-opacity="0.9">${this._esc(Utils.formatHourShort(times[i], this._tz))}</text>`;
     }
     if (labelStep < 24) {
-      const parts = times[0].slice(0, 10).split('-').map(Number);
-      const next = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + 1)).toISOString().slice(0, 10) + 'T00:00:00';
-      const dayEnd = Utils.parseLocal(next, this._tz);
-      xlabels += `<text x="${pos(times.length).toFixed(1)}" y="${H - 12}" text-anchor="end" font-size="18" font-weight="600" fill="currentColor" fill-opacity="0.9">${this._esc(Utils.formatHourShort(dayEnd, this._tz))}</text>`;
+      let midnightIdx = -1;
+      for (let i = 1; i < times.length; i++) {
+        if (String(times[i] || '').slice(11, 13) === '00') { midnightIdx = i; break; }
+      }
+      if (midnightIdx > 0 && midnightIdx % labelStep !== 0) {
+        xlabels += `<text x="${pos(midnightIdx).toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="18" font-weight="600" fill="currentColor" fill-opacity="0.9">${this._esc(Utils.formatHourShort(times[midnightIdx], this._tz))}</text>`;
+      }
     }
 
     let line = '', dots = '', cells = '', defs = '';
@@ -278,8 +283,8 @@ Object.assign(UI, {
   _setMode(mode) {
     this.setChartMode(mode);
     Utils.safeSet('chartMode', mode);
-    if (this._lastWeather && this._lastWeather.hourly) {
-      this.renderHourlyChart(this._lastWeather.hourly, this._lastUnits);
+    if (this._chartHourly && this._chartHourly.time) {
+      this.renderHourlyChart(this._chartHourly, this._chartUnits);
     }
   },
 

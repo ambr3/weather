@@ -1,7 +1,7 @@
 const CACHE_PREFIX = 'seclusaweather-';
-const VERSION = 'v0.9.10';
+const VERSION = 'v0.9.11';
 const CACHE_NAME = CACHE_PREFIX + VERSION;
-const ASSET_VER = '0.9.10';
+const ASSET_VER = '0.9.11';
 const NETWORK_TIMEOUT_MS = 8000;
 
 function withTimeout(promise, ms) {
@@ -112,27 +112,42 @@ self.addEventListener('fetch', (event) => {
   if (isOpenMeteoRequest(url)) return;
 
   if (request.mode === 'navigate') {
-    event.respondWith(
-      withTimeout(fetch(request), NETWORK_TIMEOUT_MS)
-        .then((response) => {
-          if (response && response.status === 200) {
-            try {
-              const u = new URL(request.url);
-              if (u.origin === self.location.origin && !u.search && !u.hash) {
-                const clone = response.clone();
-                event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, clone)).catch(() => {}));
-              }
-            } catch { /* ignore bad URLs */ }
-          }
+    event.respondWith((async () => {
+      const cached = await ownMatch(request).catch(() => null);
+      const pending = fetch(request);
+      const store = (response) => {
+        if (!response || response.status !== 200) return Promise.resolve();
+        try {
+          const u = new URL(request.url);
+          if (u.origin !== self.location.origin || u.search || u.hash) return Promise.resolve();
+          const clone = response.clone();
+          const job = caches.open(CACHE_NAME).then((cache) => cache.put(request, clone)).catch(() => {});
+          try { event.waitUntil(job); } catch { /* response already sent */ }
+          return job;
+        } catch {
+          return Promise.resolve();
+        }
+      };
+      try {
+        const response = await withTimeout(pending, NETWORK_TIMEOUT_MS);
+        await store(response);
+        return response;
+      } catch {
+        if (cached) {
+          pending.then(store).catch(() => {});
+          return cached;
+        }
+        // Same fetch, still in flight. A slow first load must not become
+        // offline.html while the network has not actually failed.
+        try {
+          const response = await pending;
+          store(response);
           return response;
-        })
-        .catch(() =>
-          ownMatch(request)
-            .then((cached) => cached || ownMatch('./offline.html'))
-            .then((response) => response || Response.error())
-            .catch(() => Response.error())
-        )
-    );
+        } catch {
+          return (await ownMatch('./offline.html').catch(() => null)) || Response.error();
+        }
+      }
+    })());
     return;
   }
 

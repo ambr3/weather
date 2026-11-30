@@ -320,9 +320,9 @@ Object.assign(UI, {
     }
     h = Math.min(Math.ceil(h), cap);
 
-    // Grow through early remasures; lock after settle so mid-swipe never resizes.
-    if (this._modalPaneH == null) this._modalPaneH = h;
-    else if (!this._modalPaneHLocked) this._modalPaneH = Math.max(this._modalPaneH, h);
+    // Never shrink after settle (a swipe must not resize the card). Do grow
+    // when the pane on screen is taller, or the lower rows stay clipped.
+    if (this._modalPaneH == null || h > this._modalPaneH) this._modalPaneH = h;
     if (settle) this._modalPaneHLocked = true;
     h = this._modalPaneH;
 
@@ -425,7 +425,6 @@ Object.assign(UI, {
     const feelsLow = pair.feelsLow != null ? Utils.formatTemp(pair.feelsLow, units) : null;
     const outlook = this.dayOutlook(date, d, this._forecastHourly);
     const pop = outlook && outlook.pop != null ? outlook.pop : 0;
-    const rainSum = outlook ? outlook.rainSum : (d.rain_sum ? d.rain_sum[modalIndex] : null);
     const sunshine = d.sunshine_duration && d.sunshine_duration[modalIndex] != null ? Utils.formatDuration(d.sunshine_duration[modalIndex]) : null;
     const daylight = d.daylight_duration && d.daylight_duration[modalIndex] != null ? Utils.formatDuration(d.daylight_duration[modalIndex]) : null;
     const sunrise = d.sunrise && d.sunrise[modalIndex] ? Utils.formatTime(d.sunrise[modalIndex], this._tz) : null;
@@ -441,8 +440,6 @@ Object.assign(UI, {
     const parsed = Utils.parseLocal(date + 'T00:00:00', this._tz);
     const weekdayShort = modalIndex === 0 ? 'Today' : parsed.toLocaleDateString('en-US', { timeZone: this._tz || undefined, weekday: 'short' });
     const dateHeading = parsed.toLocaleDateString('en-US', { timeZone: this._tz || undefined, month: 'short', day: 'numeric' });
-    const rainZero = units === 'imperial' ? '0 in' : '0 mm';
-    const rainLabel = Utils.formatPrecip(rainSum, units) || rainZero;
     const sunRaw = d.sunshine_duration && d.sunshine_duration[modalIndex];
     const sunshineLabel = sunRaw === 0 ? 'None' : sunshine;
     const isToday = String(date) === this._todayDateKey();
@@ -453,6 +450,35 @@ Object.assign(UI, {
         ? ((d.sunrise && d.sunrise[modalIndex + 1]) || `${Utils.nextDateKey(String(date))}T06:00:00`)
         : null,
     };
+    const hourly = this._forecastHourly;
+    const nowMs = isToday ? Date.now() : null;
+    const nowKey = nowMs != null ? Utils.hourKey(nowMs, this._tz) : null;
+    const overnight = !!(outlook && outlook.overnight);
+    let winPrecip = 0;
+    let winSnow = 0;
+    if (hourly && hourly.time) {
+      for (let k = 0; k < hourly.time.length; k++) {
+        const stamp = hourly.time[k];
+        const inWindow = overnight
+          ? Utils.hourInOvernight(stamp, date, nowKey, sun.set, sun.nextRise, this._tz)
+          : Utils.hourInDaylight(stamp, date, nowKey, sun.rise, sun.set, this._tz);
+        if (!inWindow) continue;
+        const p = hourly.precipitation && hourly.precipitation[k];
+        const s = hourly.snowfall && hourly.snowfall[k];
+        if (p != null && Number.isFinite(Number(p))) winPrecip += Number(p);
+        if (s != null && Number.isFinite(Number(s))) winSnow += Number(s);
+      }
+    }
+    const rainZero = units === 'imperial' ? '0 in' : '0 mm';
+    const snowZero = units === 'imperial' ? '0 in' : '0 cm';
+    let fallLabel = 'Rainfall';
+    let fallText = rainZero;
+    if (winSnow > 0 && winPrecip <= 0) {
+      fallLabel = 'Snowfall';
+      fallText = Utils.formatSnow(winSnow, units) || snowZero;
+    } else if (winPrecip > 0) {
+      fallText = Utils.formatPrecip(winPrecip, units) || rainZero;
+    }
     const iconCode = outlook ? outlook.iconCode : WeatherIcons.dayIcon(date, this._forecastHourly, isToday ? Date.now() : null, this._tz, sun.rise, sun.set, sun.nextRise);
     const explain = Utils.explainChance(date, this._forecastHourly, isToday ? Date.now() : null, this._tz, iconCode, sun);
     const dayName = isToday
@@ -469,7 +495,7 @@ Object.assign(UI, {
         <div class="hourly-modal__list">
           ${row('Feels like', feelsVal, { html: feelsHtml })}
           ${row('Chance', pop > 0 ? `${Math.round(pop)}%` : null)}
-          ${row('Rainfall', rainLabel)}
+          ${row(fallLabel, fallText)}
           ${row('Sunrise', sunrise)}
           ${row('Sunset', sunset)}
           ${row('Sunshine', sunshineLabel)}

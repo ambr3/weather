@@ -77,9 +77,7 @@
 
   window.Theme = {
     apply: apply,
-    resolve: resolve,
     current: current,
-    set: set,
-    prefersDark: prefersDark
+    set: set
   };
 })();

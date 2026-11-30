@@ -15,8 +15,8 @@
  *
  * The namespaced keys below are the ones the app owns. "Clear all data" in the
  * app's settings removes exactly these, and nothing else. Place coordinates
- * stay on their own keys (see Utils.PLACE_KEYS) so place data can expire or be
- * erased without wiping theme/units.
+ * stay on their own keys (lastCity, lastLat, lastLon, lastPlaceAt, weatherCache)
+ * so place data can expire or be erased without wiping theme/units.
  */
 
 (function () {
@@ -229,7 +229,6 @@
 
   window.Store = {
     getData: getData,
-    setData: setData,
     patchData: patchData,
     getSettings: getSettings,
     setSettings: setSettings,
