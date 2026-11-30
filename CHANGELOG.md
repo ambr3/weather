@@ -4,6 +4,14 @@ All notable changes to **Seclusa Weather**.
 
 ## Unreleased
 
+## 0.9.8 — 2026-11-30
+
+- Removed the standalone Now card; Hourly Forecast now leads with a compact Now band on top, upcoming hours below, and a tap-to-enlarge hint.
+- Moved the active place heading beside the search bar on wide/landscape screens and centred beneath it in portrait.
+- After sunset, Today's forecast row, icon, chance, and enlarged summary switch to dusk-to-dawn (sunset to next sunrise).
+- Styled enlarged hourly and day modals in Seclusa orange.
+- Simplified the Theme menu to System, Light, and Dark only (removed Sky background colour swatches and custom colour picker).
+
 ## 0.9.7 — 2026-11-27
 
 - Day icons, day-row percentages, the small rain/drizzle word, and enlarged day summaries now use the hours from sunrise up to sunset (with night hours staying on the hourly strip, and an after-sunset fallback for today).

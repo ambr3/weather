@@ -213,6 +213,36 @@ const Utils = {
     return ms >= start.getTime() && ms < end.getTime();
   },
 
+  // True at or past that day's sunset (dusk). Missing sunset uses 18:00 local.
+  isAfterSunset(dateStr, nowMs, tz, setIso) {
+    if (!dateStr || nowMs == null || !Number.isFinite(Number(nowMs))) return false;
+    const end = setIso
+      ? this.parseLocal(setIso, tz)
+      : this.parseLocal(`${dateStr}T18:00:00`, tz);
+    if (!end || !Number.isFinite(end.getTime())) return false;
+    return Number(nowMs) >= end.getTime();
+  },
+
+  // Hours from dusk (sunset) up to dawn (next morning's sunrise).
+  // Drops hours already past when nowKey is set. Missing sun uses 18:00–06:00 local.
+  hourInOvernight(stamp, dateStr, nowKey, setIso, nextRiseIso, tz) {
+    const s = String(stamp || '');
+    if (!dateStr || s.length < 13) return false;
+    if (nowKey && s.slice(0, 13) < nowKey) return false;
+    const t = this.parseLocal(s, tz);
+    const start = setIso
+      ? this.parseLocal(setIso, tz)
+      : this.parseLocal(`${dateStr}T18:00:00`, tz);
+    const nextDate = this.nextDateKey(dateStr);
+    const end = nextRiseIso
+      ? this.parseLocal(nextRiseIso, tz)
+      : (nextDate ? this.parseLocal(`${nextDate}T06:00:00`, tz) : null);
+    if (!t || !start || !end) return false;
+    const ms = t.getTime();
+    if (!Number.isFinite(ms) || !Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) return false;
+    return ms >= start.getTime() && ms < end.getTime();
+  },
+
   hourInWindow(stamp, dateStr, nowKey) {
     const t = String(stamp || '');
     if (t.length < 13 || !dateStr) return false;
@@ -226,9 +256,10 @@ const Utils = {
   },
 
   // Highest chance from sunrise to sunset. Today drops hours already past.
-  // After sunset, when no daylight hours remain, use the hours still ahead.
+  // At dusk (after sunset), switches to dusk-to-dawn when nextRiseIso is given,
+  // or falls back to hours still ahead on that date.
   // A later day with only night hours does not take that night chance.
-  windowMaxPop(dateStr, hourly, nowMs, tz, riseIso, setIso) {
+  windowMaxPop(dateStr, hourly, nowMs, tz, riseIso, setIso, nextRiseIso) {
     const empty = { max: null, hasHours: false };
     if (!dateStr || !hourly || !Array.isArray(hourly.time)) return empty;
     const nowKey = nowMs != null && Number.isFinite(Number(nowMs)) ? this.hourKey(Number(nowMs), tz) : '';
@@ -243,25 +274,14 @@ const Utils = {
       }
       return out;
     };
+    if (nowKey && nextRiseIso && this.isAfterSunset(dateStr, nowMs, tz, setIso)) {
+      const night = scan((stamp) => this.hourInOvernight(stamp, dateStr, nowKey, setIso, nextRiseIso, tz));
+      if (night.hasHours) return night;
+    }
     const day = scan((stamp) => this.hourInDaylight(stamp, dateStr, nowKey, riseIso, setIso, tz));
     if (day.hasHours) return day;
     if (!nowKey) return empty;
     return scan((stamp) => this.hourOnDate(stamp, dateStr, nowKey));
-  },
-
-  // Highest chance from the current hour through tonight. The Now card only.
-  forwardMaxPop(dateStr, hourly, nowMs, tz) {
-    const out = { max: null, hasHours: false };
-    if (!dateStr || !hourly || !Array.isArray(hourly.time)) return out;
-    const nowKey = nowMs != null && Number.isFinite(Number(nowMs)) ? this.hourKey(Number(nowMs), tz) : '';
-    const probs = hourly.precipitation_probability;
-    for (let k = 0; k < hourly.time.length; k++) {
-      if (!this.hourInWindow(hourly.time[k], dateStr, nowKey)) continue;
-      out.hasHours = true;
-      const p = probs ? probs[k] : null;
-      if (p != null && Number.isFinite(Number(p)) && (out.max == null || Number(p) > out.max)) out.max = Number(p);
-    }
-    return out;
   },
 
   // Daily maximum fills in only when that day has no hourly stamps.
@@ -387,6 +407,31 @@ const Utils = {
     return { when: `from ${fromWord[a]} through ${fromWord[b]}`, span: true };
   },
 
+  // Chronological parts for a dusk-to-dawn night: this evening, overnight, before dawn.
+  _nightPart(stamp, dateStr) {
+    const s = String(stamp || '');
+    if (s.startsWith(String(dateStr) + 'T')) return 'evening';
+    const hour = Number(s.slice(11, 13));
+    if (Number.isFinite(hour) && hour >= 6) return 'dawn';
+    return 'overnight';
+  },
+
+  nightPartPhrase(flags) {
+    const on = ['evening', 'overnight', 'dawn'].filter((k) => flags && flags[k]);
+    if (!on.length) return { when: '', span: false };
+    const single = {
+      evening: 'this evening',
+      overnight: 'overnight',
+      dawn: 'before dawn',
+    };
+    if (on.length === 1) return { when: single[on[0]], span: false };
+    const a = on[0];
+    const b = on[on.length - 1];
+    if (a === 'evening' && b === 'overnight') return { when: 'tonight', span: true };
+    if (a === 'overnight' && b === 'dawn') return { when: 'overnight until dawn', span: true };
+    return { when: 'through the night', span: true };
+  },
+
   // When the day's shown chance falls. Same hours as the day row: that
   // calendar day, and today only from the current hour forward. The peak
   // band matches rainTiming so a small chance does not stretch the phrase.
@@ -417,18 +462,22 @@ const Utils = {
   },
 
   // Peak-chance hours for one day, split into sky hours and wet-icon hours.
-  // Day cards pass sun { rise, set } and count sunrise to sunset only.
-  // includeTonight is the Now card: from now through the next date's 00:00–05:59.
+  // Day cards pass sun { rise, set, nextRise } and count sunrise to sunset,
+  // switching to dusk-to-dawn once today passes sunset.
   explainChance(dateStr, hourly, nowMs, tz, iconCode, includeTonight, sun) {
     const out = {
       when: '', stayWhen: '', span: false, dry: 0, wet: 0, wetWord: '', wetPrecip: 0,
-      allSame: false, staySame: false, tonightWet: false, hours: 0,
+      allSame: false, staySame: false, tonightWet: false, overnight: false, hours: 0,
     };
     if (!dateStr || !hourly || !Array.isArray(hourly.time) || typeof WeatherIcons === 'undefined') return out;
     const nowKey = nowMs != null && Number.isFinite(Number(nowMs)) ? this.hourKey(Number(nowMs), tz) : '';
     const nextKey = includeTonight && nowKey ? this.nextDateKey(dateStr) : '';
     const rise = sun && sun.rise;
     const set = sun && sun.set;
+    const nextRise = sun && sun.nextRise;
+    const dusk = !!(
+      !includeTonight && nowKey && nextRise && this.isAfterSunset(dateStr, nowMs, tz, set)
+    );
     const picture = iconCode != null ? WeatherIcons._group(iconCode) : '';
     let same = picture !== '';
     let staySame = picture !== '';
@@ -436,6 +485,7 @@ const Utils = {
     const slots = [];
     const take = (t) => {
       if (includeTonight) return this.hourInWindow(t, dateStr, nowKey);
+      if (dusk) return this.hourInOvernight(t, dateStr, nowKey, set, nextRise, tz);
       if (this.hourInDaylight(t, dateStr, nowKey, rise, set, tz)) return true;
       return false;
     };
@@ -457,23 +507,26 @@ const Utils = {
       if (p == null || !(p > 0)) return;
       const hour = Number(t.slice(11, 13));
       if (!Number.isFinite(hour)) return;
+      const clockHour = (dusk && !t.startsWith(String(dateStr) + 'T')) ? hour + 24 : hour;
       slots.push({
-        hour,
+        hour: clockHour,
         pop: p,
         icon,
         precip: Number.isFinite(precip) ? precip : 0,
-        part: tonight ? 'tonight' : this._clockPart(hour),
+        part: dusk ? this._nightPart(t, dateStr) : (tonight ? 'tonight' : this._clockPart(hour)),
       });
     };
-    let sawDaylight = false;
+    let sawWindow = false;
     for (let k = 0; k < hourly.time.length; k++) {
       const t = String(hourly.time[k] || '');
       const tonight = !!(nextKey && t.startsWith(nextKey + 'T') && this.hourInWindow(t, dateStr, nowKey));
       if (!take(t) && !tonight) continue;
-      if (!tonight) sawDaylight = true;
+      if (!tonight) sawWindow = true;
       pushHour(k, t, tonight && !this.hourOnDate(t, dateStr, nowKey));
     }
-    if (!includeTonight && !sawDaylight && nowKey) {
+    if (dusk && sawWindow) {
+      out.overnight = true;
+    } else if (!includeTonight && !sawWindow && nowKey) {
       slots.length = 0;
       out.hours = 0;
       same = picture !== '';
@@ -494,14 +547,23 @@ const Utils = {
     const hours = picked.map((s) => s.hour);
     const spanHours = Math.max(...hours) - Math.min(...hours);
     const peak = picked.reduce((best, s) => (s.pop > best.pop ? s : best), picked[0]);
-    const tonight = picked.some((s) => s.part === 'tonight');
-    const phrase = (!tonight && spanHours <= 4)
-      ? this.partPhrase({ [peak.part]: true }, !!nowKey)
-      : this.partPhrase(this._partFlags(picked), !!nowKey);
+    let phrase;
+    if (out.overnight) {
+      const nFlags = { evening: false, overnight: false, dawn: false };
+      picked.forEach((s) => { if (nFlags[s.part] != null) nFlags[s.part] = true; });
+      phrase = spanHours <= 3
+        ? this.nightPartPhrase({ [peak.part]: true })
+        : this.nightPartPhrase(nFlags);
+    } else {
+      const tonight = picked.some((s) => s.part === 'tonight');
+      phrase = (!tonight && spanHours <= 4)
+        ? this.partPhrase({ [peak.part]: true }, !!nowKey)
+        : this.partPhrase(this._partFlags(picked), !!nowKey);
+    }
     out.when = phrase.when;
     out.span = phrase.span;
     const stay = picked.filter((s) => s.part !== 'tonight');
-    out.stayWhen = stay.length ? this.partPhrase(this._partFlags(stay), !!nowKey).when : '';
+    out.stayWhen = !out.overnight && stay.length ? this.partPhrase(this._partFlags(stay), !!nowKey).when : '';
     const words = new Map();
     picked.forEach((s) => {
       if (WeatherIcons._isWet(s.icon)) {
@@ -559,19 +621,25 @@ const Utils = {
     return '';
   },
 
-  // Day card. Sunrise to sunset, then what the chance is of.
+  // Day card. Sunrise to sunset during the day; dusk to dawn after sunset on today.
   dayCardLine(dayName, desc, pop, explain, iconCode) {
     const name = this.spokenPicture(desc);
-    const who = dayName && String(dayName).toLowerCase() !== 'today' ? dayName : 'today';
+    const overnight = !!(explain && explain.overnight);
+    const who = overnight
+      ? 'tonight'
+      : (dayName && String(dayName).toLowerCase() !== 'today' ? dayName : 'today');
     const mostly = !(explain && explain.allSame);
-    const lead = `From sunrise to sunset, ${who} is ${mostly ? `mostly ${name}` : name}.`;
+    const lead = overnight
+      ? `From dusk to dawn, ${who} is ${mostly ? `mostly ${name}` : name}.`
+      : `From sunrise to sunset, ${who} is ${mostly ? `mostly ${name}` : name}.`;
     if (!(pop > 0)) return lead;
     const n = Math.round(pop);
     const art = this.chanceArticle(n);
     const when = explain && explain.when ? explain.when : '';
     const dayWet = typeof WeatherIcons !== 'undefined' && iconCode != null && WeatherIcons._isWet(iconCode);
     if (dayWet) {
-      const chance = when && when !== 'through the day' && !(explain && explain.allSame)
+      const fullSpan = !when || when === 'through the day' || when === 'through the night' || when === 'tonight';
+      const chance = !fullSpan && !(explain && explain.allSame)
         ? `The chance of ${name} is ${n}% ${when}.`
         : `The chance of ${name} is ${n}%.`;
       return `${lead} ${chance}`;
@@ -590,66 +658,6 @@ const Utils = {
       ? `${clock} there's ${art} ${n}% chance of ${word}.`
       : `There's ${art} ${n}% chance of ${word}.`;
     return `${lead} ${even} It falls for some of that time and misses the rest.`;
-  },
-
-  // Now card. From this hour through tonight. Its own picture and chance.
-  nowCardLine(desc, pop, explain, high, low, amountLabel, iconCode) {
-    const name = this.spokenPicture(desc);
-    const allSame = !!(explain && explain.allSame);
-    const staySame = explain && explain.staySame;
-    const wetPic = typeof WeatherIcons !== 'undefined' && iconCode != null && WeatherIcons._isWet(iconCode);
-    const when = explain && explain.when ? explain.when : '';
-    const stayWhen = explain && explain.stayWhen ? explain.stayWhen : '';
-    const wetWord = (explain && explain.wetWord) || name;
-    let first;
-    if (explain && explain.tonightWet && !wetPic) {
-      const stay = stayWhen && stayWhen !== 'through the day' ? ` ${stayWhen}` : '';
-      const sky = staySame ? name : `mostly ${name}`;
-      first = `From now through tonight, it stays ${sky}${stay} and turns to ${wetWord} tonight.`;
-    } else if (wetPic && allSame) {
-      const into = (when === 'in the evening' || when === 'this evening')
-        ? ' into this evening'
-        : (when && when !== 'through the day' && !/tonight/i.test(when) ? ` ${when}` : '');
-      first = `From now through tonight, the ${name} carries on${into}.`;
-    } else if (wetPic) {
-      const at = when && when !== 'through the day' ? ` ${when}` : '';
-      first = `From now through tonight, it turns to ${name}${at}.`;
-    } else {
-      const at = !(pop > 0) && when && when !== 'through the day' && !/tonight/i.test(when) ? ` ${when}` : '';
-      first = `From now through tonight, it stays ${allSame ? name : `mostly ${name}`}${at}.`;
-    }
-    let temps = '';
-    if (high && high !== '—' && low && low !== '—') temps = ` The high is ${high} and the low is ${low}.`;
-    else if (high && high !== '—') temps = ` The high is ${high}.`;
-    else if (low && low !== '—') temps = ` The low is ${low}.`;
-    if (!(pop > 0)) return `${first}${temps}`;
-    const n = Math.round(pop);
-    const art = this.chanceArticle(n);
-    const dayWet = wetPic;
-    const word = (pop > 50 && explain && explain.wetWord) ? explain.wetWord : (dayWet ? name : 'rain');
-    let chance;
-    if (explain && explain.tonightWet && !dayWet) {
-      chance = `There's ${art} ${n}% chance of ${word}`;
-      if (amountLabel && explain.wet > 0) chance += `, around ${amountLabel}`;
-      chance += '.';
-    } else if (dayWet) {
-      chance = `There's ${art} ${n}% chance of ${name}`;
-      if (amountLabel && explain && explain.wet > 0) chance += `, around ${amountLabel}`;
-      chance += '.';
-    } else if (!(pop > 50)) {
-      const tail = when ? ` ${when}` : '';
-      chance = `There's ${art} ${n}% chance of rain${tail}.`;
-    } else {
-      const fall = this._skyFall(explain, word);
-      const clock = this._cap(explain && explain.stayWhen ? explain.stayWhen : when);
-      if (fall) {
-        const open = clock ? `${clock} there's` : "There's";
-        chance = `${open} ${art} ${n}% chance of ${word}, ${fall}.`;
-      } else {
-        chance = `${clock ? `${clock} there's` : "There's"} ${art} ${n}% chance of ${word}. It falls for some of that time and misses the rest.`;
-      }
-    }
-    return `${first}${temps} ${chance}`;
   },
 
   formatTime(isoString, tz) {

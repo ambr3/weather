@@ -28,26 +28,6 @@ Object.assign(UI, {
     const todayPair = Utils.dayNightTemps(d, data.hourly, 0, this._tz);
     const dayHigh = todayPair.high != null ? Utils.formatTemp(todayPair.high, units) : null;
     const dayLow = todayPair.low != null ? Utils.formatTemp(todayPair.low, units) : null;
-    const todayKey = (d.time && d.time[0]) ? d.time[0] : this._todayDateKey();
-    const rain = Utils.rainTiming(todayKey, data.hourly, Date.now(), this._tz, nowObs ? {
-      code: nowObs.code,
-      precip: nowObs.precip,
-      snow: nowObs.snow,
-      cloud: nowObs ? nowObs.cloudCover : c.cloud_cover,
-    } : null);
-    const nowIcon = WeatherIcons.nowIcon(todayKey, data.hourly, Date.now(), this._tz);
-    const nowExplain = Utils.explainChance(todayKey, data.hourly, Date.now(), this._tz, nowIcon, true);
-    const forward = Utils.forwardMaxPop(todayKey, data.hourly, Date.now(), this._tz);
-    const outlookPop = forward && forward.max != null && forward.max > 0 ? Math.round(forward.max) : 0;
-    const outlookText = Utils.nowCardLine(
-      Utils.getWeatherDescription(nowIcon),
-      outlookPop,
-      nowExplain,
-      dayHigh || '—',
-      dayLow || '—',
-      Utils.formatPrecip(rain.precip, units),
-      nowIcon
-    );
 
     const SUN_R = 42;
     const MOON_R = 36;
@@ -80,29 +60,17 @@ Object.assign(UI, {
       isDay,
     };
 
-    this.$('currentWeather').innerHTML = `
-      <div class="current-weather__top">
-        <div class="current-weather__heading">
-          <div class="current-weather__updated" id="currentUpdated">Updated ${Utils.formatClock(new Date(Number.isFinite(this._dataUpdatedAt) ? this._dataUpdatedAt : Date.now()))}</div>
-          <div class="current-weather__location">
-            ${this._esc(data._cityName)}<span class="current-weather__country">${this._esc(data._country)}</span>
-          </div>
-          <div class="current-weather__desc">${this._esc(desc)}</div>
-        </div>
-        <div class="current-weather__icon${isDay === 0 ? ' is-night' : ''}">${iconLive}</div>
-      </div>
-      <div class="current-weather__temp-row">
-        <div class="current-weather__temp">${this._esc(temp)}</div>
-        ${(dayHigh || dayLow) ? `<div class="current-weather__range" aria-label="Today's high and low">
-          ${dayHigh ? `<span class="current-weather__high">${this._esc(dayHigh)}</span>` : ''}
-          ${dayLow ? `<span class="current-weather__low">${this._esc(dayLow)}</span>` : ''}
-        </div>` : ''}
-      </div>
-      ${outlookText ? `<p class="current-weather__outlook">${this._esc(outlookText)}</p>` : ''}
-      <div class="current-weather__meta">
-        <div class="current-weather__feels">Feels like ${this._esc(feels)}</div>
-      </div>
-    `;
+    this._nowSummary = {
+      temp,
+      feels,
+      desc,
+      dayHigh,
+      dayLow,
+      pop: nowPop != null && nowPop > 0 ? Math.round(nowPop) : null,
+      iconCode,
+      isDay,
+      iconLive,
+    };
 
     const daylight = d.daylight_duration && d.daylight_duration[0] != null
       ? Utils.formatDuration(d.daylight_duration[0]) : null;

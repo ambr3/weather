@@ -273,24 +273,28 @@ Object.assign(UI, {
   },
 
   // Day-row chance is the highest hourly chance from sunrise up to sunset,
-  // the same hours as the day icon. Today starts at the current hour, and
-  // falls back to hours still ahead after sunset. The daily maximum is a
+  // switching to dusk-to-dawn on today after sunset. The daily maximum is a
   // fallback only when today's window has no hourly stamps at all, or when
   // a later day has no hourly chances — not when stamps exist with null pop.
   meaningfulDayPop(dateStr, daily, hourly) {
     const isToday = String(dateStr) === this._todayDateKey();
     let rise;
     let set;
+    let nextRise;
     let dailyMax = null;
     if (daily && daily.time) {
       const idx = daily.time.indexOf(String(dateStr));
       if (idx >= 0) {
         rise = daily.sunrise && daily.sunrise[idx];
         set = daily.sunset && daily.sunset[idx];
+        if (isToday) {
+          nextRise = (daily.sunrise && daily.sunrise[idx + 1])
+            || `${Utils.nextDateKey(String(dateStr))}T06:00:00`;
+        }
         if (daily.precipitation_probability_max) dailyMax = daily.precipitation_probability_max[idx];
       }
     }
-    const span = Utils.windowMaxPop(dateStr, hourly, isToday ? Date.now() : null, this._tz, rise, set);
+    const span = Utils.windowMaxPop(dateStr, hourly, isToday ? Date.now() : null, this._tz, rise, set, nextRise);
     return Utils.resolveDayPop(span, isToday, dailyMax);
   },
 
@@ -310,8 +314,7 @@ Object.assign(UI, {
   },
 
   // Day row and day modal: the icon on the most daylight hours (sunrise to
-  // sunset), same hour icons as the hourly card. Today drops past hours and
-  // falls back to hours still ahead after sunset.
+  // sunset), switching to dusk-to-dawn on today after sunset.
   dayOutlook(dateStr, daily, hourly, units) {
     if (!daily || !daily.time || dateStr == null) return null;
     const idx = daily.time.indexOf(String(dateStr));
@@ -323,9 +326,13 @@ Object.assign(UI, {
     const nowMs = isToday ? Date.now() : null;
     const rise = daily.sunrise && daily.sunrise[idx];
     const set = daily.sunset && daily.sunset[idx];
-    const iconCode = WeatherIcons.dayIcon(dateStr, hourly, nowMs, this._tz, rise, set);
-    const shown = WeatherIcons.dayShownAmount(dateStr, hourly, nowMs, this._tz, rise, set);
-    return { idx, pop, rainSum, snowSum, iconCode, kind: shown.word, shown };
+    const nextRise = isToday
+      ? ((daily.sunrise && daily.sunrise[idx + 1]) || `${Utils.nextDateKey(String(dateStr))}T06:00:00`)
+      : null;
+    const overnight = !!(isToday && Utils.isAfterSunset(dateStr, nowMs, this._tz, set));
+    const iconCode = WeatherIcons.dayIcon(dateStr, hourly, nowMs, this._tz, rise, set, nextRise);
+    const shown = WeatherIcons.dayShownAmount(dateStr, hourly, nowMs, this._tz, rise, set, nextRise);
+    return { idx, pop, rainSum, snowSum, iconCode, kind: shown.word, shown, overnight };
   },
 
   // Min/max across the 24 hours of a date for a given hourly key (e.g. dew point).

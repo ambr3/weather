@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light" data-sky="day" data-bg="grid">
+<html lang="en" data-theme="light" data-bg="grid">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -21,10 +21,10 @@
   <link rel="apple-touch-icon" href="assets/icons/pwa-192.png">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/pwa-192.png">
 
-  <script src="js/theme-boot.js?v=0.9.7"></script>
-  <link rel="stylesheet" href="seclusa-base.css?v=0.9.7">
-  <link rel="stylesheet" href="css/style.css?v=0.9.7">
-  <link rel="stylesheet" href="css/responsive.css?v=0.9.7">
+  <script src="js/theme-boot.js?v=0.9.8"></script>
+  <link rel="stylesheet" href="seclusa-base.css?v=0.9.8">
+  <link rel="stylesheet" href="css/style.css?v=0.9.8">
+  <link rel="stylesheet" href="css/responsive.css?v=0.9.8">
 </head>
 <body>
 
@@ -60,33 +60,10 @@
           <svg class="toolbar__caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </button>
         <div class="toolbar__dropdown toolbar__dropdown--theme hidden" id="themeDropdown" role="menu">
-          <p class="toolbar__section-label">Mode</p>
           <div class="toolbar__mode-row" role="group" aria-label="Colour mode">
             <button class="toolbar__option toolbar__option--chip" type="button" role="menuitemradio" data-theme-opt="system" aria-checked="false">System</button>
             <button class="toolbar__option toolbar__option--chip" type="button" role="menuitemradio" data-theme-opt="light" aria-checked="false">Light</button>
             <button class="toolbar__option toolbar__option--chip" type="button" role="menuitemradio" data-theme-opt="dark" aria-checked="false">Dark</button>
-          </div>
-          <p class="toolbar__section-label">Sky background</p>
-          <div class="toolbar__mode-row" role="group" aria-label="Edit day or night background">
-            <button class="toolbar__option toolbar__option--chip" type="button" id="bgPeriodDay" data-bg-period="day" aria-pressed="true">Day</button>
-            <button class="toolbar__option toolbar__option--chip" type="button" id="bgPeriodNight" data-bg-period="night" aria-pressed="false">Night</button>
-          </div>
-          <p class="toolbar__hint" id="bgPeriodHint">Day colour — switches at sunrise/sunset (not Light/Dark)</p>
-          <div class="toolbar__swatches" role="group" aria-label="Background style">
-            <button class="toolbar__swatch" type="button" role="menuitemradio" data-bg-opt="grid" aria-label="Lines" aria-checked="false" title="Orange lines"></button>
-            <button class="toolbar__swatch" type="button" role="menuitemradio" data-bg-opt="blue" aria-label="Blue" aria-checked="false"></button>
-            <button class="toolbar__swatch" type="button" role="menuitemradio" data-bg-opt="lightblue" aria-label="Light blue" aria-checked="false"></button>
-            <button class="toolbar__swatch" type="button" role="menuitemradio" data-bg-opt="teal" aria-label="Teal" aria-checked="false"></button>
-            <button class="toolbar__swatch" type="button" role="menuitemradio" data-bg-opt="green" aria-label="Green" aria-checked="false"></button>
-            <button class="toolbar__swatch" type="button" role="menuitemradio" data-bg-opt="yellow" aria-label="Yellow" aria-checked="false"></button>
-            <button class="toolbar__swatch" type="button" role="menuitemradio" data-bg-opt="orange" aria-label="Orange" aria-checked="false"></button>
-            <button class="toolbar__swatch" type="button" role="menuitemradio" data-bg-opt="red" aria-label="Red" aria-checked="false"></button>
-            <button class="toolbar__swatch" type="button" role="menuitemradio" data-bg-opt="purple" aria-label="Purple" aria-checked="false"></button>
-            <button class="toolbar__swatch" type="button" role="menuitemradio" data-bg-opt="black" aria-label="Black" aria-checked="false"></button>
-            <button class="toolbar__swatch" type="button" role="menuitemradio" data-bg-opt="white" aria-label="White" aria-checked="false"></button>
-            <label class="toolbar__swatch toolbar__swatch--custom" id="bgCustomSwatch" data-bg-opt="custom" title="Custom colour" aria-label="Custom colour" aria-checked="false">
-              <input type="color" id="bgCustomPicker" value="#5faff0" aria-label="Pick a custom background colour">
-            </label>
           </div>
         </div>
       </div>
@@ -123,8 +100,8 @@
     <h2 class="instructions__title">How to use Seclusa Weather</h2>
     <ol class="instructions__list">
       <li><strong>Search or locate</strong> — type a city in the search box, or tap the crosshair button to use your current location.</li>
-      <li><strong>View the forecast</strong> — the main card shows today's conditions, sun/moon times, and an arc of daylight. Below it are the hourly, 7&nbsp;or&nbsp;14&nbsp;day forecast, and a wind compass for your area.</li>
-      <li><strong>Theme</strong> — tap Theme for Light/Dark/System. Under Sky background, set separate Day and Night options (orange lines, blue, light blue, teal, green, yellow, orange, red, purple, black, white, or custom). These follow sunrise/sunset at your place — not the Light/Dark setting.</li>
+      <li><strong>View the forecast</strong> — the top card shows current conditions and the hourly strip (tap any hour to enlarge). Below it are the 7&nbsp;or&nbsp;14&nbsp;day forecast, graphs, details, wind compass, and sun/moon path.</li>
+      <li><strong>Theme</strong> — tap Theme to switch between System, Light, and Dark mode.</li>
       <li><strong>Units</strong> — tap °C in the toolbar to change temperature, wind speed, and visibility units.</li>
       <li><strong>Conditions</strong> — precipitation, wind, humidity, UV, visibility, pressure, air quality, and pollen are grouped on the Conditions card.</li>
       <li><strong>Saved on this device</strong> — the last place and forecast stay on your device for 3&nbsp;days after you last used them, then clear themselves. No account. Use Erase my data below to clear sooner.</li>
@@ -143,41 +120,44 @@
       <span class="ptr-indicator__label">Pull to refresh</span>
     </div>
 
-    <section class="search-section">
-      <form class="search-form" id="searchForm" role="search">
-        <label for="searchInput" class="sr-only">Search city</label>
-        <input
-          type="text"
-          id="searchInput"
-          class="search-input"
-          placeholder="Search city..."
-          maxlength="80"
-          autocomplete="off"
-          autocapitalize="words"
-          spellcheck="false"
-          role="combobox"
-          aria-autocomplete="list"
-          aria-expanded="false"
-          aria-controls="searchDropdown"
-          aria-label="Search city"
-        >
-        <button type="submit" class="search-btn" aria-label="Search">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="11" cy="11" r="8"></circle>
-            <path d="m21 21-4.3-4.3"></path>
-          </svg>
-        </button>
-        <button type="button" class="location-btn" id="locationBtn" aria-label="Use my location">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="3"></circle>
-            <path d="M12 2v4"></path>
-            <path d="M12 18v4"></path>
-            <path d="M2 12h4"></path>
-            <path d="M18 12h4"></path>
-          </svg>
-        </button>
-      </form>
-      <div class="search-dropdown hidden" id="searchDropdown" role="listbox" aria-label="Search results"></div>
+    <section class="search-section" id="searchSection">
+      <div class="search-place hidden" id="activePlace" aria-live="polite"></div>
+      <div class="search-box">
+        <form class="search-form" id="searchForm" role="search">
+          <label for="searchInput" class="sr-only">Search city</label>
+          <input
+            type="text"
+            id="searchInput"
+            class="search-input"
+            placeholder="Search city..."
+            maxlength="80"
+            autocomplete="off"
+            autocapitalize="words"
+            spellcheck="false"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded="false"
+            aria-controls="searchDropdown"
+            aria-label="Search city"
+          >
+          <button type="submit" class="search-btn" aria-label="Search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+            </svg>
+          </button>
+          <button type="button" class="location-btn" id="locationBtn" aria-label="Use my location">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M12 2v4"></path>
+              <path d="M12 18v4"></path>
+              <path d="M2 12h4"></path>
+              <path d="M18 12h4"></path>
+            </svg>
+          </button>
+        </form>
+        <div class="search-dropdown hidden" id="searchDropdown" role="listbox" aria-label="Search results"></div>
+      </div>
     </section>
 
     <div id="loading" class="loading hidden" aria-live="polite">
@@ -209,7 +189,12 @@
 
       <p class="last-updated hidden" id="lastUpdated" aria-live="polite"></p>
 
-      <section class="current-weather" id="currentWeather" aria-label="Current weather"></section>
+      <section class="hourly-section">
+        <div class="section-head">
+          <h2 class="section-title">Hourly Forecast</h2>
+        </div>
+        <div class="hourly-scroll" id="hourlyScroll" role="list"></div>
+      </section>
 
       <section class="forecast-section">
         <div class="section-head">
@@ -218,11 +203,7 @@
         <div class="forecast-cards" id="forecastCards" role="list"></div>
       </section>
 
-      <section class="hourly-section">
-        <div class="section-head">
-          <h2 class="section-title">Hourly Forecast</h2>
-        </div>
-        <div class="hourly-scroll" id="hourlyScroll" role="list"></div>
+      <section class="chart-section">
         <div class="section-head hourly-chart-head hidden" id="hourlyChartHead">
           <h2 class="section-title" id="hourlyChartTitle">Graphs</h2>
         </div>
@@ -257,7 +238,7 @@
 
   <footer class="footer">
     <p>
-      Seclusa Weather v0.9.7 &mdash; No tracking. No ads. No cookies.
+      Seclusa Weather v0.9.8 &mdash; No tracking. No ads. No cookies.
       <br>
       Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a> &mdash; <a href="https://open-meteo.com/en/licence" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.
       <br>
@@ -274,18 +255,18 @@
 
   <div class="hourly-modal hidden" id="hourlyModal" role="dialog" aria-modal="true" aria-label="Forecast details"></div>
 
-  <script src="js/config.js?v=0.9.7"></script>
-  <script src="js/store.js?v=0.9.7"></script>
-  <script src="js/theme.js?v=0.9.7"></script>
-  <script src="js/utils.js?v=0.9.7"></script>
-  <script src="js/icons.js?v=0.9.7"></script>
-  <script src="js/api.js?v=0.9.7"></script>
-  <script src="js/ui.js?v=0.9.7"></script>
-  <script src="js/ui-current.js?v=0.9.7"></script>
-  <script src="js/ui-details.js?v=0.9.7"></script>
-  <script src="js/ui-forecast.js?v=0.9.7"></script>
-  <script src="js/ui-modal.js?v=0.9.7"></script>
-  <script src="js/ui-chart.js?v=0.9.7"></script>
-  <script src="js/app.js?v=0.9.7"></script>
+  <script src="js/config.js?v=0.9.8"></script>
+  <script src="js/store.js?v=0.9.8"></script>
+  <script src="js/theme.js?v=0.9.8"></script>
+  <script src="js/utils.js?v=0.9.8"></script>
+  <script src="js/icons.js?v=0.9.8"></script>
+  <script src="js/api.js?v=0.9.8"></script>
+  <script src="js/ui.js?v=0.9.8"></script>
+  <script src="js/ui-current.js?v=0.9.8"></script>
+  <script src="js/ui-details.js?v=0.9.8"></script>
+  <script src="js/ui-forecast.js?v=0.9.8"></script>
+  <script src="js/ui-modal.js?v=0.9.8"></script>
+  <script src="js/ui-chart.js?v=0.9.8"></script>
+  <script src="js/app.js?v=0.9.8"></script>
 </body>
 </html>

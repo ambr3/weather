@@ -333,13 +333,6 @@ const wetLine = Utils.dayCardLine('Saturday', Utils.getWeatherDescription(wetIco
 if (wetLine !== 'From sunrise to sunset, Saturday is rain. The chance of rain is 90%.') {
   console.error('a wet day names the rain', wetLine); process.exit(1);
 }
-const nowSunday = Utils.nowCardLine('Clear sky', 66, {
-  when: 'this afternoon', stayWhen: 'this afternoon', allSame: false, staySame: true,
-  dry: 4, wet: 2, wetWord: 'light drizzle', tonightWet: true, hours: 8,
-}, '8°C', '5°C', '0.8 mm', 0);
-if (nowSunday !== 'From now through tonight, it stays clear this afternoon and turns to light drizzle tonight. The high is 8°C and the low is 5°C. There\'s a 66% chance of light drizzle, around 0.8 mm.') {
-  console.error('now card keeps tonight on its own sentence', nowSunday); process.exit(1);
-}
 const evenLine = Utils.dayCardLine('Sunday', 'Clear sky', 65, {
   when: 'in the morning', allSame: false, dry: 3, wet: 3, wetWord: 'light drizzle', hours: 12,
 }, 0);
@@ -369,6 +362,63 @@ if (satIcon !== 51 || WeatherIcons.dayPrecipWord('2026-11-28', saturday, null, '
 }
 if (satLine !== 'From sunrise to sunset, Saturday is light drizzle. The chance of light drizzle is 100%.') {
   console.error('saturday sentence names light drizzle', satLine); process.exit(1);
+}
+// After dusk (sunset), today switches to dusk-to-dawn (sunset -> tomorrow sunrise).
+const duskData = {
+  time: [
+    '2026-11-30T12:00', '2026-11-30T14:00',
+    '2026-11-30T16:00', '2026-11-30T19:00', '2026-11-30T22:00',
+    '2026-12-01T01:00', '2026-12-01T03:00', '2026-12-01T06:00',
+    '2026-12-01T09:00',
+  ],
+  weather_code: [0, 0, 3, 3, 3, 51, 51, 3, 0],
+  precipitation_probability: [0, 0, 10, 15, 20, 72, 68, 20, 0],
+  precipitation: [0, 0, 0, 0, 0, 0.3, 0.4, 0, 0],
+  snowfall: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+  cloud_cover: [0, 0, 90, 95, 95, 95, 95, 85, 10],
+};
+const duskNow = Utils.parseLocal('2026-11-30T17:00', 'UTC').getTime();
+const duskSun = { rise: '2026-11-30T07:42', set: '2026-11-30T15:55', nextRise: '2026-12-01T07:43' };
+const duskIcon = WeatherIcons.dayIcon('2026-11-30', duskData, duskNow, 'UTC', duskSun.rise, duskSun.set, duskSun.nextRise);
+const duskPop = Utils.windowMaxPop('2026-11-30', duskData, duskNow, 'UTC', duskSun.rise, duskSun.set, duskSun.nextRise).max;
+const duskExplain = Utils.explainChance('2026-11-30', duskData, duskNow, 'UTC', duskIcon, false, duskSun);
+const duskLine = Utils.dayCardLine('today', Utils.getWeatherDescription(duskIcon), duskPop, duskExplain, duskIcon);
+if (duskIcon !== 3 || duskPop !== 72 || !duskExplain.overnight) {
+  console.error('after dusk today uses dusk-to-dawn icon and chance', { duskIcon, duskPop, duskExplain });
+  process.exit(1);
+}
+if (duskLine !== 'From dusk to dawn, tonight is mostly overcast. Overnight there\'s a 72% chance of light drizzle, and it falls for most of that time.') {
+  console.error('dusk-to-dawn sentence should name overnight drizzle', duskLine);
+  process.exit(1);
+}
+// Wet dusk-to-dawn night: drizzle across evening and overnight.
+const wetNight = {
+  time: [
+    '2026-11-30T18:00', '2026-11-30T21:00',
+    '2026-12-01T00:00', '2026-12-01T03:00', '2026-12-01T06:00',
+  ],
+  weather_code: [51, 51, 51, 51, 51],
+  precipitation_probability: [80, 85, 90, 88, 75],
+  precipitation: [0.3, 0.4, 0.5, 0.4, 0.2],
+  snowfall: [0, 0, 0, 0, 0],
+  cloud_cover: [95, 95, 100, 100, 95],
+};
+const wetNightIcon = WeatherIcons.dayIcon('2026-11-30', wetNight, duskNow, 'UTC', duskSun.rise, duskSun.set, duskSun.nextRise);
+const wetNightPop = Utils.windowMaxPop('2026-11-30', wetNight, duskNow, 'UTC', duskSun.rise, duskSun.set, duskSun.nextRise).max;
+const wetNightExplain = Utils.explainChance('2026-11-30', wetNight, duskNow, 'UTC', wetNightIcon, false, duskSun);
+const wetNightLine = Utils.dayCardLine('today', Utils.getWeatherDescription(wetNightIcon), wetNightPop, wetNightExplain, wetNightIcon);
+if (wetNightIcon !== 51 || wetNightLine !== 'From dusk to dawn, tonight is light drizzle. The chance of light drizzle is 90%.') {
+  console.error('wet dusk-to-dawn sentence', { wetNightIcon, wetNightLine });
+  process.exit(1);
+}
+// Before dusk, today still says sunrise to sunset.
+const noonNow = Utils.parseLocal('2026-11-30T12:00', 'UTC').getTime();
+const noonIcon = WeatherIcons.dayIcon('2026-11-30', duskData, noonNow, 'UTC', duskSun.rise, duskSun.set, duskSun.nextRise);
+const noonExplain = Utils.explainChance('2026-11-30', duskData, noonNow, 'UTC', noonIcon, false, duskSun);
+const noonLine = Utils.dayCardLine('today', Utils.getWeatherDescription(noonIcon), 0, noonExplain, noonIcon);
+if (noonExplain.overnight || noonLine !== 'From sunrise to sunset, today is clear.') {
+  console.error('before dusk today keeps sunrise to sunset', { noonExplain, noonLine });
+  process.exit(1);
 }
 const allDayHours = {
   time: ['2026-11-19T08:00', '2026-11-19T14:00', '2026-11-19T20:00'],
@@ -609,20 +659,6 @@ if (Utils.partPhrase({ evening: true, tonight: true }, true).when !== 'tonight')
   console.error('evening through tonight collapses to tonight', Utils.partPhrase({ evening: true, tonight: true }, true));
   process.exit(1);
 }
-const nowSkyCheck = Utils.nowCardLine('Overcast', 31, {
-  allSame: false,
-  staySame: false,
-  when: 'tonight',
-  stayWhen: 'this evening',
-  wet: 0,
-  dry: 4,
-  wetWord: '',
-  tonightWet: false,
-}, '5°C', '5°C', '', 3);
-if (nowSkyCheck !== 'From now through tonight, it stays mostly overcast. The high is 5°C and the low is 5°C. There\'s a 31% chance of rain tonight.') {
-  console.error('now card must not repeat tonight in the opening sentence', nowSkyCheck);
-  process.exit(1);
-}
 const oneShower = {
   time: ['2026-11-27T09:00', '2026-11-27T12:00', '2026-11-27T15:00'],
   is_day: [1, 1, 1],
@@ -757,13 +793,18 @@ grep -q 'dayIcon' js/icons.js js/ui-details.js || bad "dayIcon missing"
 ! grep -q 'leadPrecipCode\|dailyIcon\|dominantDayCode' js/icons.js js/ui.js js/ui-*.js || bad "old day-icon shortcuts are back"
 grep -q '_hourlyNowIdx' js/ui.js js/ui-*.js || bad "hourly now-index for modal missing"
 grep -q 'hourly-strip' js/ui.js js/ui-*.js css/style.css || bad "hourly strip missing"
-grep -q 'hourly-strip__hour--now' js/ui.js js/ui-*.js css/style.css || bad "hourly Now column missing"
+grep -q 'hourly-now' js/ui.js js/ui-*.js css/style.css || bad "hourly Now header missing"
+grep -q 'id="activePlace"' index.html js/ui.js || bad "active place around search missing"
+! grep -q 'id="currentWeather"' index.html js/ui.js js/ui-*.js || bad "removed currentWeather card is back"
+! grep -q 'current-weather__outlook\|nowCardLine' index.html css/style.css css/responsive.css js/utils.js js/ui.js js/ui-*.js || bad "removed Now outlook is back"
+[ "$(grep -n 'class="hourly-section"' index.html | cut -d: -f1)" -lt "$(grep -n 'class="forecast-section"' index.html | cut -d: -f1)" ] || bad "hourly card must come before forecast"
 grep -q 'hourly-strip__day' js/ui.js js/ui-*.js css/style.css || bad "hourly day markers missing"
 grep -q 'hourly-strip__tab' js/ui.js js/ui-*.js css/style.css || bad "hourly day tabs missing"
 grep -q '_bindHourlyDayNav' js/ui.js js/ui-*.js || bad "hourly day tab/swipe sync missing"
 grep -q 'Now → forward only' js/ui.js js/ui-*.js || bad "hourly Now-start comment missing"
 grep -q 'forecast-card__pagerlead' js/ui-forecast.js || bad "forecast swipe mark missing"
 grep -q 'Tap a day for more' js/ui-forecast.js || bad "forecast tap-for-more hint missing"
+grep -q 'Tap an hour to enlarge' js/ui-forecast.js || bad "hourly tap-to-enlarge hint missing"
 grep -q 'hourly-strip__hint-hours' js/ui-forecast.js || bad "hourly swipe mark missing"
 grep -q 'Swipe to change chart' js/ui-chart.js || bad "chart swipe mark missing"
 grep -A2 'No data available for this chart' js/ui-chart.js | grep -q 'Swipe to change chart' || bad "empty chart swipe mark missing"
@@ -817,20 +858,13 @@ grep -q 'seclusa-base.css' sw.js || bad "sw.js missing seclusa-base.css precache
 grep -q 'ui-current.js' sw.js index.html || bad "ui-current.js not wired"
 grep -q 'ui-modal.js' sw.js index.html || bad "ui-modal.js not wired"
 grep -q 'id="locationBtn"' index.html || bad "search location button id missing"
-grep -q 'data-bg-opt="grid"' index.html || bad "theme lines/grid swatch missing"
-grep -q 'data-bg-opt="lightblue"' index.html || bad "theme light blue swatch missing"
-grep -q 'data-bg-opt="teal"' index.html || bad "theme teal swatch missing"
-grep -q 'data-bg-opt="orange"' index.html || bad "theme orange swatch missing"
-grep -q 'data-bg-opt="purple"' index.html || bad "theme purple swatch missing"
-grep -q 'data-bg-opt="black"' index.html || bad "theme black swatch missing"
-grep -q 'teal: 1' js/store.js || bad "store teal palette missing"
-grep -q 'html\[data-bg="teal"\]' css/style.css || bad "teal solid fill CSS missing"
-grep -q 'id="bgCustomPicker"' index.html || bad "custom colour picker missing"
-grep -q 'setBgCustom' js/store.js js/ui.js || bad "custom colour store/ui missing"
-grep -q 'data-bg-period="day"' index.html || bad "day sky background period missing"
-grep -q 'backgroundNight' js/store.js || bad "night background setting missing"
-grep -q '_paintActiveBackground' js/ui.js || bad "active sky background paint missing"
-grep -q 'toolbar__dropdown--theme' index.html css/style.css || bad "unified theme dropdown missing"
+grep -q 'data-theme-opt="system"' index.html || bad "theme system option missing"
+grep -q 'data-theme-opt="light"' index.html || bad "theme light option missing"
+grep -q 'data-theme-opt="dark"' index.html || bad "theme dark option missing"
+! grep -q 'toolbar__swatches\|data-bg-opt\|data-bg-period\|bgCustomPicker' index.html || bad "removed theme colour swatches still in html"
+! grep -q 'BG_PALETTE\|setBgCustom\|backgroundNight' js/store.js || bad "removed background palette still in store.js"
+! grep -q 'toolbar__swatches\|html\[data-bg="teal"\]' css/style.css || bad "removed theme swatch CSS still in style.css"
+grep -q 'toolbar__dropdown--theme' index.html css/style.css || bad "theme dropdown missing"
 ! grep -q 'refreshBtn\|bgMenuBtn\|locationBtnSettings' index.html || bad "removed toolbar controls still in html"
 grep -q '_modalReturnFocus' js/ui.js js/ui-*.js || bad "modal focus restore missing"
 grep -q 'patchData' js/store.js || bad "Store.patchData missing"

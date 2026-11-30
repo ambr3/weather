@@ -173,11 +173,16 @@ const WeatherIcons = {
   },
 
   // Day icon: the picture on the most hours from sunrise to sunset.
-  // Today drops hours already past. After sunset, the hours still ahead vote.
+  // Today drops hours already past. At dusk (after sunset), votes dusk-to-dawn
+  // when nextRiseIso is given, or falls back to hours still ahead on that date.
   // A later day does not let the night set the picture.
-  dayIcon(dateStr, hourly, nowMs, tz, riseIso, setIso) {
+  dayIcon(dateStr, hourly, nowMs, tz, riseIso, setIso, nextRiseIso) {
     if (!hourly || !hourly.time || !hourly.weather_code || dateStr == null) return 3;
     const nowKey = this._nowKey(nowMs, tz);
+    if (nowKey && nextRiseIso && typeof Utils !== 'undefined' && Utils.isAfterSunset && Utils.isAfterSunset(dateStr, nowMs, tz, setIso)) {
+      const night = this._vote(hourly, (stamp) => Utils.hourInOvernight(stamp, dateStr, nowKey, setIso, nextRiseIso, tz));
+      if (night != null) return night;
+    }
     const inDay = (stamp) => typeof Utils !== 'undefined' && Utils.hourInDaylight
       ? Utils.hourInDaylight(stamp, dateStr, nowKey, riseIso, setIso, tz)
       : String(stamp || '').startsWith(String(dateStr) + 'T');
@@ -190,34 +195,31 @@ const WeatherIcons = {
     return rest == null ? 3 : rest;
   },
 
-  // Now card picture: hours from now through tonight, not sunrise to sunset.
-  nowIcon(dateStr, hourly, nowMs, tz) {
-    if (!hourly || !hourly.time || !hourly.weather_code || dateStr == null) return 3;
-    const nowKey = this._nowKey(nowMs, tz);
-    const icon = this._vote(hourly, (stamp) => typeof Utils !== 'undefined' && Utils.hourInWindow
-      ? Utils.hourInWindow(stamp, dateStr, nowKey)
-      : false);
-    return icon == null ? 3 : icon;
-  },
-
   // Word beside the day chance. It matches the day icon. A sky icon has no
   // rain, drizzle, snow, or thunder word.
-  dayPrecipWord(dateStr, hourly, nowMs, tz, riseIso, setIso) {
-    const icon = this.dayIcon(dateStr, hourly, nowMs, tz, riseIso, setIso);
+  dayPrecipWord(dateStr, hourly, nowMs, tz, riseIso, setIso, nextRiseIso) {
+    const icon = this.dayIcon(dateStr, hourly, nowMs, tz, riseIso, setIso, nextRiseIso);
     return this.pictureWord(icon);
   },
 
-  // Amount on the daylight hours whose icon uses the day word.
-  dayShownAmount(dateStr, hourly, nowMs, tz, riseIso, setIso) {
-    const word = this.dayPrecipWord(dateStr, hourly, nowMs, tz, riseIso, setIso);
+  // Amount on the daylight (or dusk-to-dawn after sunset) hours whose icon uses the day word.
+  dayShownAmount(dateStr, hourly, nowMs, tz, riseIso, setIso, nextRiseIso) {
+    const word = this.dayPrecipWord(dateStr, hourly, nowMs, tz, riseIso, setIso, nextRiseIso);
     const out = { word, precip: 0, snow: 0 };
     if (!word || !hourly || !hourly.time || !hourly.weather_code || dateStr == null) return out;
     const nowKey = this._nowKey(nowMs, tz);
+    const dusk = !!(
+      nowKey && nextRiseIso && typeof Utils !== 'undefined'
+      && Utils.isAfterSunset && Utils.isAfterSunset(dateStr, nowMs, tz, setIso)
+    );
     const inDay = (stamp) => typeof Utils !== 'undefined' && Utils.hourInDaylight
       ? Utils.hourInDaylight(stamp, dateStr, nowKey, riseIso, setIso, tz)
       : false;
     let any = false;
     const add = (stamp) => {
+      if (dusk && typeof Utils !== 'undefined' && Utils.hourInOvernight) {
+        return Utils.hourInOvernight(stamp, dateStr, nowKey, setIso, nextRiseIso, tz);
+      }
       if (typeof Utils !== 'undefined' && Utils.hourInDaylight) return inDay(stamp);
       return false;
     };

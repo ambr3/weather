@@ -5,12 +5,12 @@ Object.assign(UI, {
     if (!scroll || !modal) return;
 
     scroll.addEventListener('click', (e) => {
-      const card = e.target.closest('.hourly-strip__hour');
+      const card = e.target.closest('.hourly-strip__hour, .hourly-now');
       if (card && !this._modalOpen) this.openHourlyDetail(parseInt(card.dataset.i, 10) || 0);
     });
     scroll.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
-      const card = e.target.closest('.hourly-strip__hour');
+      const card = e.target.closest('.hourly-strip__hour, .hourly-now');
       if (!card || this._modalOpen) return;
       e.preventDefault();
       this.openHourlyDetail(parseInt(card.dataset.i, 10) || 0);
@@ -459,8 +459,11 @@ Object.assign(UI, {
     const sun = {
       rise: d.sunrise && d.sunrise[modalIndex],
       set: d.sunset && d.sunset[modalIndex],
+      nextRise: isToday
+        ? ((d.sunrise && d.sunrise[modalIndex + 1]) || `${Utils.nextDateKey(String(date))}T06:00:00`)
+        : null,
     };
-    const iconCode = outlook ? outlook.iconCode : WeatherIcons.dayIcon(date, this._forecastHourly, isToday ? Date.now() : null, this._tz, sun.rise, sun.set);
+    const iconCode = outlook ? outlook.iconCode : WeatherIcons.dayIcon(date, this._forecastHourly, isToday ? Date.now() : null, this._tz, sun.rise, sun.set, sun.nextRise);
     const explain = Utils.explainChance(date, this._forecastHourly, isToday ? Date.now() : null, this._tz, iconCode, false, sun);
     const dayName = isToday
       ? 'today'

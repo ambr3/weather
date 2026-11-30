@@ -147,31 +147,8 @@
       ? stored.rememberPlace
       : null;
 
-    /* Migrate single background → day/night slots. */
-    var legacyBg = normalizeBackground(stored.background);
-    var legacyCustom = normalizeHex(stored.bgCustom) || "#5faff0";
-    var backgroundDay = stored.backgroundDay != null
-      ? normalizeBackground(stored.backgroundDay)
-      : legacyBg;
-    /* Night follows day until the user edits Night (avoids factory black hiding Day picks). */
-    var backgroundNight = stored.backgroundNight != null
-      ? normalizeBackground(stored.backgroundNight)
-      : (stored.background != null ? legacyBg : backgroundDay);
-    var bgCustomDay = normalizeHex(stored.bgCustomDay) || legacyCustom;
-    var bgCustomNight = normalizeHex(stored.bgCustomNight) || legacyCustom;
-    var bgNightTouched = stored.bgNightTouched === true;
-
     return {
       theme: stored.theme === "light" || stored.theme === "dark" ? stored.theme : "system",
-      background: backgroundDay,
-      backgroundDay: backgroundDay,
-      backgroundNight: backgroundNight,
-      bgCustom: bgCustomDay,
-      bgCustomDay: bgCustomDay,
-      bgCustomNight: bgCustomNight,
-      bgNightTouched: bgNightTouched,
-      /* Last live sun period — theme-boot uses this so night skies paint before weather. */
-      skyPeriod: stored.skyPeriod === "night" ? "night" : "day",
       units: units,
       windUnit: wind,
       visUnit: vis,
@@ -222,151 +199,6 @@
     return value;
   }
 
-  /** grid = orange lines; named colours / custom = solid fills. */
-  var BG_PALETTE = {
-    grid: 1,
-    blue: 1,
-    lightblue: 1,
-    teal: 1,
-    green: 1,
-    yellow: 1,
-    orange: 1,
-    red: 1,
-    purple: 1,
-    black: 1,
-    white: 1,
-    custom: 1
-  };
-
-  /* Older swatch names → nearest new option. */
-  var BG_LEGACY = {
-    sky: "lightblue",
-    ocean: "blue",
-    slate: "black",
-    forest: "green",
-    sunset: "orange",
-    violet: "purple",
-    rose: "red",
-    amber: "orange",
-    plain: "white"
-  };
-
-  function normalizeHex(hex) {
-    if (typeof hex !== "string") return null;
-    var m = /^#([0-9a-fA-F]{6})$/.exec(hex.trim());
-    return m ? "#" + m[1].toLowerCase() : null;
-  }
-
-  function normalizeBackground(background) {
-    if (BG_PALETTE[background]) return background;
-    if (BG_LEGACY[background]) return BG_LEGACY[background];
-    return "grid";
-  }
-
-  function getBackgroundDay() {
-    return normalizeBackground(getSettings().backgroundDay);
-  }
-
-  function getBackgroundNight() {
-    return normalizeBackground(getSettings().backgroundNight);
-  }
-
-  /** Active slot from sun period: "day" | "night". */
-  function getBackground(period) {
-    return period === "night" ? getBackgroundNight() : getBackgroundDay();
-  }
-
-  function getSkyPeriod() {
-    return getSettings().skyPeriod === "night" ? "night" : "day";
-  }
-
-  function setSkyPeriod(period) {
-    var value = period === "night" ? "night" : "day";
-    setSettings({ skyPeriod: value });
-    return value;
-  }
-
-  /** True when Day/Night still share one colour (or factory grid+black split). */
-  function backgroundsLinked(day, night, nightTouched) {
-    if (day === night) return true;
-    if (nightTouched) return false;
-    return day === "grid" && night === "black";
-  }
-
-  function setBackground(background, period) {
-    var value = normalizeBackground(background);
-    var s = getSettings();
-    var linked = backgroundsLinked(s.backgroundDay, s.backgroundNight, s.bgNightTouched);
-    var patch = { background: value };
-    if (period === "night") {
-      patch.backgroundNight = value;
-      patch.bgNightTouched = true;
-      if (linked) patch.backgroundDay = value;
-    } else {
-      patch.backgroundDay = value;
-      if (linked) patch.backgroundNight = value;
-    }
-    setSettings(patch);
-    return value;
-  }
-
-  function getBgCustom(period) {
-    var s = getSettings();
-    return period === "night" ? s.bgCustomNight : s.bgCustomDay;
-  }
-
-  function setBgCustom(hex, period) {
-    var value = normalizeHex(hex) || "#5faff0";
-    var s = getSettings();
-    var linked = backgroundsLinked(s.backgroundDay, s.backgroundNight, s.bgNightTouched);
-    var patch = { background: "custom", bgCustom: value };
-    if (period === "night") {
-      patch.bgCustomNight = value;
-      patch.backgroundNight = "custom";
-      patch.bgNightTouched = true;
-      if (linked) {
-        patch.bgCustomDay = value;
-        patch.backgroundDay = "custom";
-      }
-    } else {
-      patch.bgCustomDay = value;
-      patch.backgroundDay = "custom";
-      if (linked) {
-        patch.bgCustomNight = value;
-        patch.backgroundNight = "custom";
-      }
-    }
-    setSettings(patch);
-    return value;
-  }
-
-  /** Rewrite legacy swatch names in storage so paint + boot stay in sync. */
-  function migrateBackgrounds() {
-    var stored = readJSON(KEY_SETTINGS, {});
-    if (!stored || typeof stored !== "object") stored = {};
-    var dayRaw = stored.backgroundDay != null ? stored.backgroundDay : stored.background;
-    var nightRaw = stored.backgroundNight != null ? stored.backgroundNight : stored.background;
-    var day = normalizeBackground(dayRaw);
-    var night = normalizeBackground(nightRaw != null ? nightRaw : day);
-    var nightTouched = stored.bgNightTouched === true;
-    /* Older builds persisted factory night=black against day=grid / a Day pick. */
-    if (!nightTouched && night === "black" && day !== "black") {
-      night = day;
-    }
-    if (
-      stored.backgroundDay !== day
-      || stored.backgroundNight !== night
-      || stored.background !== day
-    ) {
-      setSettings({
-        backgroundDay: day,
-        backgroundNight: night,
-        background: day
-      });
-    }
-    return { day: day, night: night };
-  }
-
   // -------------------------------------------------------------------- data
 
   function getData() {
@@ -407,13 +239,6 @@
     setSettings: setSettings,
     getTheme: getTheme,
     setTheme: setTheme,
-    getBackground: getBackground,
-    setBackground: setBackground,
-    getBgCustom: getBgCustom,
-    setBgCustom: setBgCustom,
-    getSkyPeriod: getSkyPeriod,
-    setSkyPeriod: setSkyPeriod,
-    migrateBackgrounds: migrateBackgrounds,
     clearAll: clearAll,
     isPersistent: function () {
       return !!store;

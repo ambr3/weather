@@ -17,7 +17,7 @@ Object.assign(UI, {
       const pop = outlook && outlook.pop != null ? outlook.pop : 0;
       const iconCode = outlook ? outlook.iconCode : WeatherIcons.dayIcon(date, hourly);
       const kind = outlook && outlook.kind ? outlook.kind : '';
-      const icon = WeatherIcons.get(iconCode, true);
+      const icon = WeatherIcons.get(iconCode, !(outlook && outlook.overnight));
 
       const d = Utils.parseLocal(date + 'T00:00:00', this._tz);
       const weekday = i === 0 ? 'Today' : d.toLocaleDateString('en-US', { timeZone: this._tz || undefined, weekday: 'short' });
@@ -132,7 +132,10 @@ Object.assign(UI, {
     }
 
     // Now → forward only (no past hours).
+    // Now sits at the top of the card; the strip below starts at the next hour.
     const listStart = nowIdx;
+    const nowSummary = this._nowSummary || null;
+    const stripStart = (nowSummary && nowIdx + 1 < hourly.time.length) ? nowIdx + 1 : nowIdx;
     this._hourly = hourly;
     this._hourlyStart = listStart;
     this._hourlyCount = Math.max(0, hourly.time.length - listStart);
@@ -147,7 +150,7 @@ Object.assign(UI, {
 
     const dayGroups = [];
     let cur = null;
-    for (let idx = listStart; idx < hourly.time.length; idx++) {
+    for (let idx = stripStart; idx < hourly.time.length; idx++) {
       const dateKey = String(hourly.time[idx]).slice(0, 10);
       if (!cur || cur.key !== dateKey) {
         cur = { key: dateKey, indices: [] };
@@ -233,14 +236,40 @@ Object.assign(UI, {
                   aria-label="${this._esc(dayLabelFor(g.key))}">${this._esc(dayLabelFor(g.key))}</button>`).join('')
       : '';
 
+    const updatedClock = Utils.formatClock(new Date(Number.isFinite(this._dataUpdatedAt) ? this._dataUpdatedAt : Date.now()));
+    const nowHeader = nowSummary ? `
+      <div class="hourly-now" role="button" tabindex="0" data-i="0"
+           aria-label="${this._esc(`Now, ${nowSummary.temp}, ${nowSummary.desc}, feels like ${nowSummary.feels}${nowSummary.pop ? `, ${nowSummary.pop}% chance` : ''} — tap to enlarge`)}">
+        <div class="hourly-now__left">
+          <div class="hourly-now__kicker">
+            <span class="hourly-now__badge">Now</span>
+            <span class="hourly-now__desc">${this._esc(nowSummary.desc)}</span>
+            <span class="hourly-now__updated" id="currentUpdated">Updated ${this._esc(updatedClock)}</span>
+          </div>
+          <div class="hourly-now__temps">
+            <span class="hourly-now__temp">${this._esc(nowSummary.temp)}</span>
+            ${(nowSummary.dayHigh || nowSummary.dayLow) ? `<span class="hourly-now__range" aria-label="Today's high and low">
+              ${nowSummary.dayHigh ? `<span class="hourly-now__high">${this._esc(nowSummary.dayHigh)}</span>` : ''}
+              ${nowSummary.dayLow ? `<span class="hourly-now__low">${this._esc(nowSummary.dayLow)}</span>` : ''}
+            </span>` : ''}
+            <span class="hourly-now__meta">
+              <span class="hourly-now__feels">Feels like ${this._esc(nowSummary.feels)}</span>
+              ${nowSummary.pop ? `<span class="hourly-now__rain">${nowSummary.pop}%</span>` : ''}
+            </span>
+          </div>
+        </div>
+        <div class="hourly-now__icon${nowSummary.isDay === 0 ? ' is-night' : ''}">${nowSummary.iconLive}</div>
+      </div>` : '';
+
     Utils.dynCSS.del('hourly-h');
     this.$('hourlyScroll').innerHTML = `
       <div class="hourly-card forecast-card">
+        ${nowHeader}
         <div class="hourly-strip" role="list" aria-label="Hourly forecast from now">
           <div class="hourly-strip__win"></div>
         </div>
-        ${multiDay ? `
-        <div class="hourly-strip__pager forecast-card__pager forecast-card__pager--stack" role="tablist" aria-label="Hourly days">
+        <div class="hourly-strip__pager forecast-card__pager forecast-card__pager--stack"${multiDay ? ' role="tablist" aria-label="Hourly days"' : ''}>
+          ${multiDay ? `
           <span class="forecast-card__pagerlabel hourly-strip__hint-hours">
             <svg class="forecast-card__pagericon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/><path d="M15 6l6 6-6 6"/></svg>
             <span class="forecast-card__pagerlead">Swipe</span>
@@ -251,8 +280,9 @@ Object.assign(UI, {
             <svg class="forecast-card__pagericon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/><path d="M15 6l6 6-6 6"/></svg>
             <span class="forecast-card__pagerlead">Swipe</span>
             <span class="forecast-card__pagerrange">days</span>
-          </span>
-        </div>` : ''}
+          </span>` : ''}
+          <span class="forecast-card__pagertap">Tap an hour to enlarge</span>
+        </div>
       </div>
     `;
 

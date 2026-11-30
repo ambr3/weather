@@ -122,8 +122,7 @@ const App = {
         this.hideDropdown();
       }
       if (!e.target.closest('#unitsMenu')) this.closeUnitsMenu();
-      /* Native colour dialog clicks land outside the menu — do not dismiss mid-pick. */
-      if (!e.target.closest('#themeMenu') && !this._bgColourPicking) this.closeThemeMenu();
+      if (!e.target.closest('#themeMenu')) this.closeThemeMenu();
     });
 
     this.$('unitToggle').addEventListener('click', () => {
@@ -168,55 +167,6 @@ const App = {
         UI.setThemeMode(btn.getAttribute('data-theme-opt'));
       });
     });
-
-    document.querySelectorAll('[data-bg-period]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        UI.setBgEditPeriod(btn.getAttribute('data-bg-period'));
-      });
-    });
-
-    document.querySelectorAll('[data-bg-opt]').forEach((btn) => {
-      if (btn.id === 'bgCustomSwatch') return;
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        UI.setBackgroundMode(btn.getAttribute('data-bg-opt'));
-      });
-    });
-
-    const customPicker = this.$('bgCustomPicker');
-    const customSwatch = this.$('bgCustomSwatch');
-    if (customPicker) {
-      const applyCustom = (e) => {
-        if (e) e.stopPropagation();
-        UI.setCustomBackground(customPicker.value);
-      };
-      customPicker.addEventListener('input', applyCustom);
-      customPicker.addEventListener('change', applyCustom);
-      /* Keep Theme menu open while the OS colour dialog is up. */
-      customPicker.addEventListener('click', (e) => {
-        e.stopPropagation();
-        this._bgColourPicking = true;
-      });
-      customPicker.addEventListener('blur', () => {
-        this._bgColourPicking = false;
-        applyCustom();
-      });
-    }
-    if (customSwatch) {
-      customSwatch.addEventListener('click', (e) => {
-        e.stopPropagation();
-        this._bgColourPicking = true;
-        /* Activate custom with the current picker value even if the hue does not change. */
-        if (customPicker) UI.setCustomBackground(customPicker.value);
-      });
-    }
-
-    document.addEventListener('pointerdown', (e) => {
-      if (this._bgColourPicking && e.target && e.target.id === 'bgCustomPicker') {
-        e.stopPropagation();
-      }
-    }, true);
 
     UI.setChartMode(this.chartMode);
 
@@ -814,21 +764,8 @@ const App = {
     if (btn) btn.setAttribute('aria-expanded', 'false');
   },
 
-  toggleThemeMenu() {
-    const dd = this.$('themeDropdown');
-    const opening = dd && dd.classList.contains('hidden');
-    this._toggleMenu('themeDropdown', 'themeMenuBtn');
-    if (opening && window.UI) {
-      /* Edit the sky period that is live now, so picks match what you see. */
-      const sky = document.documentElement.getAttribute('data-sky') === 'night' ? 'night' : 'day';
-      UI.setBgEditPeriod(sky);
-    }
-    if (!opening && window.UI) UI._paintActiveBackground();
-  },
-  closeThemeMenu() {
-    this._closeMenu('themeDropdown', 'themeMenuBtn');
-    if (window.UI) UI._paintActiveBackground();
-  },
+  toggleThemeMenu() { this._toggleMenu('themeDropdown', 'themeMenuBtn'); },
+  closeThemeMenu() { this._closeMenu('themeDropdown', 'themeMenuBtn'); },
   toggleUnitsMenu() { this._toggleMenu('unitsDropdown', 'unitMenuBtn'); },
   closeUnitsMenu() { this._closeMenu('unitsDropdown', 'unitMenuBtn'); },
 };
