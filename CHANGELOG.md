@@ -4,6 +4,10 @@ All notable changes to **Seclusa Weather**.
 
 ## Unreleased
 
+## 0.9.9 — 2026-11-30
+
+- Simplified README in plain English and added hobbyist/AI disclaimer.
+
 ## 0.9.8 — 2026-11-30
 
 - Removed the standalone Now card; Hourly Forecast now leads with a compact Now band on top, upcoming hours below, and a tap-to-enlarge hint.
