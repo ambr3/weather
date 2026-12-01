@@ -266,46 +266,9 @@ const sunday = {
   cloud_cover: [55,62,79,91, 95,95,91,81, 66,50,33,15, 2,0,0,0, 0,0,0,24, 58,84,95,99],
 };
 const sundayIcon = WeatherIcons.dayIcon('2026-11-29', sunday, null, 'UTC');
-const sundayExplain = Utils.explainChance('2026-11-29', sunday, null, 'UTC', sundayIcon);
 const sundayPop = Utils.windowMaxPop('2026-11-29', sunday, null, 'UTC').max;
-const sundayLine = Utils.dayCardLine('Sunday', Utils.getWeatherDescription(sundayIcon), sundayPop, sundayExplain, sundayIcon);
-const sundayWant = 'From sunrise to sunset, Sunday is mostly clear. In the morning there\'s a 59% chance of light drizzle, but it only falls now and then.';
-if (sundayLine !== sundayWant) {
-  console.error('daylight chance names light drizzle and says when it falls', sundayLine); process.exit(1);
-}
-const dryAfternoon = {
-  time: ['2026-11-28T12:00','2026-11-28T13:00','2026-11-28T14:00','2026-11-28T15:00','2026-11-28T18:00'],
-  weather_code: [0,0,0,0,1],
-  precipitation_probability: [20,70,68,55,5],
-  precipitation: [0,0,0,0,0],
-  snowfall: [0,0,0,0,0],
-  cloud_cover: [0,5,5,10,20],
-};
-const dryIcon = WeatherIcons.dayIcon('2026-11-28', dryAfternoon, null, 'UTC');
-const dryExplain = Utils.explainChance('2026-11-28', dryAfternoon, null, 'UTC', dryIcon);
-const dryLine = Utils.dayCardLine('Sunday', Utils.getWeatherDescription(dryIcon), 70, dryExplain, dryIcon);
-if (dryLine !== 'From sunrise to sunset, Sunday is clear. Around midday there\'s a 70% chance of rain, but none of it falls.') {
-  console.error('a high chance with nothing falling says so', dryLine); process.exit(1);
-}
-const wetDay = {
-  time: ['2026-11-28T09:00','2026-11-28T12:00','2026-11-28T15:00','2026-11-28T18:00'],
-  weather_code: [61,61,61,61],
-  precipitation_probability: [80,90,85,70],
-  precipitation: [1,2,1.5,0.4],
-  snowfall: [0,0,0,0],
-  cloud_cover: [90,95,95,80],
-};
-const wetIcon = WeatherIcons.dayIcon('2026-11-28', wetDay, null, 'UTC');
-const wetExplain = Utils.explainChance('2026-11-28', wetDay, null, 'UTC', wetIcon);
-const wetLine = Utils.dayCardLine('Saturday', Utils.getWeatherDescription(wetIcon), 90, wetExplain, wetIcon);
-if (wetLine !== 'From sunrise to sunset, Saturday is rain. The chance of rain is 90%.') {
-  console.error('a wet day names the rain', wetLine); process.exit(1);
-}
-const evenLine = Utils.dayCardLine('Sunday', 'Clear sky', 65, {
-  when: 'in the morning', allSame: false, dry: 3, wet: 3, wetWord: 'light drizzle', hours: 12,
-}, 0);
-if (evenLine !== 'From sunrise to sunset, Sunday is mostly clear. In the morning there\'s a 65% chance of light drizzle. It falls for some of that time and misses the rest.') {
-  console.error('an even split says some falls and some misses', evenLine); process.exit(1);
+if (sundayIcon !== 0 || sundayPop !== 59) {
+  console.error('daylight icon and max chance', { sundayIcon, sundayPop }); process.exit(1);
 }
 const saturday = {
   time: [
@@ -322,14 +285,9 @@ const saturday = {
 const satRise = '2026-11-28T07:00';
 const satSet = '2026-11-28T17:00';
 const satIcon = WeatherIcons.dayIcon('2026-11-28', saturday, null, 'UTC', satRise, satSet);
-const satExplain = Utils.explainChance('2026-11-28', saturday, null, 'UTC', satIcon, { rise: satRise, set: satSet });
 const satPop = Utils.windowMaxPop('2026-11-28', saturday, null, 'UTC', satRise, satSet).max;
-const satLine = Utils.dayCardLine('Saturday', Utils.getWeatherDescription(satIcon), satPop, satExplain, satIcon);
-if (satIcon !== 51 || WeatherIcons.dayPrecipWord('2026-11-28', saturday, null, 'UTC', satRise, satSet) !== 'drizzle') {
-  console.error('daylight drizzle sets the day, the night cloud does not', satIcon); process.exit(1);
-}
-if (satLine !== 'From sunrise to sunset, Saturday is light drizzle. The chance of light drizzle is 100%.') {
-  console.error('saturday sentence names light drizzle', satLine); process.exit(1);
+if (satIcon !== 51 || satPop !== 100 || WeatherIcons.dayPrecipWord('2026-11-28', saturday, null, 'UTC', satRise, satSet) !== 'drizzle') {
+  console.error('daylight drizzle sets the day, the night cloud does not', { satIcon, satPop }); process.exit(1);
 }
 // After dusk (sunset), today switches to dusk-to-dawn (sunset -> tomorrow sunrise).
 const duskData = {
@@ -349,14 +307,8 @@ const duskNow = Utils.parseLocal('2026-11-30T17:00', 'UTC').getTime();
 const duskSun = { rise: '2026-11-30T07:42', set: '2026-11-30T15:55', nextRise: '2026-12-01T07:43' };
 const duskIcon = WeatherIcons.dayIcon('2026-11-30', duskData, duskNow, 'UTC', duskSun.rise, duskSun.set, duskSun.nextRise);
 const duskPop = Utils.windowMaxPop('2026-11-30', duskData, duskNow, 'UTC', duskSun.rise, duskSun.set, duskSun.nextRise).max;
-const duskExplain = Utils.explainChance('2026-11-30', duskData, duskNow, 'UTC', duskIcon, duskSun);
-const duskLine = Utils.dayCardLine('today', Utils.getWeatherDescription(duskIcon), duskPop, duskExplain, duskIcon);
-if (duskIcon !== 3 || duskPop !== 72 || !duskExplain.overnight) {
-  console.error('after dusk today uses dusk-to-dawn icon and chance', { duskIcon, duskPop, duskExplain });
-  process.exit(1);
-}
-if (duskLine !== 'From dusk to dawn, tonight is mostly overcast. Overnight there\'s a 72% chance of light drizzle, and it falls for most of that time.') {
-  console.error('dusk-to-dawn sentence should name overnight drizzle', duskLine);
+if (duskIcon !== 3 || duskPop !== 72 || !Utils.isAfterSunset('2026-11-30', duskNow, 'UTC', duskSun.set)) {
+  console.error('after dusk today uses dusk-to-dawn icon and chance', { duskIcon, duskPop });
   process.exit(1);
 }
 // Wet dusk-to-dawn night: drizzle across evening and overnight.
@@ -373,19 +325,15 @@ const wetNight = {
 };
 const wetNightIcon = WeatherIcons.dayIcon('2026-11-30', wetNight, duskNow, 'UTC', duskSun.rise, duskSun.set, duskSun.nextRise);
 const wetNightPop = Utils.windowMaxPop('2026-11-30', wetNight, duskNow, 'UTC', duskSun.rise, duskSun.set, duskSun.nextRise).max;
-const wetNightExplain = Utils.explainChance('2026-11-30', wetNight, duskNow, 'UTC', wetNightIcon, duskSun);
-const wetNightLine = Utils.dayCardLine('today', Utils.getWeatherDescription(wetNightIcon), wetNightPop, wetNightExplain, wetNightIcon);
-if (wetNightIcon !== 51 || wetNightLine !== 'From dusk to dawn, tonight is light drizzle. The chance of light drizzle is 90%.') {
-  console.error('wet dusk-to-dawn sentence', { wetNightIcon, wetNightLine });
+if (wetNightIcon !== 51 || wetNightPop !== 90) {
+  console.error('wet dusk-to-dawn night', { wetNightIcon, wetNightPop });
   process.exit(1);
 }
-// Before dusk, today still says sunrise to sunset.
+// Before dusk, today stays on sunrise-to-sunset.
 const noonNow = Utils.parseLocal('2026-11-30T12:00', 'UTC').getTime();
 const noonIcon = WeatherIcons.dayIcon('2026-11-30', duskData, noonNow, 'UTC', duskSun.rise, duskSun.set, duskSun.nextRise);
-const noonExplain = Utils.explainChance('2026-11-30', duskData, noonNow, 'UTC', noonIcon, duskSun);
-const noonLine = Utils.dayCardLine('today', Utils.getWeatherDescription(noonIcon), 0, noonExplain, noonIcon);
-if (noonExplain.overnight || noonLine !== 'From sunrise to sunset, today is clear.') {
-  console.error('before dusk today keeps sunrise to sunset', { noonExplain, noonLine });
+if (Utils.isAfterSunset('2026-11-30', noonNow, 'UTC', duskSun.set) || noonIcon !== 0) {
+  console.error('before dusk today keeps sunrise to sunset', { noonIcon });
   process.exit(1);
 }
 const allDayHours = {
@@ -550,10 +498,6 @@ if (WeatherIcons.dayPrecipWord('2026-11-27', morningDrizzle) !== 'drizzle') {
   console.error('drizzle day says drizzle', WeatherIcons.dayPrecipWord('2026-11-27', morningDrizzle));
   process.exit(1);
 }
-if (Utils.partPhrase({ early: true, morning: true, midday: true }, false).when !== 'from the early morning until midday') {
-  console.error('early through midday phrase', Utils.partPhrase({ early: true, morning: true, midday: true }, false));
-  process.exit(1);
-}
 // 29 Mar 2026 01:00 does not exist in Europe/London. The digits are the
 // target zone's wall clock, so a London device must not turn them into 02:00.
 const nySpring = Utils.parseLocal('2026-03-29T01:00', 'America/New_York').getTime();
@@ -681,8 +625,9 @@ grep -q 'dayNightTemps' js/utils.js || bad "Utils.dayNightTemps missing"
 grep -q 'dayNightTemps' js/ui-forecast.js || bad "forecast must use dayNightTemps"
 grep -q 'dayNightTemps' js/ui-current.js || bad "current High/Low must use dayNightTemps"
 grep -q 'dayNightTemps' js/ui-modal.js || bad "day modal must use dayNightTemps"
-grep -q 'hourly-modal__summary' js/ui-modal.js css/style.css || bad "day modal summary missing"
-grep -q 'explainChance' js/utils.js js/ui-modal.js || bad "day chance explanation missing"
+! grep -q 'hourly-modal__summary' js/ui-modal.js css/style.css || bad "removed day modal summary wording is back"
+! grep -q 'dayCardLine\|explainChance\|partPhrase\|nightPartPhrase' js/utils.js js/ui-modal.js || bad "removed weather-explaining wording helpers are back"
+grep -q 'hourly-modal__hero' js/ui-modal.js css/style.css || bad "modal hero block missing"
 ! grep -q 'rainTiming\|chanceWhen\|hourInWindow\|kindFromHours\|daytimeMaxPop\|dayMinMax' js/utils.js js/icons.js js/ui*.js || bad "removed dead helpers are back"
 grep -q 'hourIcon' js/icons.js || bad "hourIcon consistency helper missing"
 grep -q 'dayIcon' js/icons.js js/ui-details.js || bad "dayIcon missing"

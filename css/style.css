@@ -2635,7 +2635,7 @@ body.has-modal {
   z-index: 1000;
   display: grid;
   place-items: center;
-  padding: 0.6rem;
+  padding: 0.75rem;
   overflow: hidden;
   overscroll-behavior: none;
 }
@@ -2643,37 +2643,55 @@ body.has-modal {
 .hourly-modal__backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.65);
+  background: rgba(0, 0, 0, 0.72);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   animation: hourlyModalFade 0.2s ease;
+}
+
+html[data-theme="light"] .hourly-modal__backdrop {
+  background: rgba(12, 12, 12, 0.52);
 }
 
 .hourly-modal__card {
   position: relative;
   display: flex;
-  align-items: stretch;
-  gap: 0.25rem;
-  width: min(440px, 96vw);
+  flex-direction: column;
+  width: min(420px, calc(100vw - 1.25rem));
   height: auto;
   max-height: none;
   background:
-    radial-gradient(ellipse 90% 45% at 50% 0%, var(--warm-tint), transparent 70%),
-    var(--color-card);
-  border: 1px solid var(--warm-edge);
-  border-radius: 18px;
-  box-shadow: var(--shadow-lg), 0 0 32px -10px var(--warm-glow);
+    radial-gradient(ellipse 95% 52% at 50% -10%, color-mix(in srgb, var(--warm) 22%, transparent), transparent 72%),
+    var(--surface, var(--color-card));
+  border: 1.5px solid color-mix(in srgb, var(--warm) 62%, var(--color-card-border));
+  border-radius: 22px;
+  box-shadow:
+    0 28px 64px -14px rgba(0, 0, 0, 0.45),
+    0 0 0 1px color-mix(in srgb, var(--warm) 20%, transparent),
+    0 0 44px -12px var(--warm-glow),
+    inset 0 1px 0 color-mix(in srgb, var(--warm-strong) 34%, transparent);
   touch-action: manipulation;
-  animation: none;
-  opacity: 1;
-  transform: none;
+  animation: hourlyModalPop 0.2s cubic-bezier(0.22, 1, 0.36, 1);
   overflow: hidden;
   overscroll-behavior: none;
+}
+
+html[data-theme="dark"] .hourly-modal__card {
+  background:
+    radial-gradient(ellipse 95% 52% at 50% -10%, color-mix(in srgb, var(--warm) 28%, transparent), transparent 72%),
+    var(--surface-2, var(--color-card));
+  box-shadow:
+    0 32px 72px -12px rgba(0, 0, 0, 0.88),
+    0 0 0 1px color-mix(in srgb, var(--warm) 28%, transparent),
+    0 0 50px -10px var(--warm-glow),
+    inset 0 1px 0 color-mix(in srgb, var(--warm-strong) 40%, transparent);
 }
 
 .hourly-modal__card::before {
   content: '';
   position: absolute;
   inset: 0 0 auto 0;
-  height: 3px;
+  height: 3.5px;
   background: linear-gradient(90deg, transparent 4%, var(--warm), var(--warm-strong), var(--warm), transparent 96%);
   pointer-events: none;
   z-index: 4;
@@ -2728,12 +2746,12 @@ body.has-modal {
 }
 
 .hourly-modal__pane {
-  padding: 0.85rem 0.75rem 0.45rem;
+  padding: 1.05rem 1.05rem 0.9rem;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  gap: 0.1rem;
+  gap: 0.25rem;
   overflow: hidden !important;
   overscroll-behavior: none;
   -webkit-overflow-scrolling: auto;
@@ -2747,130 +2765,60 @@ body.has-modal {
   overflow: hidden;
 }
 
-.hourly-modal__list {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  margin-top: 0.45rem;
-  text-align: left;
-  flex: 0 0 auto;
-  border-top: 1px solid color-mix(in srgb, var(--warm) 36%, transparent);
-}
-
-.hourly-modal__row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.42rem 0.1rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--warm) 24%, transparent);
-  font-size: 0.92rem;
-  line-height: 1.3;
-  min-height: 2rem;
-  box-sizing: border-box;
-}
-
-.hourly-modal__row:last-child {
-  border-bottom: none;
-}
-
-.hourly-modal__row-label {
-  color: var(--color-text-muted);
-  font-weight: 600;
-  flex-shrink: 0;
-  font-size: 0.88rem;
-}
-
-.hourly-modal__row-value {
-  font-weight: 800;
-  text-align: right;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-size: 0.95rem;
-}
-
-.hourly-modal__hint {
-  flex: 0 0 auto;
-  margin: 0;
-  padding: 0.4rem 0.75rem 0.55rem;
-  font-size: 0.7rem;
-  font-weight: 600;
-  color: var(--warm-strong);
-  opacity: 0.85;
-  text-align: center;
-  border-top: 1px solid color-mix(in srgb, var(--warm) 36%, transparent);
-}
-
-.hourly-modal__close {
-  position: absolute;
-  top: 0.7rem;
-  right: 0.75rem;
-  background: color-mix(in srgb, var(--warm) 16%, var(--color-card));
-  border: 1.5px solid var(--warm-edge);
-  color: var(--warm-strong);
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  font-size: 1.1rem;
-  line-height: 1;
-  cursor: pointer;
-  z-index: 5;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
-}
-
-.hourly-modal__close:hover,
-.hourly-modal__close:focus-visible {
-  background: var(--warm);
-  border-color: var(--warm);
-  color: #ffffff;
-}
-
-.hourly-modal__nav {
-  flex: 0 0 auto;
-  align-self: center;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  margin: 0 0.25rem;
-  border: 1.5px solid var(--warm-edge);
-  background: color-mix(in srgb, var(--warm) 16%, var(--color-card));
-  color: var(--warm-strong);
-  border-radius: 50%;
-  font-size: 1.65rem;
-  line-height: 1;
-  cursor: pointer;
-  padding: 0;
-  z-index: 3;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
-}
-
-.hourly-modal__nav:hover,
-.hourly-modal__nav:focus-visible {
-  background: var(--warm);
-  border-color: var(--warm);
-  color: #ffffff;
-}
-
 .hourly-modal__head {
   font-family: var(--font-heading);
-  font-size: 0.92rem;
+  font-size: 0.86rem;
   font-weight: 800;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
   line-height: 1.35;
   color: var(--warm-strong);
-  margin: 0 0 0.15rem;
-  padding: 0 2.1rem;
+  margin: 0;
+  padding: 0 2.5rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: clip; /* never ellipsis-truncate day/date */
 }
 
+.hourly-modal__hero {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  margin: 0.45rem 0 0.25rem;
+  padding: 0.35rem 0.5rem 0.25rem;
+}
+
+.hourly-modal__icon {
+  width: 66px;
+  height: 66px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.24));
+}
+
+.hourly-modal__icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.hourly-modal__hero-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 0.14rem;
+  min-width: 0;
+}
+
 .hourly-modal__temp {
-  font-size: 1.85rem;
+  font-family: var(--font-heading);
+  font-size: 2.35rem;
   font-weight: 800;
-  line-height: 1.1;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
   -webkit-text-fill-color: var(--color-text);
   background: none;
 }
@@ -2886,100 +2834,268 @@ body.has-modal {
 .hourly-modal__temp.temp-tone-t8 { color: #a4161a; -webkit-text-fill-color: #a4161a; }
 
 .hourly-modal__temp-low {
-  font-size: 1.05rem;
+  font-size: 1.2rem;
   font-weight: 700;
-  opacity: 0.65;
+  opacity: 0.68;
+  letter-spacing: -0.01em;
 }
 
-.hourly-modal__summary {
-  margin: 0.45rem 0 0.1rem;
-  padding: 0.55rem 0.75rem;
-  font-size: 0.9rem;
-  font-weight: 600;
-  line-height: 1.38;
-  color: var(--color-text);
-  background: var(--warm-tint);
-  border: 1px solid var(--warm-edge);
-  border-left: 3px solid var(--warm);
-  border-radius: 10px;
+.hourly-modal__cond {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  line-height: 1.25;
+}
+
+.hourly-modal__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.45rem;
   text-align: left;
+  flex: 0 0 auto;
+}
+
+.hourly-modal__row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.14rem;
+  padding: 0.56rem 0.74rem;
+  border-radius: 13px;
+  background: var(--surface-2, var(--color-chip-bg));
+  border: 1px solid color-mix(in srgb, var(--warm) 18%, var(--color-card-border));
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html[data-theme="dark"] .hourly-modal__row {
+  background: color-mix(in srgb, var(--surface) 74%, var(--surface-2));
+  border-color: color-mix(in srgb, var(--warm) 22%, var(--border));
+}
+
+.hourly-modal__row--accent {
+  background: color-mix(in srgb, var(--warm) 11%, var(--surface));
+  border-color: color-mix(in srgb, var(--warm) 48%, var(--color-card-border));
+}
+
+html[data-theme="dark"] .hourly-modal__row--accent {
+  background: color-mix(in srgb, var(--warm) 15%, var(--surface));
+  border-color: color-mix(in srgb, var(--warm) 52%, transparent);
+}
+
+.hourly-modal__row--accent .hourly-modal__row-value {
+  color: var(--warm-strong);
+}
+
+.hourly-modal__row-label {
+  color: var(--color-text-muted);
+  font-weight: 700;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.hourly-modal__row-value {
+  font-weight: 800;
+  font-size: 0.96rem;
+  line-height: 1.25;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.hourly-modal__footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 0.95rem 0.72rem;
+  background: color-mix(in srgb, var(--warm) 6%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--warm) 26%, var(--color-card-border));
+}
+
+.hourly-modal__hint {
+  flex: 1;
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--warm-strong);
+  text-align: center;
+}
+
+.hourly-modal__close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--warm) 14%, var(--surface, var(--color-card)));
+  border: 1.5px solid color-mix(in srgb, var(--warm) 48%, var(--color-card-border));
+  color: var(--warm-strong);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  cursor: pointer;
+  z-index: 5;
+  transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.12s;
+}
+
+.hourly-modal__close:hover,
+.hourly-modal__close:focus-visible {
+  background: var(--warm);
+  border-color: var(--warm);
+  color: #ffffff;
+}
+
+.hourly-modal__close:active {
+  transform: scale(0.92);
+}
+
+.hourly-modal__nav {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 1.5px solid color-mix(in srgb, var(--warm) 50%, var(--color-card-border));
+  background: color-mix(in srgb, var(--warm) 14%, var(--surface, var(--color-card)));
+  color: var(--warm-strong);
+  border-radius: 50%;
+  cursor: pointer;
+  padding: 0;
+  z-index: 3;
+  transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.12s, opacity 0.15s;
+}
+
+.hourly-modal__nav:hover:not(:disabled),
+.hourly-modal__nav:focus-visible:not(:disabled) {
+  background: var(--warm);
+  border-color: var(--warm);
+  color: #ffffff;
+}
+
+.hourly-modal__nav:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.hourly-modal__nav:disabled {
+  opacity: 0.28;
+  cursor: default;
+  pointer-events: none;
 }
 
 .hourly-modal__desc {
-  font-size: 0.82rem;
+  font-size: 0.86rem;
   opacity: 0.9;
-  margin-top: 0.05rem;
+  margin-top: 0.2rem;
 }
 
 .hourly-modal--dense .hourly-modal__pane {
-  padding: 0.65rem 0.55rem 0.35rem;
-  gap: 0.06rem;
+  padding: 0.72rem 0.8rem 0.6rem;
+  gap: 0.15rem;
+}
+.hourly-modal--dense .hourly-modal__hero {
+  margin: 0.2rem 0 0.1rem;
+  padding: 0.15rem 0;
+  gap: 0.65rem;
+}
+.hourly-modal--dense .hourly-modal__icon {
+  width: 52px;
+  height: 52px;
 }
 .hourly-modal--dense .hourly-modal__temp {
-  font-size: 1.5rem;
+  font-size: 1.9rem;
 }
-.hourly-modal--dense .hourly-modal__summary {
+.hourly-modal--dense .hourly-modal__list {
+  gap: 0.36rem;
   margin-top: 0.3rem;
+}
+.hourly-modal--dense .hourly-modal__row {
   padding: 0.42rem 0.6rem;
-  font-size: 0.83rem;
+  border-radius: 10px;
+}
+.hourly-modal--dense .hourly-modal__row-value {
+  font-size: 0.88rem;
 }
 
 @media (max-width: 520px) {
   .hourly-modal {
-    padding: 0.35rem;
+    padding: 0.45rem;
   }
   .hourly-modal__card {
-    width: 100%;
-    max-height: none;
-    border-radius: 14px;
-    gap: 0.08rem;
-  }
-  .hourly-modal__nav {
-    width: 28px;
-    height: 28px;
-    margin: 0 0.15rem;
-    font-size: 1.2rem;
+    width: min(410px, calc(100vw - 0.9rem));
+    border-radius: 20px;
   }
   .hourly-modal__pane {
-    padding: 0.7rem 0.5rem 0.35rem;
+    padding: 0.9rem 0.8rem 0.75rem;
   }
   .hourly-modal__head {
-    font-size: 0.88rem;
-    padding: 0 1.85rem;
+    font-size: 0.82rem;
+    padding: 0 2.25rem;
+  }
+  .hourly-modal__hero {
+    gap: 0.7rem;
+    margin: 0.35rem 0 0.18rem;
+  }
+  .hourly-modal__icon {
+    width: 56px;
+    height: 56px;
   }
   .hourly-modal__temp {
-    font-size: 1.85rem;
+    font-size: 2.05rem;
   }
   .hourly-modal__temp-low {
-    font-size: 1.05rem;
+    font-size: 1.08rem;
+  }
+  .hourly-modal__cond {
+    font-size: 0.88rem;
+  }
+  .hourly-modal__list {
+    gap: 0.42rem;
+    margin-top: 0.38rem;
   }
   .hourly-modal__row {
-    font-size: 0.9rem;
-    min-height: 2.05rem;
-    padding: 0.4rem 0.08rem;
+    padding: 0.48rem 0.64rem;
+    border-radius: 11px;
   }
   .hourly-modal__row-label {
-    font-size: 0.86rem;
+    font-size: 0.67rem;
   }
   .hourly-modal__row-value {
-    font-size: 0.94rem;
+    font-size: 0.9rem;
   }
-  .hourly-modal__hint {
-    font-size: 0.7rem;
-    padding: 0.3rem 0.55rem 0.45rem;
+  .hourly-modal__footer {
+    padding: 0.52rem 0.78rem 0.62rem;
+  }
+  .hourly-modal__nav {
+    width: 34px;
+    height: 34px;
   }
   .hourly-modal__close {
-    top: 0.4rem;
-    right: 0.45rem;
-    width: 24px;
-    height: 24px;
-    font-size: 0.95rem;
+    top: 0.62rem;
+    right: 0.62rem;
+    width: 29px;
+    height: 29px;
   }
 }
 
 @keyframes hourlyModalFade {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+
+@keyframes hourlyModalPop {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 /* Offline fallback page */

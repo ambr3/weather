@@ -238,19 +238,28 @@ Object.assign(UI, {
     const modal = this.$('hourlyModal');
     if (!modal) return null;
     let card = modal.querySelector('.hourly-modal__card');
-    if (!card) {
+    const created = !card;
+    if (created) {
       modal.innerHTML = `
         <div class="hourly-modal__backdrop"></div>
         <div class="hourly-modal__card">
-          <button type="button" class="hourly-modal__nav hourly-modal__nav--prev" aria-label="${prevLabel}">&lsaquo;</button>
+          <button type="button" class="hourly-modal__close" aria-label="Close">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
           <div class="hourly-modal__body">
             <div class="hourly-modal__viewport">
               <div class="hourly-modal__track"></div>
             </div>
-            <div class="hourly-modal__hint" id="hourlyModalHint" aria-live="polite"></div>
           </div>
-          <button type="button" class="hourly-modal__close" aria-label="Close">&times;</button>
-          <button type="button" class="hourly-modal__nav hourly-modal__nav--next" aria-label="${nextLabel}">&rsaquo;</button>
+          <div class="hourly-modal__footer">
+            <button type="button" class="hourly-modal__nav hourly-modal__nav--prev" aria-label="${prevLabel}">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <div class="hourly-modal__hint" id="hourlyModalHint" aria-live="polite"></div>
+            <button type="button" class="hourly-modal__nav hourly-modal__nav--next" aria-label="${nextLabel}">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
         </div>
       `;
       modal.classList.remove('hidden');
@@ -274,24 +283,27 @@ Object.assign(UI, {
       if (next) next.setAttribute('aria-label', nextLabel);
     }
     this._updateModalHint();
-    return modal.querySelector('.hourly-modal__track');
+    return { track: modal.querySelector('.hourly-modal__track'), created };
   },
 
   _updateModalHint() {
+    const modal = this.$('hourlyModal');
     const hint = this.$('hourlyModalHint');
-    if (!hint) return;
-    if (this._modalMode === 'forecast') {
-      const n = (this._modalIndex ?? 0) + 1;
-      const total = this._modalCount || 0;
-      hint.hidden = false;
-      hint.textContent = `Day ${n} of ${total}`;
-    } else {
-      hint.hidden = true;
-      hint.textContent = '';
+    const i = this._modalIndex ?? 0;
+    const total = this._modalCount || 0;
+    if (hint) {
+      const label = this._modalMode === 'forecast' ? 'Day' : 'Hour';
+      hint.textContent = total ? `${label} ${i + 1} of ${total}` : '';
+    }
+    if (modal) {
+      const prev = modal.querySelector('.hourly-modal__nav--prev');
+      const next = modal.querySelector('.hourly-modal__nav--next');
+      if (prev) prev.disabled = i <= 0;
+      if (next) next.disabled = i >= total - 1;
     }
   },
 
-  // Fixed layout (5-line summary + fixed list rows). Grow until settle, then lock for the session.
+  // Fixed card height: grow until settle, then hold through swipes unless a taller pane opens.
   _syncModalPaneHeight({ settle = false } = {}) {
     const modal = this.$('hourlyModal');
     const viewport = modal && modal.querySelector('.hourly-modal__viewport');
@@ -307,9 +319,9 @@ Object.assign(UI, {
 
     const vv = window.visualViewport;
     const avail = Math.floor((vv && vv.height) || window.innerHeight);
-    const hintEl = modal.querySelector('.hourly-modal__hint');
-    const hintH = hintEl ? Math.ceil(hintEl.getBoundingClientRect().height) : 0;
-    const cap = Math.max(240, avail - 32 - hintH);
+    const footerEl = modal.querySelector('.hourly-modal__footer');
+    const footerH = footerEl ? Math.ceil(footerEl.getBoundingClientRect().height) : 0;
+    const cap = Math.max(240, avail - 28 - footerH);
 
     let h = center.offsetHeight;
     if (!h) return;
@@ -330,12 +342,12 @@ Object.assign(UI, {
     modal.classList.add('hourly-modal--sized');
   },
 
-  _statRow(label, value, { html = false } = {}) {
+  _statRow(label, value, { html = false } = {}, accent = false) {
     const safeLabel = this._esc(label);
     const raw = value == null || value === '' ? '—' : value;
-    // Opt-in HTML only (colored feels-like spans we build ourselves).
+    // Opt-in HTML only (colored spans we build ourselves).
     const safeValue = html ? String(raw) : this._esc(String(raw));
-    return `<div class="hourly-modal__row"><span class="hourly-modal__row-label">${safeLabel}</span><span class="hourly-modal__row-value">${safeValue}</span></div>`;
+    return `<div class="hourly-modal__row${accent ? ' hourly-modal__row--accent' : ''}"><span class="hourly-modal__row-label">${safeLabel}</span><span class="hourly-modal__row-value">${safeValue}</span></div>`;
   },
 
   _hourlyPaneHTML(modalIndex) {
@@ -357,6 +369,15 @@ Object.assign(UI, {
     const feelsVal = feels != null ? (feelsRaw != null ? `<span class="temp-tone-${Utils.getTempTone(feelsRaw, units)}">${this._esc(feels)}</span>` : feels) : null;
     const pop = isNow && nowVals ? nowVals.pop : this._meaningfulHourPop(h, idx);
     const precip = nowVals && nowVals.precip != null ? nowVals.precip : (h.precipitation ? h.precipitation[idx] : 0);
+    const snow = nowVals && nowVals.snow != null ? nowVals.snow : (h.snowfall ? h.snowfall[idx] : 0);
+    const rawCode = nowVals && nowVals.code != null ? nowVals.code : (h.weather_code ? h.weather_code[idx] : null);
+    const cloudNow = nowVals && nowVals.cloudCover != null ? nowVals.cloudCover : (h.cloud_cover ? h.cloud_cover[idx] : null);
+    const iconCode = WeatherIcons.hourIcon(rawCode, pop, precip, snow, cloudNow);
+    const isDay = nowVals && nowVals.isDay != null
+      ? nowVals.isDay
+      : (h.is_day && h.is_day[idx] != null ? h.is_day[idx] : 1);
+    const icon = WeatherIcons.get(iconCode, isDay);
+    const cond = Utils.getWeatherDescription(iconCode);
     const wind = nowVals && nowVals.wind != null ? nowVals.wind : (h.wind_speed_10m && h.wind_speed_10m[idx] != null ? Math.round(h.wind_speed_10m[idx]) : null);
     const windDir = nowVals && nowVals.windDir != null ? nowVals.windDir : (h.wind_direction_10m && h.wind_direction_10m[idx] != null ? Math.round(h.wind_direction_10m[idx]) : null);
     const humidity = nowVals && nowVals.humidity != null ? nowVals.humidity : (h.relative_humidity_2m && h.relative_humidity_2m[idx] != null ? `${Math.round(h.relative_humidity_2m[idx])}%` : null);
@@ -390,17 +411,31 @@ Object.assign(UI, {
     } catch {
       dLabel = Utils.parseLocal(time, this._tz).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
     }
-    const row = (label, value, opts) => this._statRow(label, value, opts);
-    const rainLabel = Utils.formatPrecip(precip, units) || (units === 'imperial' ? '0 in' : '0 mm');
+    const row = (label, value, opts, accent) => this._statRow(label, value, opts, accent);
+    const rainZero = units === 'imperial' ? '0 in' : '0 mm';
+    const snowZero = units === 'imperial' ? '0 in' : '0 cm';
+    const isSnow = snow > 0 && !(precip > 0);
+    const fallLabel = isSnow ? 'Snowfall' : 'Rainfall';
+    const fallText = isSnow
+      ? (Utils.formatSnow(snow, units) || snowZero)
+      : (Utils.formatPrecip(precip, units) || rainZero);
     const feelsHtml = feels != null && feelsRaw != null;
+    const hasChance = pop != null && pop > 0;
+    const hasFall = isSnow || precip > 0;
     return `
       <div class="hourly-modal__pane">
         <div class="hourly-modal__head">${this._esc(dLabel)} · ${this._esc(tLabel)}</div>
-        <div class="hourly-modal__temp${tempTone ? ` temp-tone-${tempTone}` : ''}">${this._esc(temp)}</div>
+        <div class="hourly-modal__hero">
+          <div class="hourly-modal__icon" aria-hidden="true">${icon}</div>
+          <div class="hourly-modal__hero-main">
+            <div class="hourly-modal__temp${tempTone ? ` temp-tone-${tempTone}` : ''}">${this._esc(temp)}</div>
+            <div class="hourly-modal__cond">${this._esc(cond)}</div>
+          </div>
+        </div>
         <div class="hourly-modal__list">
           ${row('Feels like', feelsVal, { html: feelsHtml })}
-          ${row('Chance', pop != null ? `${Math.round(pop)}%` : null)}
-          ${row('Rainfall', rainLabel)}
+          ${row('Chance', hasChance ? `${Math.round(pop)}%` : '0%', undefined, hasChance)}
+          ${row(fallLabel, fallText, undefined, hasFall)}
           ${row('Humidity', humidity)}
           ${row('Wind', windVal)}
           ${row('Gusts', gust != null ? `${gust} ${windUnit}` : null)}
@@ -429,6 +464,9 @@ Object.assign(UI, {
     const daylight = d.daylight_duration && d.daylight_duration[modalIndex] != null ? Utils.formatDuration(d.daylight_duration[modalIndex]) : null;
     const sunrise = d.sunrise && d.sunrise[modalIndex] ? Utils.formatTime(d.sunrise[modalIndex], this._tz) : null;
     const sunset = d.sunset && d.sunset[modalIndex] ? Utils.formatTime(d.sunset[modalIndex], this._tz) : null;
+    const uv = d.uv_index_max && d.uv_index_max[modalIndex] != null ? d.uv_index_max[modalIndex] : null;
+    const uvInfo = uv != null ? Utils.getUVLevel(uv) : null;
+    const uvVal = uv != null ? `<span class="tone-${uvInfo.tone}">${Math.round(uv)} · ${this._esc(uvInfo.label)}</span>` : null;
     const tempMaxRaw = pair.high;
     const tempTone = tempMaxRaw != null ? Utils.getTempTone(tempMaxRaw, units) : null;
     const feelsHighRaw = pair.feelsHigh;
@@ -480,22 +518,27 @@ Object.assign(UI, {
       fallText = Utils.formatPrecip(winPrecip, units) || rainZero;
     }
     const iconCode = outlook ? outlook.iconCode : WeatherIcons.dayIcon(date, this._forecastHourly, isToday ? Date.now() : null, this._tz, sun.rise, sun.set, sun.nextRise);
-    const explain = Utils.explainChance(date, this._forecastHourly, isToday ? Date.now() : null, this._tz, iconCode, sun);
-    const dayName = isToday
-      ? 'today'
-      : parsed.toLocaleDateString('en-US', { timeZone: this._tz || undefined, weekday: 'long' });
-    const summary = Utils.dayCardLine(dayName, Utils.getWeatherDescription(iconCode), pop, explain, iconCode);
-    const row = (label, value, opts) => this._statRow(label, value, opts);
+    const icon = WeatherIcons.get(iconCode, !overnight);
+    const cond = Utils.getWeatherDescription(iconCode);
+    const row = (label, value, opts, accent) => this._statRow(label, value, opts, accent);
     const feelsHtml = feelsHigh != null && feelsLow != null && feelsHighRaw != null;
+    const hasChance = pop > 0;
+    const hasFall = winSnow > 0 || winPrecip > 0;
     return `
       <div class="hourly-modal__pane">
         <div class="hourly-modal__head">${this._esc(weekdayShort)} · ${this._esc(dateHeading)}</div>
-        <div class="hourly-modal__temp${tempTone ? ` temp-tone-${tempTone}` : ''}">${this._esc(high)}<span class="hourly-modal__temp-low"> / ${this._esc(low)}</span></div>
-        <p class="hourly-modal__summary">${this._esc(summary)}</p>
+        <div class="hourly-modal__hero">
+          <div class="hourly-modal__icon" aria-hidden="true">${icon}</div>
+          <div class="hourly-modal__hero-main">
+            <div class="hourly-modal__temp${tempTone ? ` temp-tone-${tempTone}` : ''}">${this._esc(high)}<span class="hourly-modal__temp-low"> / ${this._esc(low)}</span></div>
+            <div class="hourly-modal__cond">${this._esc(cond)}</div>
+          </div>
+        </div>
         <div class="hourly-modal__list">
           ${row('Feels like', feelsVal, { html: feelsHtml })}
-          ${row('Chance', pop > 0 ? `${Math.round(pop)}%` : null)}
-          ${row(fallLabel, fallText)}
+          ${row('Chance', hasChance ? `${Math.round(pop)}%` : '0%', undefined, hasChance)}
+          ${row(fallLabel, fallText, undefined, hasFall)}
+          ${row('UV high', uvVal, { html: uvVal != null })}
           ${row('Sunrise', sunrise)}
           ${row('Sunset', sunset)}
           ${row('Sunshine', sunshineLabel)}
@@ -506,11 +549,12 @@ Object.assign(UI, {
 
   _paintModalTrack(paneFn) {
     const isForecast = this._modalMode === 'forecast';
-    const track = this._ensureModalShell(
+    const shell = this._ensureModalShell(
       isForecast ? 'Previous day' : 'Previous hour',
       isForecast ? 'Next day' : 'Next hour'
     );
-    if (!track) return;
+    if (!shell || !shell.track) return;
+    const { track, created } = shell;
     const i = this._modalIndex;
     const prev = i > 0 ? paneFn.call(this, i - 1) : '<div class="hourly-modal__pane hourly-modal__pane--empty" aria-hidden="true"></div>';
     const cur = paneFn.call(this, i) || '<div class="hourly-modal__pane"><div class="hourly-modal__desc">No data</div></div>';
@@ -535,8 +579,10 @@ Object.assign(UI, {
     if (card) {
       card.addEventListener('animationend', () => sync(true), { once: true });
     }
-    const focus = this.$('hourlyModal') && this.$('hourlyModal').querySelector('.hourly-modal__close');
-    if (focus) focus.focus();
+    if (created) {
+      const focus = this.$('hourlyModal') && this.$('hourlyModal').querySelector('.hourly-modal__close');
+      if (focus) focus.focus();
+    }
   },
 
   _renderHourlyModal() {
