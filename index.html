@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(self), gyroscope=(), magnetometer=(), accelerometer=(), payment=(), usb=(), midi=(), bluetooth=(), serial=(), interest-cohort=(), idle-detection=(), screen-wake-lock=(), picture-in-picture=(), fullscreen=(), clipboard-read=(), clipboard-write=(), browsing-topics=()">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; child-src 'none'; media-src 'self'; connect-src 'self' https://api.open-meteo.com https://air-quality-api.open-meteo.com https://geocoding-api.open-meteo.com; img-src 'self'; font-src 'self'; style-src 'self'; script-src 'self'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; child-src 'none'; connect-src 'self' https://api.open-meteo.com https://air-quality-api.open-meteo.com https://geocoding-api.open-meteo.com; img-src 'self'; font-src 'self'; style-src 'self'; script-src 'self'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 
   <title>Seclusa Weather — Private Weather</title>
 
@@ -21,10 +21,10 @@
   <link rel="apple-touch-icon" href="assets/icons/pwa-192.png">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/pwa-192.png">
 
-  <script src="js/theme-boot.js?v=0.9.13"></script>
-  <link rel="stylesheet" href="seclusa-base.css?v=0.9.13">
-  <link rel="stylesheet" href="css/style.css?v=0.9.13">
-  <link rel="stylesheet" href="css/responsive.css?v=0.9.13">
+  <script src="js/theme-boot.js?v=0.9.14"></script>
+  <link rel="stylesheet" href="seclusa-base.css?v=0.9.14">
+  <link rel="stylesheet" href="css/style.css?v=0.9.14">
+  <link rel="stylesheet" href="css/responsive.css?v=0.9.14">
 </head>
 <body>
 
@@ -54,33 +54,33 @@
       </div>
 
       <div class="toolbar__menu header__settings" id="settingsMenu">
-        <button class="toolbar__tab toolbar__tab--menu" id="settingsMenuBtn" type="button" aria-label="Settings" aria-expanded="false" aria-haspopup="true">
+        <button class="toolbar__tab toolbar__tab--menu" id="settingsMenuBtn" type="button" aria-label="Settings" aria-expanded="false" aria-controls="settingsDropdown">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
           <span>Settings</span>
           <svg class="toolbar__caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </button>
-        <div class="toolbar__dropdown toolbar__dropdown--settings hidden" id="settingsDropdown" role="menu">
+        <div class="toolbar__dropdown toolbar__dropdown--settings hidden" id="settingsDropdown" aria-label="Settings">
           <div class="settings-section">
             <span class="settings-section__title">Theme</span>
-            <div class="toolbar__mode-row" role="group" aria-label="Colour mode">
-              <button class="toolbar__option toolbar__option--chip" type="button" role="menuitemradio" data-theme-opt="system" aria-checked="false">System</button>
-              <button class="toolbar__option toolbar__option--chip" type="button" role="menuitemradio" data-theme-opt="light" aria-checked="false">Light</button>
-              <button class="toolbar__option toolbar__option--chip" type="button" role="menuitemradio" data-theme-opt="dark" aria-checked="false">Dark</button>
+            <div class="toolbar__mode-row" role="radiogroup" aria-label="Colour mode">
+              <button class="toolbar__option toolbar__option--chip" type="button" role="radio" data-theme-opt="system" aria-checked="false">System</button>
+              <button class="toolbar__option toolbar__option--chip" type="button" role="radio" data-theme-opt="light" aria-checked="false">Light</button>
+              <button class="toolbar__option toolbar__option--chip" type="button" role="radio" data-theme-opt="dark" aria-checked="false">Dark</button>
             </div>
           </div>
           <div class="settings-section">
             <span class="settings-section__title">Units</span>
             <div class="units-menu__row">
               <span class="units-menu__label">Temp</span>
-              <button class="units-menu__btn" id="unitToggle" type="button" aria-pressed="false"><span id="unitLabel">°C</span></button>
+              <button class="units-menu__btn" id="unitToggle" type="button" aria-label="Temperature unit: °C"><span id="unitLabel">°C</span></button>
             </div>
             <div class="units-menu__row">
               <span class="units-menu__label">Wind</span>
-              <button class="units-menu__btn" id="windToggle" type="button" aria-pressed="false"><span id="windLabel">mph</span></button>
+              <button class="units-menu__btn" id="windToggle" type="button" aria-label="Wind speed unit: mph"><span id="windLabel">mph</span></button>
             </div>
             <div class="units-menu__row">
               <span class="units-menu__label">Visibility</span>
-              <button class="units-menu__btn" id="visToggle" type="button" aria-pressed="false"><span id="visLabel">mi</span></button>
+              <button class="units-menu__btn" id="visToggle" type="button" aria-label="Visibility unit: mi"><span id="visLabel">mi</span></button>
             </div>
           </div>
           <div class="settings-section settings-section--actions">
@@ -95,13 +95,13 @@
   </header>
 
   <section class="instructions hidden" id="instructions" aria-label="How to use">
-    <button class="instructions__close" id="helpClose" aria-label="Close instructions">&times;</button>
+    <button class="instructions__close" id="helpClose" type="button" aria-label="Close instructions">&times;</button>
     <h2 class="instructions__title">How to use Seclusa Weather</h2>
     <ol class="instructions__list">
       <li><strong>Search or locate</strong> — type a city in the search box, or tap the crosshair button to use your current location.</li>
-      <li><strong>View the forecast</strong> — the top card shows the selected hour's details and the hourly strip (tap any hour for details). Below it are the 7&nbsp;or&nbsp;14&nbsp;day forecast, graphs (1, 7, and 14&nbsp;days), details, wind compass, and sun/moon path.</li>
+      <li><strong>View the forecast</strong> — the top card shows the selected hour's details and the hourly strip (tap any hour for details). Below it are the 14&nbsp;day forecast (tap any day to expand), interactive graphs (hover or tap to inspect 1, 7, and 14&nbsp;days), details, wind compass, and sun/moon path.</li>
       <li><strong>Settings</strong> — tap Settings next to the app name to switch Theme (System, Light, Dark), change temperature, wind, and visibility units, or open this guide.</li>
-      <li><strong>Details</strong> — precipitation, humidity, UV, visibility, pressure, thunderstorm risk, air quality, and pollen are grouped on the Details card.</li>
+      <li><strong>Details</strong> — precipitation, humidity, UV, visibility, pressure (tap Pressure to toggle hPa/inHg), thunderstorm risk, air quality, and pollen are grouped on the Details card.</li>
       <li><strong>Saved on this device</strong> — the last place and forecast stay on your device for 3&nbsp;days after you last used them, then clear themselves. No account. Use Erase my data below to clear sooner.</li>
       <li><strong>Offline</strong> — with a saved forecast you can still open the app without a connection.</li>
       <li><strong>Install</strong> — tap the install banner on Android, or on iPhone use Share &rarr; "Add to Home Screen".</li>
@@ -193,21 +193,21 @@
         <div class="section-head">
           <h2 class="section-title">Hourly Forecast</h2>
         </div>
-        <div class="hourly-scroll" id="hourlyScroll" role="list"></div>
+        <div class="hourly-scroll" id="hourlyScroll"></div>
       </section>
 
       <section class="forecast-section">
         <div class="section-head">
           <h2 class="section-title">Forecast</h2>
         </div>
-        <div class="forecast-cards" id="forecastCards" role="list"></div>
+        <div class="forecast-cards" id="forecastCards"></div>
       </section>
 
       <section class="chart-section">
         <div class="section-head hourly-chart-head hidden" id="hourlyChartHead">
           <h2 class="section-title">Graphs</h2>
         </div>
-        <div class="hourly-chart hidden" id="hourlyChart" role="region" aria-roledescription="chart" aria-label="Hourly chart — swipe or use arrow keys to change metric"></div>
+        <div class="hourly-chart hidden" id="hourlyChart" role="region" aria-roledescription="chart" aria-label="Weather graph — swipe or use arrow keys to change metric"></div>
       </section>
 
       <section class="detail-section hidden" id="detailSection">
@@ -238,7 +238,7 @@
 
   <footer class="footer">
     <p>
-      Seclusa Weather v0.9.13 &mdash; No tracking. No ads. No cookies.
+      Seclusa Weather v0.9.14 &mdash; No tracking. No ads. No cookies.
       <br>
       Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a> &mdash; <a href="https://open-meteo.com/en/licence" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.
       <br>
@@ -249,22 +249,22 @@
 
   <div class="install-banner hidden" id="installBanner">
     <span>Install Weather on your device</span>
-    <button class="install-btn" id="installBtn">Install</button>
-    <button class="install-dismiss" id="installDismiss" aria-label="Dismiss">&times;</button>
+    <button class="install-btn" id="installBtn" type="button">Install</button>
+    <button class="install-dismiss" id="installDismiss" type="button" aria-label="Dismiss">&times;</button>
   </div>
 
-  <script src="js/config.js?v=0.9.13"></script>
-  <script src="js/store.js?v=0.9.13"></script>
-  <script src="js/theme.js?v=0.9.13"></script>
-  <script src="js/utils.js?v=0.9.13"></script>
-  <script src="js/icons.js?v=0.9.13"></script>
-  <script src="js/api.js?v=0.9.13"></script>
-  <script src="js/ui.js?v=0.9.13"></script>
-  <script src="js/ui-current.js?v=0.9.13"></script>
-  <script src="js/ui-details.js?v=0.9.13"></script>
-  <script src="js/ui-forecast.js?v=0.9.13"></script>
-  <script src="js/ui-modal.js?v=0.9.13"></script>
-  <script src="js/ui-chart.js?v=0.9.13"></script>
-  <script src="js/app.js?v=0.9.13"></script>
+  <script src="js/config.js?v=0.9.14"></script>
+  <script src="js/store.js?v=0.9.14"></script>
+  <script src="js/theme.js?v=0.9.14"></script>
+  <script src="js/utils.js?v=0.9.14"></script>
+  <script src="js/icons.js?v=0.9.14"></script>
+  <script src="js/api.js?v=0.9.14"></script>
+  <script src="js/ui.js?v=0.9.14"></script>
+  <script src="js/ui-current.js?v=0.9.14"></script>
+  <script src="js/ui-details.js?v=0.9.14"></script>
+  <script src="js/ui-forecast.js?v=0.9.14"></script>
+  <script src="js/ui-modal.js?v=0.9.14"></script>
+  <script src="js/ui-chart.js?v=0.9.14"></script>
+  <script src="js/app.js?v=0.9.14"></script>
 </body>
 </html>

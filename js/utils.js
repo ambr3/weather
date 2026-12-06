@@ -12,8 +12,8 @@ const Utils = {
   },
 
   formatTemp(value, units) {
-    if (value == null || !Number.isFinite(Number(value))) return '—';
-    const rounded = Math.round(value);
+    if (value == null || value === '' || typeof value === 'boolean' || !Number.isFinite(Number(value))) return '—';
+    const rounded = Math.round(Number(value));
     return units === 'imperial' ? `${rounded}°F` : `${rounded}°C`;
   },
 
@@ -141,7 +141,7 @@ const Utils = {
       try {
         const parts = {};
         for (const part of this._dtf(tz, {
-          hour12: false, hourCycle: 'h23', year: 'numeric', month: '2-digit',
+          hourCycle: 'h23', year: 'numeric', month: '2-digit',
           day: '2-digit', hour: '2-digit',
         }).formatToParts(d)) {
           if (part.type !== 'literal') parts[part.type] = part.value;
@@ -164,22 +164,14 @@ const Utils = {
     return this.rollHour24(year, month, day, hour);
   },
 
-  // Intl can report hour 24 for midnight. That instant is the next day's 00.
+  // CLDR h24 reports hour 24 for 00:00–00:59 of the SAME calendar day.
   rollHour24(year, month, day, hour) {
     const p = (n) => String(n).padStart(2, '0');
-    let y = String(year);
-    let m = p(month);
-    let d = p(day);
+    const y = String(year);
+    const m = p(month);
+    const d = p(day);
     let h = p(hour);
-    if (h === '24') {
-      const next = this.nextDateKey(`${y}-${m}-${d}`);
-      if (next) {
-        y = next.slice(0, 4);
-        m = next.slice(5, 7);
-        d = next.slice(8, 10);
-      }
-      h = '00';
-    }
+    if (h === '24') h = '00';
     return `${y}-${m}-${d}T${h}`;
   },
 
@@ -193,7 +185,7 @@ const Utils = {
   },
 
   // Sunrise up to sunset. Missing sun uses 06:00–18:00 local. Past hours stay out.
-  // This is not hourOnDate: night hours on the date do not count.
+  // Polar/post-midnight sunset (end <= start) falls back to the date window.
   hourInDaylight(stamp, dateStr, nowKey, riseIso, setIso, tz) {
     if (!this.hourOnDate(stamp, dateStr, nowKey)) return false;
     const t = this.parseLocal(stamp, tz);
@@ -205,8 +197,11 @@ const Utils = {
       ? this.parseLocal(setIso, tz)
       : this.parseLocal(`${dateStr}T18:00:00`, tz);
     if (!start || !end || !Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) return false;
+    const sMs = start.getTime();
+    const eMs = end.getTime();
+    if (eMs <= sMs) return true;
     const ms = t.getTime();
-    return ms >= start.getTime() && ms < end.getTime();
+    return ms >= sMs && ms < eMs;
   },
 
   // True at or past that day's sunset (dusk). Missing sunset uses 18:00 local.
@@ -353,27 +348,28 @@ const Utils = {
     if (!tz) return 0;
     const parts = {};
     for (const part of this._dtf(tz, {
-      hour12: false, hourCycle: 'h23', year: 'numeric', month: '2-digit',
+      hourCycle: 'h23', year: 'numeric', month: '2-digit',
       day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
     }).formatToParts(new Date(epoch))) {
       if (part.type !== 'literal') parts[part.type] = parseInt(part.value, 10);
     }
-    const wall = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second);
+    const hour = Number.isFinite(parts.hour) ? (parts.hour % 24) : parts.hour;
+    const wall = Date.UTC(parts.year, parts.month - 1, parts.day, hour, parts.minute, parts.second);
     return Number.isFinite(wall) ? wall - epoch : 0;
   },
 
   getWindDirection(deg) {
-    if (deg == null || !isFinite(deg)) return '—';
+    if (deg == null || deg === '' || typeof deg === 'boolean' || !Number.isFinite(Number(deg))) return '—';
     const dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
-    return dirs[Math.round(deg / 22.5) % 16];
+    return dirs[((Math.round(Number(deg) / 22.5) % 16) + 16) % 16];
   },
 
   formatWind(speed, deg, unitCode) {
-    if (speed == null || !isFinite(speed)) return null;
+    if (speed == null || speed === '' || typeof speed === 'boolean' || !Number.isFinite(Number(speed))) return null;
     const unit = this.getWindUnit(unitCode);
-    const rounded = Math.round(speed);
-    if (deg == null || !isFinite(deg)) return `${rounded} ${unit}`;
-    return `${rounded} ${unit} ${this.getWindDirection(deg)} · ${Math.round(deg)}°`;
+    const rounded = Math.round(Number(speed));
+    if (deg == null || deg === '' || typeof deg === 'boolean' || !Number.isFinite(Number(deg))) return `${rounded} ${unit}`;
+    return `${rounded} ${unit} ${this.getWindDirection(deg)} · ${Math.round(Number(deg))}°`;
   },
 
   getWindUnit(code) {
@@ -382,21 +378,28 @@ const Utils = {
   },
 
   formatVisibility(metres, unit) {
-    if (metres == null || !Number.isFinite(Number(metres))) return '—';
+    if (metres == null || metres === '' || typeof metres === 'boolean' || !Number.isFinite(Number(metres))) return '—';
+    const val = Number(metres);
     if (unit === 'mi') {
-      const miles = metres / 1609.34;
+      const miles = val / 1609.34;
       if (miles >= 10) return `${Math.round(miles)} mi`;
       return `${miles.toFixed(1)} mi`;
     }
-    const km = metres / 1000;
+    const km = val / 1000;
     if (km >= 10) return `${Math.round(km)} km`;
     return `${km.toFixed(1)} km`;
   },
 
   formatPrecip(value, units) {
-    if (value == null || value <= 0) return null;
-    const v = Math.round(value * 10) / 10;
-    return units === 'imperial' ? `${v} in` : `${v} mm`;
+    if (value == null || value === '' || typeof value === 'boolean') return null;
+    const n = Number(value);
+    if (!Number.isFinite(n) || n <= 0) return null;
+    if (units === 'imperial') {
+      const v = Math.round(n * 100) / 100;
+      return v > 0 ? `${v} in` : '<0.01 in';
+    }
+    const v = Math.round(n * 10) / 10;
+    return v > 0 ? `${v} mm` : '<0.1 mm';
   },
 
   formatClock(date, tz) {
@@ -548,9 +551,15 @@ const Utils = {
   // Open-Meteo returns snowfall in cm for metric requests but in inches when
   // `precipitation_unit=inch` is used — never unit-convert, just relabel.
   formatSnow(v, units) {
-    if (v == null || v <= 0) return null;
-    if (units === 'imperial') return `${Math.round(v * 10) / 10} in`;
-    return `${Math.round(v * 10) / 10} cm`;
+    if (v == null || v === '' || typeof v === 'boolean') return null;
+    const n = Number(v);
+    if (!Number.isFinite(n) || n <= 0) return null;
+    if (units === 'imperial') {
+      const r = Math.round(n * 100) / 100;
+      return r > 0 ? `${r} in` : '<0.01 in';
+    }
+    const r = Math.round(n * 10) / 10;
+    return r > 0 ? `${r} cm` : '<0.1 cm';
   },
 
   getAQILevel(aqi, scale) {
@@ -647,7 +656,8 @@ const Utils = {
   },
 
   getMoonPhaseName(phase) {
-    const p = phase % 1;
+    if (phase == null || phase === '' || !Number.isFinite(Number(phase))) return '—';
+    const p = ((Number(phase) % 1) + 1) % 1;
     if (p < 0.0625 || p >= 0.9375) return 'New Moon';
     if (p < 0.1875) return 'Waxing Crescent';
     if (p < 0.3125) return 'First Quarter';
@@ -659,7 +669,8 @@ const Utils = {
   },
 
   getMoonIllumination(phase) {
-    const p = phase % 1;
+    if (phase == null || phase === '' || !Number.isFinite(Number(phase))) return 0;
+    const p = ((Number(phase) % 1) + 1) % 1;
     return Math.round(((1 - Math.cos(2 * Math.PI * p)) / 2) * 100);
   },
 
@@ -741,15 +752,24 @@ const Utils = {
   _validateWeatherCache(data) {
     if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
     if (!data.weather || typeof data.weather !== 'object' || Array.isArray(data.weather)) return null;
-    if (data.lat != null && !Number.isFinite(Number(data.lat))) return null;
-    if (data.lon != null && !Number.isFinite(Number(data.lon))) return null;
+    if (data.lat != null) {
+      const la = Number(data.lat);
+      if (!Number.isFinite(la) || la < -90 || la > 90) return null;
+    }
+    if (data.lon != null) {
+      const lo = Number(data.lon);
+      if (!Number.isFinite(lo) || lo < -180 || lo > 180) return null;
+    }
+    if (data.name != null && (typeof data.name !== 'string' || data.name.length > 80)) return null;
+    if (data.country != null && (typeof data.country !== 'string' || data.country.length > 8)) return null;
     if (data.units != null && data.units !== 'metric' && data.units !== 'imperial') return null;
     if (data.windUnit != null && ['kmh', 'mph', 'kn', 'ms'].indexOf(data.windUnit) < 0) return null;
     const savedAt = Number(data.savedAt);
-    if (Number.isFinite(savedAt) && Date.now() - savedAt > this.WEATHER_CACHE_TTL_MS) return null;
+    if (!Number.isFinite(savedAt) || savedAt <= 0 || savedAt > Date.now() + 300000 || Date.now() - savedAt > this.WEATHER_CACHE_TTL_MS) return null;
     const w = data.weather;
-    if (!w.current || typeof w.current !== 'object') return null;
+    if (!w.current || typeof w.current !== 'object' || Array.isArray(w.current)) return null;
     if (!w.hourly || !Array.isArray(w.hourly.time) || !w.hourly.time.every((t) => typeof t === 'string')) return null;
+    if (w.hourly.weather_code != null && !Array.isArray(w.hourly.weather_code)) return null;
     if (!w.daily || !Array.isArray(w.daily.time) || !w.daily.time.every((t) => typeof t === 'string')) return null;
     if (data.aq != null && (typeof data.aq !== 'object' || Array.isArray(data.aq))) return null;
     return data;
@@ -805,6 +825,7 @@ const Utils = {
       }
       return ok;
     } catch (err) {
+      this._dropWeatherCache();
       return null;
     }
   },

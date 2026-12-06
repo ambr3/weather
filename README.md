@@ -1,11 +1,12 @@
 # Seclusa Weather
 
-A weather app for your phone or computer.
+A private weather PWA for your phone or computer.
 
-- Search for any town by name, or let it use your location if you prefer.
-- Shows today's weather and an hour-by-hour outlook.
-- Can be added to your home screen and keeps the last saved forecast so it still opens without a signal.
-- No accounts, no adverts, and no tracking.
+- Search for any city by name, or let it use your location if you choose (coordinates are rounded to ~1 km before requesting forecasts).
+- Shows hour-by-hour conditions, a 14-day forecast with expandable day details, interactive 1/7/14-day graphs, air quality & pollen, wind compass, and sun/moon path.
+- Weather, air quality, and city search data are fetched directly from [Open-Meteo](https://open-meteo.com/) (CC BY 4.0); no other external hosts are contacted.
+- Installable on your home screen; keeps the last saved forecast on-device for offline viewing and clears saved location/forecast data automatically after 3 days of inactivity (or immediately via "Erase my data").
+- No accounts, no adverts, no cookies, and no tracking.
 - Open: https://ambr3.github.io/weather/
 
 ## Licence

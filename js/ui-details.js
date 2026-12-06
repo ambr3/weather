@@ -40,11 +40,13 @@ Object.assign(UI, {
 
     const c = data.current;
     const d = data.daily || {};
+    const todayKey = this._todayDateKey();
+    const todayIdx = (d.time && d.time.length) ? Math.max(0, d.time.indexOf(todayKey)) : 0;
 
     const boxes = [];
 
     const precipNow = Utils.formatPrecip(c.precipitation, units) || (units === 'imperial' ? '0 in' : '0 mm');
-    const outlook = (d.time && d.time[0]) ? this.dayOutlook(d.time[0], d, data.hourly) : null;
+    const outlook = (d.time && d.time[todayIdx]) ? this.dayOutlook(d.time[todayIdx], d, data.hourly) : null;
     const popToday = outlook ? outlook.pop : null;
     const precipSub = [];
     if (popToday != null) precipSub.push(`${popToday}% chance today`);
@@ -57,13 +59,13 @@ Object.assign(UI, {
       if (rainLabel) precipSub.push(`${rainLabel} ${shown.word}`);
     }
 
-    const uv = d.uv_index_max && d.uv_index_max[0] != null ? d.uv_index_max[0] : null;
-    const uvClear = d.uv_index_clear_sky_max && d.uv_index_clear_sky_max[0] != null ? d.uv_index_clear_sky_max[0] : null;
+    const uv = d.uv_index_max && d.uv_index_max[todayIdx] != null ? d.uv_index_max[todayIdx] : null;
+    const uvClear = d.uv_index_clear_sky_max && d.uv_index_clear_sky_max[todayIdx] != null ? d.uv_index_clear_sky_max[todayIdx] : null;
     const uvInfo = uv != null ? Utils.getUVLevel(uv) : null;
 
-    const humidity = c.relative_humidity_2m != null ? Math.round(c.relative_humidity_2m) : null;
-    const pressure = c.surface_pressure != null ? Math.round(c.surface_pressure) : null;
-    const pressureMsl = c.pressure_msl != null ? Math.round(c.pressure_msl) : null;
+    const humidity = c.relative_humidity_2m != null && Number.isFinite(Number(c.relative_humidity_2m)) ? Math.round(Number(c.relative_humidity_2m)) : null;
+    const pressure = c.surface_pressure != null && Number.isFinite(Number(c.surface_pressure)) ? Number(c.surface_pressure) : null;
+    const pressureMsl = c.pressure_msl != null && Number.isFinite(Number(c.pressure_msl)) ? Number(c.pressure_msl) : null;
     const dewPoint = c.dew_point_2m != null ? Utils.formatTemp(c.dew_point_2m, units) : '—';
 
     const humGauge = humidity != null
@@ -86,15 +88,18 @@ Object.assign(UI, {
       })
       : '';
 
+    const pressValStr = pressureMsl != null
+      ? Utils.formatPressure(pressureMsl, UI.pressUnit)
+      : (pressure != null ? Utils.formatPressure(pressure, UI.pressUnit) : '—');
     const conditions = [
       { label: 'Precip', icon: this._metricIcon('precip'), value: precipNow, sub: precipSub.length ? precipSub.join(' · ') : 'Dry today' },
       { label: 'Humidity', icon: this._metricIcon('humidity'), value: humidity != null ? `${humidity}%` : '—', gauge: humGauge, sub: `Dew point ${dewPoint}` },
       { label: 'UV today', icon: this._metricIcon('uv'), value: uv != null ? `<span class="uv-badge tone-${uvInfo.tone}">${Math.round(uv)}</span>` : '—', gauge: uvGauge, sub: uv != null ? `Day's high · ${uvInfo.label}${uvClear != null ? ` · clear sky ${Math.round(uvClear)}` : ''}` : 'Not available' },
       { label: 'Visibility', icon: this._metricIcon('visibility'), value: Utils.formatVisibility(c.visibility, UI.visUnit), sub: 'Current visibility' },
-      { label: 'Pressure', icon: this._metricIcon('pressure'), value: pressureMsl != null ? Utils.formatPressure(pressureMsl, UI.pressUnit) : pressure != null ? Utils.formatPressure(pressure, UI.pressUnit) : '—', gauge: pressGauge, sub: pressureMsl != null && pressure != null ? `MSL ${Utils.formatPressure(pressureMsl, UI.pressUnit)} · Surface ${Utils.formatPressure(pressure, UI.pressUnit)}` : 'Atmospheric pressure · tap to toggle', id: 'pressureBox' },
+      { label: 'Pressure', icon: this._metricIcon('pressure'), value: pressValStr, gauge: pressGauge, sub: pressureMsl != null && pressure != null ? `MSL ${Utils.formatPressure(pressureMsl, UI.pressUnit)} · Surface ${Utils.formatPressure(pressure, UI.pressUnit)}` : 'Atmospheric pressure · tap to toggle', id: 'pressureBox', ariaLabel: `Pressure ${pressValStr}, activate to switch units` },
     ];
 
-    const cape = c.cape != null ? Math.round(c.cape) : null;
+    const cape = c.cape != null && Number.isFinite(Number(c.cape)) ? Math.round(Number(c.cape)) : null;
     if (cape != null) {
       let capeInfo;
       if (cape < 300) capeInfo = { label: 'None', tone: 'good', desc: 'Stable air, no thunderstorms' };
@@ -112,7 +117,7 @@ Object.assign(UI, {
         <span class="conditions-item__sub">Not available</span>
       </div>
     `;
-    if (aqC) {
+    if (aqC && (aqC.european_aqi != null || aqC.us_aqi != null)) {
       const isEU = aqC.european_aqi != null;
       const rawAqi = isEU ? aqC.european_aqi : aqC.us_aqi;
       const aqi = rawAqi != null ? Math.round(Number(rawAqi)) : null;
@@ -120,8 +125,8 @@ Object.assign(UI, {
       const chips = [
         ['PM2.5', aqC.pm2_5], ['PM10', aqC.pm10], ['NO₂', aqC.nitrogen_dioxide],
         ['O₃', aqC.ozone], ['SO₂', aqC.sulphur_dioxide], ['CO', aqC.carbon_monoxide],
-      ].filter(([, v]) => v != null).map(([label, v]) =>
-        `<span class="detail-box__chip">${label} ${Math.round(v)}</span>`
+      ].filter(([, v]) => v != null && Number.isFinite(Number(v))).map(([label, v]) =>
+        `<span class="detail-box__chip">${label} ${Math.round(Number(v))}</span>`
       ).join('');
       const aqiMax = isEU ? 100 : 200;
       const aqiGauge = aqi != null && Number.isFinite(aqi)
@@ -144,7 +149,7 @@ Object.assign(UI, {
       ['Alder', aqC.alder_pollen], ['Birch', aqC.birch_pollen], ['Grass', aqC.grass_pollen],
       ['Mugwort', aqC.mugwort_pollen], ['Olive', aqC.olive_pollen], ['Ragweed', aqC.ragweed_pollen],
     ] : [];
-    const pollenPresent = pollenTypes.filter(([, v]) => v != null);
+    const pollenPresent = pollenTypes.filter(([, v]) => v != null && Number.isFinite(Number(v)));
     let pollenBlock = `
       <div class="conditions-item conditions-item--wide conditions-item--empty">
         <span class="conditions-item__label"><span class="conditions-item__icon">${this._metricIcon('pollen')}</span>Pollen</span>
@@ -163,12 +168,13 @@ Object.assign(UI, {
       const top = [...pollenPresent].sort((a, b) => b[1] - a[1]);
       const pLevel = Utils.getPollenLevel(top[0][1]);
       const bars = top.slice(0, 3).map(([label, v]) => {
-        const pct = Math.max(2, Math.min(100, Math.round(v)));
-        const w = Math.round(pct / 5) * 5;
+        const rowLevel = Utils.getPollenLevel(v);
+        const pct = Math.max(0, Math.min(100, Math.round(v)));
+        const w = v > 0 ? Math.max(5, Math.round(pct / 5) * 5) : 0;
         return `
           <div class="pollen-row">
             <span class="pollen-row__label">${label}</span>
-            <span class="pollen-row__bar"><span class="pollen-row__fill pollen-w-${w} tone-${pLevel.tone}"></span></span>
+            <span class="pollen-row__bar"><span class="pollen-row__fill pollen-w-${w} tone-${rowLevel.tone}"></span></span>
             <span class="pollen-row__value">${Math.round(v)}</span>
           </div>
         `;
@@ -179,13 +185,13 @@ Object.assign(UI, {
           <span class="conditions-item__value"><span class="tone-${pLevel.tone}">${pLevel.label}</span></span>
           <span class="conditions-item__sub">${top[0][0]} is highest · grains/m³</span>
           <div class="pollen-bars">${bars}</div>
-          <div class="pollen-legend">Low &lt;5 · Moderate 5–30 · High 30–99 · Very High 100+</div>
+          <div class="pollen-legend">Low &lt;5 · Moderate 5–29 · High 30–99 · Very High 100+</div>
         </div>
       `;
     }
 
     const conditionsGrid = conditions.map((s) => `
-      <div class="conditions-item${s.id ? ' conditions-item--press' : ''}"${s.id ? ` id="${s.id}"` : ''}>
+      <div class="conditions-item${s.id ? ' conditions-item--press' : ''}"${s.id ? ` id="${s.id}" role="button" tabindex="0" aria-label="${this._esc(s.ariaLabel || 'Toggle pressure units')}"` : ''}>
         <span class="conditions-item__label">${s.icon ? `<span class="conditions-item__icon">${s.icon}</span>` : ''}${s.label}</span>
         <span class="conditions-item__value">${s.value}</span>
         ${s.gauge || ''}
@@ -207,21 +213,24 @@ Object.assign(UI, {
     const detailSec = this.$('detailSection');
     if (detailSec) detailSec.classList.remove('hidden');
     container.classList.remove('hidden');
-    const windSec = this.$('windSection');
-    if (windSec) windSec.classList.remove('hidden');
-    const compassSec = this.$('compassSection');
-    if (compassSec) compassSec.classList.remove('hidden');
 
     const pressBox = document.getElementById('pressureBox');
     if (pressBox) {
-      pressBox.addEventListener('click', () => {
+      const togglePress = (refocus) => {
         UI.pressUnit = UI.pressUnit === 'inHg' ? 'hPa' : 'inHg';
         Utils.safeSet('pressUnit', UI.pressUnit);
         UI.renderDetailBoxes(UI._lastWeather, UI._lastAQ, UI._lastUnits);
         if (UI._hourly) UI.selectHourly(UI._selectedHourIdx || 0);
-        if (UI._lastWeather && UI._lastWeather.hourly) {
-          UI.renderHourlyChart(UI._lastWeather.hourly, UI._lastUnits, UI._lastWeather.daily);
+        if (refocus) {
+          const next = document.getElementById('pressureBox');
+          if (next) next.focus();
         }
+      };
+      pressBox.addEventListener('click', () => togglePress(false));
+      pressBox.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        togglePress(true);
       });
     }
   },
@@ -238,7 +247,9 @@ Object.assign(UI, {
     const cityName = UI._compassCityName ? this._esc(UI._compassCityName) : '';
     const country = UI._compassCountry ? this._esc(UI._compassCountry) : '';
 
-    const dirDeg = windDir != null ? Math.round(((windDir % 360) + 360) % 360) : null;
+    const dirDeg = windDir != null && Number.isFinite(Number(windDir))
+      ? Math.round(((Number(windDir) % 360) + 360) % 360)
+      : null;
     const fromDir = dirDeg != null ? Utils.getWindDirection(dirDeg) : null;
     const toDeg = dirDeg != null ? (dirDeg + 180) % 360 : null;
     const toDir = toDeg != null ? Utils.getWindDirection(toDeg) : null;
@@ -314,7 +325,7 @@ Object.assign(UI, {
         </div>` : ''}
         <div class="weather-compass__location">
           <div class="weather-compass__city">${cityName}${country ? `<span class="weather-compass__country">${country}</span>` : ''}</div>
-          <div class="weather-compass__coords">${Number(lat).toFixed(2)}&deg;, ${Number(lon).toFixed(2)}&deg;</div>
+          ${Number.isFinite(Number(lat)) && Number.isFinite(Number(lon)) ? `<div class="weather-compass__coords">${Number(lat).toFixed(2)}&deg;, ${Number(lon).toFixed(2)}&deg;</div>` : ''}
         </div>
       </div>
     `;
@@ -343,8 +354,9 @@ Object.assign(UI, {
         rise = daily.sunrise && daily.sunrise[idx];
         set = daily.sunset && daily.sunset[idx];
         if (isToday) {
+          const nextDate = Utils.nextDateKey(String(dateStr));
           nextRise = (daily.sunrise && daily.sunrise[idx + 1])
-            || `${Utils.nextDateKey(String(dateStr))}T06:00:00`;
+            || (nextDate ? `${nextDate}T06:00:00` : null);
         }
         if (daily.precipitation_probability_max) dailyMax = daily.precipitation_probability_max[idx];
       }
@@ -379,8 +391,9 @@ Object.assign(UI, {
     const nowMs = isToday ? Date.now() : null;
     const rise = daily.sunrise && daily.sunrise[idx];
     const set = daily.sunset && daily.sunset[idx];
+    const nextDate = Utils.nextDateKey(String(dateStr));
     const nextRise = isToday
-      ? ((daily.sunrise && daily.sunrise[idx + 1]) || `${Utils.nextDateKey(String(dateStr))}T06:00:00`)
+      ? ((daily.sunrise && daily.sunrise[idx + 1]) || (nextDate ? `${nextDate}T06:00:00` : null))
       : null;
     const overnight = !!(isToday && Utils.isAfterSunset(dateStr, nowMs, this._tz, set));
     const iconCode = WeatherIcons.dayIcon(dateStr, hourly, nowMs, this._tz, rise, set, nextRise);

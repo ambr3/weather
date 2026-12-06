@@ -10,6 +10,7 @@ Object.assign(UI, {
       this._expandedForecastDay = null;
     }
 
+    const todayKey = this._todayDateKey();
     const rowMarkup = (date, i) => {
       const pair = Utils.dayNightTemps(daily, hourly, i, this._tz);
       const max = pair.high != null ? Math.round(pair.high) : '—';
@@ -19,9 +20,10 @@ Object.assign(UI, {
       const iconCode = outlook ? outlook.iconCode : WeatherIcons.dayIcon(date, hourly);
       const kind = outlook && outlook.kind ? outlook.kind : '';
       const icon = WeatherIcons.get(iconCode, !(outlook && outlook.overnight));
+      const isToday = String(date) === todayKey;
 
-      const d = Utils.parseLocal(date + 'T00:00:00', this._tz);
-      const weekday = i === 0 ? 'Today' : d.toLocaleDateString('en-US', { timeZone: this._tz || undefined, weekday: 'short' });
+      const d = Utils.parseLocal(date + 'T12:00:00', this._tz);
+      const weekday = isToday ? 'Today' : d.toLocaleDateString('en-US', { timeZone: this._tz || undefined, weekday: 'short' });
       const dateLabel = d.toLocaleDateString('en-US', { timeZone: this._tz || undefined, month: 'short', day: 'numeric' });
       const label = Utils.getWeatherDescription(iconCode);
       const chance = pop > 0
@@ -31,7 +33,7 @@ Object.assign(UI, {
       const drawerInner = isOpen ? this._forecastDrawerHTML(i) : '';
 
       return `
-        <div class="forecast-card__row${i === 0 ? ' forecast-card__row--today' : ''}${isOpen ? ' is-open' : ''}" role="listitem" data-i="${i}" tabindex="0" aria-expanded="${isOpen}">
+        <div class="forecast-card__row${isToday ? ' forecast-card__row--today' : ''}${isOpen ? ' is-open' : ''}" role="button" data-i="${i}" tabindex="0" aria-expanded="${isOpen}">
           <div class="forecast-card__row-main">
             <div class="forecast-card__day">
               <span class="forecast-card__weekday">${weekday}</span>
@@ -66,20 +68,24 @@ Object.assign(UI, {
         .map((date, j) => rowMarkup(date, start + j)).join('');
       pages.push(`<div class="forecast-card__page" role="group">${rows}</div>`);
     }
-    const dots = pages.map((_, p) => `
-      <button type="button" class="forecast-card__pagerdot${p === 0 ? ' is-active' : ''}" data-page="${p}"
-              aria-label="Days ${p * pageSize + 1} to ${Math.min((p + 1) * pageSize, count)}"></button>`).join('');
+    const multiPage = pages.length > 1;
+    const dots = multiPage
+      ? pages.map((_, p) => `
+      <button type="button" class="forecast-card__pagerdot${p === 0 ? ' is-active' : ''}" role="tab" aria-selected="${p === 0}" data-page="${p}"
+              aria-label="Days ${p * pageSize + 1} to ${Math.min((p + 1) * pageSize, count)}"></button>`).join('')
+      : '';
 
     this.$('forecastCards').innerHTML = `
       <div class="forecast-card forecast-card--pager">
-        <div class="forecast-card__pages" role="list">${pages.join('')}</div>
-        <div class="forecast-card__pager forecast-card__pager--stack" role="tablist" aria-label="Forecast days">
-          <div class="forecast-card__pagerdots">${dots}</div>
+        <div class="forecast-card__pages">${pages.join('')}</div>
+        <div class="forecast-card__pager forecast-card__pager--stack">
+          ${multiPage ? `
+          <div class="forecast-card__pagerdots" role="tablist" aria-label="Forecast days">${dots}</div>
           <span class="forecast-card__pagerlabel">
             <svg class="forecast-card__pagericon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/><path d="M15 6l6 6-6 6"/></svg>
             <span class="forecast-card__pagerlead">Swipe</span>
             <span class="forecast-card__pagerrange">days 1–7</span>
-          </span>
+          </span>` : ''}
           <span class="forecast-card__pagertap">Tap a day for more</span>
         </div>
       </div>
@@ -87,27 +93,23 @@ Object.assign(UI, {
 
     const pagerEl = this.$('forecastCards').querySelector('.forecast-card__pager');
     const pagesEl = this.$('forecastCards').querySelector('.forecast-card__pages');
-    if (pagesEl) {
-      requestAnimationFrame(() => {
-        const pageNodes = pagesEl.querySelectorAll('.forecast-card__page');
-        let maxH = 0;
-        Utils.dynCSS.del('forecast-h');
-        pageNodes.forEach((p) => { maxH = Math.max(maxH, p.offsetHeight); });
-        if (maxH > 0) Utils.dynCSS.set('forecast-h', `:root{--forecast-page-h:${maxH}px}`);
-      });
-    }
-    if (pages.length > 1 && pagerEl && pagesEl) {
+    this._syncForecastPageHeight();
+    if (multiPage && pagerEl && pagesEl) {
       const dotsEl = pagerEl.querySelectorAll('.forecast-card__pagerdot');
       const labelEl = pagerEl.querySelector('.forecast-card__pagerlabel');
       const rangeEl = pagerEl.querySelector('.forecast-card__pagerrange');
       let lastPage = 0;
       const syncDots = () => {
-        const page = Math.round(pagesEl.scrollLeft / pagesEl.clientWidth) || 0;
+        const page = pagesEl.clientWidth ? (Math.round(pagesEl.scrollLeft / pagesEl.clientWidth) || 0) : 0;
         if (page !== lastPage) {
           lastPage = page;
           this._collapseForecastRows();
         }
-        dotsEl.forEach((dot, p) => dot.classList.toggle('is-active', p === page));
+        dotsEl.forEach((dot, p) => {
+          const on = p === page;
+          dot.classList.toggle('is-active', on);
+          dot.setAttribute('aria-selected', String(on));
+        });
         const other = page === 0 ? 1 : 0;
         const first = other * pageSize + 1;
         const last = Math.min((other + 1) * pageSize, count);
@@ -125,6 +127,24 @@ Object.assign(UI, {
     }
 
     this._bindForecastDrawer();
+  },
+
+  _syncForecastPageHeight() {
+    const pagesEl = this.$('forecastCards') && this.$('forecastCards').querySelector('.forecast-card__pages');
+    if (!pagesEl) return;
+    requestAnimationFrame(() => {
+      const pageNodes = pagesEl.querySelectorAll('.forecast-card__page');
+      let maxH = 0;
+      Utils.dynCSS.del('forecast-h');
+      pageNodes.forEach((p) => {
+        let baseH = p.offsetHeight;
+        p.querySelectorAll('.forecast-card__row.is-open .forecast-card__drawer').forEach((dr) => {
+          baseH -= dr.offsetHeight;
+        });
+        maxH = Math.max(maxH, baseH);
+      });
+      if (maxH > 0) Utils.dynCSS.set('forecast-h', `:root{--forecast-page-h:${maxH}px}`);
+    });
   },
 
   _hourlyStatCell(label, value, { html = false } = {}, accent = false) {
@@ -212,7 +232,7 @@ Object.assign(UI, {
 
     const rainZero = units === 'imperial' ? '0 in' : '0 mm';
     const snowZero = units === 'imperial' ? '0 in' : '0 cm';
-    const isSnow = snow > 0 && !(precip > 0);
+    const isSnow = snow > 0 && (WeatherIcons._group(iconCode) === 'snow' || !(precip > 0));
     const fallLabel = isSnow ? 'Snowfall' : 'Rainfall';
     const fallText = isSnow
       ? (Utils.formatSnow(snow, units) || snowZero)
@@ -346,7 +366,7 @@ Object.assign(UI, {
     const dayLabelFor = (dateKey) => {
       if (dateKey === todayKey) return 'Today';
       if (dateKey === tomorrowKey) return 'Tomorrow';
-      return Utils.parseLocal(dateKey + 'T00:00:00', this._tz)
+      return Utils.parseLocal(dateKey + 'T12:00:00', this._tz)
         .toLocaleDateString('en-US', { timeZone: this._tz || undefined, weekday: 'short' });
     };
 
@@ -384,7 +404,7 @@ Object.assign(UI, {
         if (nowVals.precip != null) precipNow = nowVals.precip;
         if (nowVals.snow != null) snowNow = nowVals.snow;
       }
-      const rawCode = nowVals && nowVals.code != null ? nowVals.code : hourly.weather_code[idx];
+      const rawCode = nowVals && nowVals.code != null ? nowVals.code : (hourly.weather_code ? hourly.weather_code[idx] : null);
       const cloudNow = nowVals && nowVals.cloudCover != null
         ? nowVals.cloudCover
         : (hourly.cloud_cover ? hourly.cloud_cover[idx] : null);
@@ -447,17 +467,17 @@ Object.assign(UI, {
     this.$('hourlyScroll').innerHTML = `
       <div class="hourly-card forecast-card">
         ${detailBand}
-        <div class="hourly-strip" role="list" aria-label="Hourly forecast from now">
+        <div class="hourly-strip" aria-label="Hourly forecast from now">
           <div class="hourly-strip__win"></div>
         </div>
-        <div class="hourly-strip__pager forecast-card__pager forecast-card__pager--stack"${multiDay ? ' role="tablist" aria-label="Hourly days"' : ''}>
+        <div class="hourly-strip__pager forecast-card__pager forecast-card__pager--stack">
           ${multiDay ? `
           <span class="forecast-card__pagerlabel hourly-strip__hint-hours">
             <svg class="forecast-card__pagericon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/><path d="M15 6l6 6-6 6"/></svg>
             <span class="forecast-card__pagerlead">Swipe</span>
             <span class="forecast-card__pagerrange">hours</span>
           </span>
-          <div class="hourly-strip__tabs">${tabs}</div>
+          <div class="hourly-strip__tabs" role="tablist" aria-label="Hourly days">${tabs}</div>
           <span class="forecast-card__pagerlabel hourly-strip__hint-days">
             <svg class="forecast-card__pagericon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/><path d="M15 6l6 6-6 6"/></svg>
             <span class="forecast-card__pagerlead">Swipe</span>

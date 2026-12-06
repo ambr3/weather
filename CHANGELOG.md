@@ -4,6 +4,12 @@ All notable changes to **Seclusa Weather**.
 
 ## Unreleased
 
+## 0.9.14 — 2026-12-06
+
+- Hardened security, privacy, and service worker isolation: weather-namespaced localStorage keys (`seclusa.weather.settings`, `seclusa.weather.data`), strict SW scope & cacheable-response guards, `credentials: 'omit'` + 2-decimal coordinate rounding in `api.js`, full frame-bust DOM clearing, HTML attribute escaping in `UI._esc`, `Intl.DateTimeFormat` timezone validation, 512 KiB storage size cap, and offline-safe `Erase my data`.
+- Fixed midnight `hourKey`/`rollHour24` date rollover, DST midday date parsing, stale-cache today indexing across Current/Details/Forecast/Graphs, snowfall labeling in hourly hero & day drawers, `#tempGrad` SVG gradient stops & smooth curve clamping, first-visit SW reload loop, async search/unit/background-refresh races, pull-to-refresh idle visibility & offline handling, light/dark contrast tweaks, keyboard-accessible Pressure unit toggle, and dark-mode `offline.html`.
+- Removed unused `_headers`, `.htaccess`, and stray flowchart draft files; fixed `assets/fonts/OFL-DM-SANS.txt` copyright header and expanded smoke checks.
+
 ## 0.9.13 — 2026-12-06
 
 - Consolidated Theme, Units, and Help into a single Settings menu beside the app name; active city now lives in the search bar with Updated and local time side-by-side underneath.

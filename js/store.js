@@ -22,8 +22,10 @@
 (function () {
   "use strict";
 
-  var KEY_DATA = "seclusa.data";
-  var KEY_SETTINGS = "seclusa.settings";
+  var KEY_DATA = "seclusa.weather.data";
+  var KEY_SETTINGS = "seclusa.weather.settings";
+  var LEGACY_SHARED_DATA = "seclusa.data";
+  var LEGACY_SHARED_SETTINGS = "seclusa.settings";
 
   /*
    * The theme key is the one the shared template already uses, so the
@@ -95,9 +97,17 @@
     delete memory[key];
   }
 
+  function isPlainObject(v) {
+    return !!v && typeof v === "object" && !Array.isArray(v);
+  }
+
   function readJSON(key, fallback) {
     var raw = readRaw(key);
     if (raw === null || raw === "") return fallback;
+    if (raw.length > 512 * 1024) {
+      removeRaw(key);
+      return fallback;
+    }
     try {
       var parsed = JSON.parse(raw);
       return parsed === null || parsed === undefined ? fallback : parsed;
@@ -134,9 +144,26 @@
   }
 
   function getSettings() {
+    var rawExisting = readRaw(KEY_SETTINGS);
     var stored = readJSON(KEY_SETTINGS, {});
-    if (!stored || typeof stored !== "object") stored = {};
-    if (migrateLegacyPrefs(stored)) writeJSON(KEY_SETTINGS, stored);
+    if (!isPlainObject(stored)) stored = {};
+    var changed = false;
+    if (rawExisting === null) {
+      // Non-destructive one-time copy from legacy shared key (leave shared key intact for sibling apps).
+      var shared = readJSON(LEGACY_SHARED_SETTINGS, null);
+      if (isPlainObject(shared)) {
+        var allowed = ["theme"].concat(LEGACY_PREF_KEYS);
+        for (var j = 0; j < allowed.length; j++) {
+          var ak = allowed[j];
+          if (shared[ak] != null && shared[ak] !== "") {
+            stored[ak] = shared[ak];
+            changed = true;
+          }
+        }
+      }
+    }
+    if (migrateLegacyPrefs(stored)) changed = true;
+    if (changed) writeJSON(KEY_SETTINGS, stored);
 
     var units = stored.units === "imperial" || stored.units === "metric" ? stored.units : null;
     var wind = ["kmh", "mph", "kn", "ms"].indexOf(stored.windUnit) >= 0 ? stored.windUnit : null;
@@ -158,7 +185,7 @@
 
   function setSettings(patch) {
     var stored = readJSON(KEY_SETTINGS, {});
-    if (!stored || typeof stored !== "object") stored = {};
+    if (!isPlainObject(stored)) stored = {};
     for (var k in patch) {
       if (Object.prototype.hasOwnProperty.call(patch, k) && patch[k] != null) {
         stored[k] = patch[k];
@@ -192,7 +219,8 @@
       if (value === "system") window.localStorage.removeItem(KEY_THEME);
       else window.localStorage.setItem(KEY_THEME, value);
     } catch (err) {
-      writeRaw(KEY_THEME, value);
+      if (value === "system") removeRaw(KEY_THEME);
+      else writeRaw(KEY_THEME, value);
     }
     return value;
   }
@@ -200,12 +228,21 @@
   // -------------------------------------------------------------------- data
 
   function getData() {
+    var rawExisting = readRaw(KEY_DATA);
     var value = readJSON(KEY_DATA, {});
-    return value && typeof value === "object" ? value : {};
+    if (!isPlainObject(value)) value = {};
+    if (rawExisting === null) {
+      var shared = readJSON(LEGACY_SHARED_DATA, null);
+      if (isPlainObject(shared) && shared.weatherCache != null) {
+        value.weatherCache = shared.weatherCache;
+        writeJSON(KEY_DATA, value);
+      }
+    }
+    return value;
   }
 
   function setData(value) {
-    writeJSON(KEY_DATA, value && typeof value === "object" ? value : {});
+    writeJSON(KEY_DATA, isPlainObject(value) ? value : {});
     return getData();
   }
 

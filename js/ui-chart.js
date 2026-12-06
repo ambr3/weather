@@ -107,17 +107,18 @@ Object.assign(UI, {
       const dates = dailyData.time.slice(0, dayCount);
       if (!dates.length) { empty(); return; }
       points = dates.length;
-      labels = dates.map((date, i) => {
-        if (i === 0) return 'Today';
-        const d = Utils.parseLocal(date + 'T00:00:00', this._tz);
+      const todayKey = this._todayDateKey();
+      labels = dates.map((date) => {
+        if (date === todayKey) return 'Today';
+        const d = Utils.parseLocal(date + 'T12:00:00', this._tz);
         if (range === '7d') {
           return d.toLocaleDateString('en-US', { timeZone: this._tz || undefined, weekday: 'short' });
         }
         return d.toLocaleDateString('en-US', { timeZone: this._tz || undefined, month: 'short', day: 'numeric' });
       });
-      scrubTitles = dates.map((date, i) => {
-        if (i === 0) return 'Today';
-        const d = Utils.parseLocal(date + 'T00:00:00', this._tz);
+      scrubTitles = dates.map((date) => {
+        if (date === todayKey) return 'Today';
+        const d = Utils.parseLocal(date + 'T12:00:00', this._tz);
         return d.toLocaleDateString('en-US', { timeZone: this._tz || undefined, weekday: 'short', month: 'short', day: 'numeric' });
       });
 
@@ -203,6 +204,8 @@ Object.assign(UI, {
     if (cfg.min == null && cfg.max == null && maxT - minT < 4) {
       const mid = (minT + maxT) / 2;
       minT = Math.floor(mid - 2);
+      maxT = minT + 4;
+    } else if (cfg.min != null && cfg.max == null && maxT - minT < 4) {
       maxT = minT + 4;
     }
     const span = Math.max(1, maxT - minT);
@@ -313,6 +316,7 @@ Object.assign(UI, {
       const seriesPts = (arr) => arr
         .map((t, i) => (Number.isFinite(t) ? [x(i), y(t)] : null))
         .filter(Boolean);
+      const clampY = (vy) => Math.max(padT, Math.min(padT + ih, vy));
       const smoothD = (pts) => {
         if (!pts.length) return '';
         if (pts.length === 1) return `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
@@ -323,9 +327,9 @@ Object.assign(UI, {
           const p2 = pts[i + 1];
           const p3 = pts[i + 2] || p2;
           const cp1x = p1[0] + (p2[0] - p0[0]) / 6;
-          const cp1y = p1[1] + (p2[1] - p0[1]) / 6;
+          const cp1y = clampY(p1[1] + (p2[1] - p0[1]) / 6);
           const cp2x = p2[0] - (p3[0] - p1[0]) / 6;
-          const cp2y = p2[1] - (p3[1] - p1[1]) / 6;
+          const cp2y = clampY(p2[1] - (p3[1] - p1[1]) / 6);
           d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
         }
         return d;
@@ -341,16 +345,16 @@ Object.assign(UI, {
       if (cfg.tempGrad) {
         const gradStops = [1, 0.75, 0.5, 0.25, 0].map((f) => {
           const t = minT + span * f;
-          return `<stop offset="${Math.round(f * 100)}%" stop-color="${Utils.getTempColor(t, units)}"/>`;
+          return `<stop offset="${Math.round((1 - f) * 100)}%" stop-color="${Utils.getTempColor(t, units)}"/>`;
         }).join('');
-        defs = `<linearGradient id="tempGrad" x1="0" y1="0" x2="0" y2="1">${gradStops}</linearGradient>
-          <linearGradient id="tempAreaGrad" x1="0" y1="0" x2="0" y2="1">
+        defs = `<linearGradient id="tempGrad" gradientUnits="userSpaceOnUse" x1="0" y1="${padT}" x2="0" y2="${padT + ih}">${gradStops}</linearGradient>
+          <linearGradient id="tempAreaGrad" gradientUnits="userSpaceOnUse" x1="0" y1="${padT}" x2="0" y2="${padT + ih}">
             <stop offset="0%" stop-color="${Utils.getTempColor(maxT, units)}" stop-opacity="0.38"/>
             <stop offset="55%" stop-color="${Utils.getTempColor(minT + span * 0.45, units)}" stop-opacity="0.14"/>
             <stop offset="100%" stop-color="${Utils.getTempColor(minT, units)}" stop-opacity="0"/>
           </linearGradient>`;
       } else {
-        defs = `<linearGradient id="chartAreaGrad" x1="0" y1="0" x2="0" y2="1">
+        defs = `<linearGradient id="chartAreaGrad" gradientUnits="userSpaceOnUse" x1="0" y1="${padT}" x2="0" y2="${padT + ih}">
             <stop offset="0%" stop-color="${cfg.color}" stop-opacity="0.42"/>
             <stop offset="70%" stop-color="${cfg.color}" stop-opacity="0.12"/>
             <stop offset="100%" stop-color="${cfg.color}" stop-opacity="0"/>
@@ -580,6 +584,9 @@ Object.assign(UI, {
         dotEl.setAttribute('cy', item.y1.toFixed(1));
         dotEl.setAttribute('fill', item.color1);
         dotEl.classList.remove('hidden');
+      } else {
+        if (haloEl) haloEl.classList.add('hidden');
+        if (dotEl) dotEl.classList.add('hidden');
       }
       if (dot2El) {
         if (item.y2 != null) {
@@ -616,14 +623,19 @@ Object.assign(UI, {
     this._chartSwipeBound = true;
 
     container.tabIndex = 0;
-    container.setAttribute('aria-label', 'Hourly chart — swipe or use arrow keys to change metric');
+    container.setAttribute('aria-label', 'Weather graph — swipe or use arrow keys to change metric');
+
+    const markDragged = () => {
+      this._chartDragged = true;
+      setTimeout(() => { this._chartDragged = false; }, 0);
+    };
 
     container.addEventListener('click', (e) => {
-      if (this._chartDragged) { this._chartDragged = false; return; }
       const modeBtn = e.target.closest('.hourly-chart__mode[data-mode]');
-      if (modeBtn) { this._setMode(modeBtn.getAttribute('data-mode')); return; }
+      if (modeBtn) { this._chartDragged = false; this._setMode(modeBtn.getAttribute('data-mode')); return; }
       const rangeBtn = e.target.closest('.hourly-chart__range[data-range]');
-      if (rangeBtn) { this._setRange(rangeBtn.getAttribute('data-range')); return; }
+      if (rangeBtn) { this._chartDragged = false; this._setRange(rangeBtn.getAttribute('data-range')); return; }
+      if (this._chartDragged) { this._chartDragged = false; return; }
       if (e.target.closest('.hourly-chart__svg')) {
         const idx = this._nearestChartItem(container, e.clientX);
         if (idx >= 0) {
@@ -648,6 +660,7 @@ Object.assign(UI, {
     });
     container.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'touch') return;
+      if (down && (e.buttons & 1) === 0) { down = false; axis = null; }
       if (!down) {
         if (this._chartScrubLocked) return;
         if (e.target.closest('.hourly-chart__svg')) {
@@ -668,13 +681,14 @@ Object.assign(UI, {
     container.addEventListener('pointerleave', (e) => {
       if (e.pointerType !== 'touch' && !down && !this._chartScrubLocked) this._clearChartScrub(container);
     });
-    container.addEventListener('pointerup', (e) => {
+    const finishPointer = (e) => {
       if (!down || e.pointerType === 'touch') return;
       down = false;
-      if (axis === 'x' && Math.abs(peakX) > 55) { this._cycleChart(peakX < 0 ? 1 : -1); this._chartDragged = true; }
+      if (axis === 'x' && Math.abs(peakX) > 55) { this._cycleChart(peakX < 0 ? 1 : -1); markDragged(); }
       axis = null;
-    });
-    container.addEventListener('pointercancel', () => { down = false; axis = null; });
+    };
+    window.addEventListener('pointerup', finishPointer);
+    window.addEventListener('pointercancel', () => { down = false; axis = null; });
 
     container.addEventListener('touchstart', (e) => {
       if (e.target.closest('.hourly-chart__modes, .hourly-chart__ranges')) return;
@@ -696,7 +710,7 @@ Object.assign(UI, {
     container.addEventListener('touchend', () => {
       if (!down) return;
       down = false;
-      if (axis === 'x' && Math.abs(peakX) > 55) { this._cycleChart(peakX < 0 ? 1 : -1); this._chartDragged = true; }
+      if (axis === 'x' && Math.abs(peakX) > 55) { this._cycleChart(peakX < 0 ? 1 : -1); markDragged(); }
       axis = null;
     });
     container.addEventListener('touchcancel', () => { down = false; axis = null; });

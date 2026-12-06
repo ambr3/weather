@@ -17,20 +17,23 @@ Object.assign(UI, {
     const feels = Utils.formatTemp(c.apparent_temperature, units);
     const desc = Utils.getWeatherDescription(iconCode);
 
-    const sunrise = d.sunrise && d.sunrise[0] ? Utils.formatTimeCompact(d.sunrise[0], this._tz) : '—';
-    const sunset = d.sunset && d.sunset[0] ? Utils.formatTimeCompact(d.sunset[0], this._tz) : '—';
-    const moonrise = d.moonrise && d.moonrise[0] ? Utils.formatTimeCompact(d.moonrise[0], this._tz) : '—';
-    const moonset = d.moonset && d.moonset[0] ? Utils.formatTimeCompact(d.moonset[0], this._tz) : '—';
-    const phase = d.moon_phase && d.moon_phase[0] != null ? d.moon_phase[0] : null;
+    const todayKey = this._todayDateKey();
+    const ti = (d.time && d.time.length) ? Math.max(0, d.time.indexOf(todayKey)) : 0;
+
+    const sunrise = d.sunrise && d.sunrise[ti] ? Utils.formatTimeCompact(d.sunrise[ti], this._tz) : '—';
+    const sunset = d.sunset && d.sunset[ti] ? Utils.formatTimeCompact(d.sunset[ti], this._tz) : '—';
+    const moonrise = d.moonrise && d.moonrise[ti] ? Utils.formatTimeCompact(d.moonrise[ti], this._tz) : '—';
+    const moonset = d.moonset && d.moonset[ti] ? Utils.formatTimeCompact(d.moonset[ti], this._tz) : '—';
+    const phase = d.moon_phase && d.moon_phase[ti] != null ? d.moon_phase[ti] : null;
     const phaseName = phase != null ? Utils.getMoonPhaseName(phase) : '';
     const phaseIllum = phase != null ? `${Utils.getMoonIllumination(phase)}% lit` : '';
 
     const SUN_R = 42;
     const MOON_R = 36;
-    const sunOrb = this._orbitFor(d.sunrise && d.sunrise[0], d.sunset && d.sunset[0], this._tz, SUN_R);
-    let moonRiseIso = d.moonrise && d.moonrise[0] ? d.moonrise[0] : null;
-    let moonSetIso = d.moonset && d.moonset[0] ? d.moonset[0] : null;
-    let nextMoonRiseIso = d.moonrise && d.moonrise[1] ? d.moonrise[1] : null;
+    const sunOrb = this._orbitFor(d.sunrise && d.sunrise[ti], d.sunset && d.sunset[ti], this._tz, SUN_R);
+    let moonRiseIso = d.moonrise && d.moonrise[ti] ? d.moonrise[ti] : null;
+    let moonSetIso = d.moonset && d.moonset[ti] ? d.moonset[ti] : null;
+    let nextMoonRiseIso = d.moonrise && d.moonrise[ti + 1] ? d.moonrise[ti + 1] : null;
     let moonOrb = this._orbitFor(moonRiseIso, moonSetIso, this._tz, MOON_R, nextMoonRiseIso);
     // Open-Meteo sometimes omits both of today's limbs; fall back to tomorrow's rise.
     if (!moonOrb && nextMoonRiseIso) {
@@ -45,8 +48,8 @@ Object.assign(UI, {
     const iconLive = WeatherIcons.get(iconCode, isDay);
     this._arc = {
       tz: this._tz,
-      sunrise: d.sunrise && d.sunrise[0],
-      sunset: d.sunset && d.sunset[0],
+      sunrise: d.sunrise && d.sunrise[ti],
+      sunset: d.sunset && d.sunset[ti],
       moonrise: moonRiseIso,
       moonset: moonSetIso,
       nextMoonrise: nextMoonRiseIso,
@@ -65,15 +68,15 @@ Object.assign(UI, {
       iconLive,
     };
 
-    const daylight = d.daylight_duration && d.daylight_duration[0] != null
-      ? Utils.formatDuration(d.daylight_duration[0]) : null;
-    const sunshine = d.sunshine_duration && d.sunshine_duration[0] != null
-      ? Utils.formatDuration(d.sunshine_duration[0]) : null;
-    const uvRaw = d.uv_index_max && d.uv_index_max[0] != null ? d.uv_index_max[0] : null;
+    const daylight = d.daylight_duration && d.daylight_duration[ti] != null
+      ? Utils.formatDuration(d.daylight_duration[ti]) : null;
+    const sunshine = d.sunshine_duration && d.sunshine_duration[ti] != null
+      ? Utils.formatDuration(d.sunshine_duration[ti]) : null;
+    const uvRaw = d.uv_index_max && d.uv_index_max[ti] != null ? d.uv_index_max[ti] : null;
     const uvInfo = uvRaw != null ? Utils.getUVLevel(uvRaw) : null;
     const uvLabel = uvRaw != null ? `${Math.round(uvRaw)}${uvInfo ? ` · ${uvInfo.label}` : ''}` : null;
-    const solarSum = d.shortwave_radiation_sum && d.shortwave_radiation_sum[0] != null
-      ? `${Math.round(d.shortwave_radiation_sum[0] * 10) / 10} MJ/m²` : null;
+    const solarSum = d.shortwave_radiation_sum && d.shortwave_radiation_sum[ti] != null
+      ? `${Math.round(d.shortwave_radiation_sum[ti] * 10) / 10} MJ/m²` : null;
     const sunStatus = sunOrb ? (sunOrb.below ? 'Below horizon' : 'Above horizon') : null;
     const moonStatus = moonOrb ? (moonOrb.below ? 'Below horizon' : 'Above horizon') : null;
     const phaseLine = [phaseName, phaseIllum].filter(Boolean).join(' · ');

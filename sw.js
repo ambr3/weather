@@ -1,7 +1,7 @@
 const CACHE_PREFIX = 'seclusaweather-';
-const VERSION = 'v0.9.13';
+const VERSION = 'v0.9.14';
 const CACHE_NAME = CACHE_PREFIX + VERSION;
-const ASSET_VER = '0.9.13';
+const ASSET_VER = '0.9.14';
 const NETWORK_TIMEOUT_MS = 8000;
 
 function withTimeout(promise, ms) {
@@ -46,7 +46,7 @@ const STATIC_ASSETS = [
   `./js/ui-chart.js?v=${ASSET_VER}`,
   `./js/app.js?v=${ASSET_VER}`,
   `./js/offline.js?v=${ASSET_VER}`,
-  `./manifest.json?v=${ASSET_VER}`,
+  './manifest.json',
   './assets/icons/pwa-192.png',
   './assets/icons/pwa-512.png',
   './assets/icons/pwa-maskable-192.png',
@@ -74,11 +74,48 @@ function isOpenMeteoRequest(url) {
   }
 }
 
+function inScope(u) {
+  const scope = (self.registration && self.registration.scope) || new URL('./', self.location.href).href;
+  return u.origin === self.location.origin && u.href.startsWith(scope);
+}
+
+function isCacheableResponse(response, requireHtml) {
+  if (!response || !response.ok || response.status !== 200) return false;
+  if (response.type !== 'basic' || response.redirected) return false;
+  if (requireHtml) {
+    const ct = (response.headers && response.headers.get('content-type')) || '';
+    if (ct && !ct.toLowerCase().includes('text/html')) return false;
+  }
+  return true;
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
       const results = await Promise.allSettled(STATIC_ASSETS.map((url) => cache.add(url)));
-      const core = ['./index.html', `./js/app.js?v=${ASSET_VER}`, `./css/style.css?v=${ASSET_VER}`, `./seclusa-base.css?v=${ASSET_VER}`];
+      const core = [
+        './',
+        './index.html',
+        './offline.html',
+        `./seclusa-base.css?v=${ASSET_VER}`,
+        `./css/style.css?v=${ASSET_VER}`,
+        `./css/responsive.css?v=${ASSET_VER}`,
+        `./js/config.js?v=${ASSET_VER}`,
+        `./js/theme-boot.js?v=${ASSET_VER}`,
+        `./js/store.js?v=${ASSET_VER}`,
+        `./js/theme.js?v=${ASSET_VER}`,
+        `./js/utils.js?v=${ASSET_VER}`,
+        `./js/icons.js?v=${ASSET_VER}`,
+        `./js/api.js?v=${ASSET_VER}`,
+        `./js/ui.js?v=${ASSET_VER}`,
+        `./js/ui-current.js?v=${ASSET_VER}`,
+        `./js/ui-details.js?v=${ASSET_VER}`,
+        `./js/ui-forecast.js?v=${ASSET_VER}`,
+        `./js/ui-modal.js?v=${ASSET_VER}`,
+        `./js/ui-chart.js?v=${ASSET_VER}`,
+        `./js/app.js?v=${ASSET_VER}`,
+        `./js/offline.js?v=${ASSET_VER}`,
+      ];
       const failedCore = results.some((r, i) => r.status === 'rejected' && core.includes(STATIC_ASSETS[i]));
       if (failedCore) throw new Error('core precache failed');
     }).then(() => self.skipWaiting())
@@ -95,9 +132,7 @@ self.addEventListener('activate', (event) => {
           .filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME)
           .map((k) => caches.delete(k))
       )
-    ).then(() => {
-      self.clients.claim();
-    })
+    ).then(() => self.clients.claim())
   );
 });
 
@@ -111,15 +146,23 @@ self.addEventListener('fetch', (event) => {
   // hosted site, which broke search and refresh.
   if (isOpenMeteoRequest(url)) return;
 
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(url);
+  } catch {
+    return;
+  }
+  if (!inScope(parsedUrl)) return;
+
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
       const cached = await ownMatch(request).catch(() => null);
       const pending = fetch(request);
       const store = (response) => {
-        if (!response || response.status !== 200) return Promise.resolve();
+        if (!isCacheableResponse(response, true)) return Promise.resolve();
         try {
           const u = new URL(request.url);
-          if (u.origin !== self.location.origin || u.search || u.hash) return Promise.resolve();
+          if (!inScope(u) || u.search || u.hash || u.pathname.endsWith('/offline.html')) return Promise.resolve();
           const clone = response.clone();
           const job = caches.open(CACHE_NAME).then((cache) => cache.put(request, clone)).catch(() => {});
           try { event.waitUntil(job); } catch { /* response already sent */ }
@@ -158,8 +201,8 @@ self.addEventListener('fetch', (event) => {
       .then((response) => {
         try {
           const u = new URL(request.url);
-          const stampOnly = u.search === '' || /^\?v=[0-9][\d.]*$/.test(u.search);
-          if (response && response.status === 200 && u.origin === self.location.origin && stampOnly) {
+          const stampOnly = u.search === '' || u.search === `?v=${ASSET_VER}`;
+          if (isCacheableResponse(response, false) && inScope(u) && stampOnly) {
             const clone = response.clone();
             event.waitUntil(ownCache().then((cache) => cache.put(request, clone)).catch(() => {}));
           }

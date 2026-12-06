@@ -1,24 +1,35 @@
 const API = {
   _validCoords(lat, lon) {
+    if (lat == null || lon == null || typeof lat === 'boolean' || typeof lon === 'boolean') return false;
+    if (typeof lat === 'string' && !lat.trim()) return false;
+    if (typeof lon === 'string' && !lon.trim()) return false;
     const la = Number(lat);
     const lo = Number(lon);
     return Number.isFinite(la) && Number.isFinite(lo) && la >= -90 && la <= 90 && lo >= -180 && lo <= 180;
+  },
+
+  _roundCoord(v) {
+    return Math.round(Number(v) * 100) / 100;
   },
 
   async fetchJSON(url) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
     try {
-      const res = await fetch(url, { signal: controller.signal });
+      const res = await fetch(url, {
+        signal: controller.signal,
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+      });
       if (!res.ok) {
         if (res.status === 400) throw new Error('Invalid request. Check your search.');
         if (res.status === 404) throw new Error('City not found. Check the spelling.');
         if (res.status === 429) throw new Error('Too many requests. Wait a moment.');
         throw new Error('Unable to fetch weather data.');
       }
-      return res.json();
+      return await res.json();
     } catch (e) {
-      if (e.name === 'AbortError') throw new Error('Request timed out. Check your connection.');
+      if (e && e.name === 'AbortError') throw new Error('Request timed out. Check your connection.');
       throw e;
     } finally {
       clearTimeout(timer);
@@ -30,7 +41,7 @@ const API = {
     if (q.length < 2) return [];
     const url = `${CONFIG.GEOCODING_BASE}/v1/search?name=${encodeURIComponent(q)}&count=8&language=en&format=json`;
     const data = await this.fetchJSON(url);
-    if (!data.results) return [];
+    if (!data || !Array.isArray(data.results)) return [];
     return data.results.map(r => ({
       lat: r.latitude,
       lon: r.longitude,
@@ -42,8 +53,8 @@ const API = {
 
   async getWeather(lat, lon, units, windUnit) {
     if (!this._validCoords(lat, lon)) throw new Error('Invalid location coordinates.');
-    const la = Number(lat);
-    const lo = Number(lon);
+    const la = this._roundCoord(lat);
+    const lo = this._roundCoord(lon);
     const tempUnit = units === 'imperial' ? 'fahrenheit' : 'celsius';
     const precipUnit = units === 'imperial' ? 'inch' : 'mm';
     const winds = ['kmh', 'mph', 'kn', 'ms'];
@@ -66,8 +77,8 @@ const API = {
 
   async getAirQuality(lat, lon) {
     if (!this._validCoords(lat, lon)) throw new Error('Invalid location coordinates.');
-    const la = Number(lat);
-    const lo = Number(lon);
+    const la = this._roundCoord(lat);
+    const lo = this._roundCoord(lon);
     const params = [
       `latitude=${la}`,
       `longitude=${lo}`,

@@ -62,10 +62,8 @@
   --font-heading: 'Sora', 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --radius: 10px;
   --radius-sm: 8px;
-  --shadow: var(--shadow, 0 1px 3px rgba(0, 0, 0, 0.13));
   --text-shadow: none;
   --glass-sheen: none;
-  --shadow-lg: var(--shadow, 0 1px 3px rgba(0, 0, 0, 0.13));
 }
 
 *, *::before, *::after {
@@ -508,7 +506,7 @@ html[data-theme="dark"] .toolbar__dropdown {
 /* Instructions */
 .instructions {
   position: relative;
-  max-width: 760px;
+  width: min(760px, calc(100% - 2rem));
   margin: 0 auto 1.2rem;
   padding: 1.2rem 1.4rem;
   background: var(--color-card);
@@ -646,7 +644,7 @@ html[data-theme="dark"] .toolbar__dropdown {
 .search-input:focus {
   border-color: var(--color-accent);
   background: var(--color-card);
-  box-shadow: 0 0 0 3px var(--color-accent-tint, rgba(0,0,0,0.1)), var(--shadow);
+  box-shadow: 0 0 0 3px var(--accent-tint, rgba(0,0,0,0.1)), var(--shadow);
 }
 
 /* Search Dropdown */
@@ -674,7 +672,7 @@ html[data-theme="dark"] .toolbar__dropdown {
   padding: 0.75rem 1.1rem;
   cursor: pointer;
   transition: background 0.15s;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid var(--color-card-border);
 }
 
 .search-dropdown__item:last-child {
@@ -683,7 +681,7 @@ html[data-theme="dark"] .toolbar__dropdown {
 
 .search-dropdown__item:hover,
 .search-dropdown__item--active {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--color-card-hover);
 }
 
 .search-dropdown__item-name {
@@ -741,8 +739,15 @@ html[data-theme="dark"] .toolbar__dropdown {
   color: var(--color-text);
   text-shadow: var(--text-shadow);
   pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
   transform: translateY(var(--ptr-y, -80px));
-  transition: transform 0.18s ease-out;
+  transition: transform 0.18s ease-out, opacity 0.15s ease-out;
+}
+
+.ptr-indicator.is-pulling {
+  opacity: 1;
+  visibility: visible;
 }
 
 .ptr-indicator__spinner {
@@ -751,6 +756,9 @@ html[data-theme="dark"] .toolbar__dropdown {
   border: 2px solid var(--color-card-border);
   border-top-color: var(--color-text);
   border-radius: 50%;
+}
+
+.ptr-indicator.is-pulling .ptr-indicator__spinner {
   animation: spin 0.8s linear infinite;
 }
 
@@ -806,7 +814,7 @@ html[data-theme="dark"] .toolbar__dropdown {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  max-width: 600px;
+  width: min(600px, calc(100% - 2rem));
   margin: 0 auto 1.5rem;
   padding: 0.7rem 1.2rem;
   background: var(--color-chip-bg);
@@ -1405,6 +1413,11 @@ html[data-theme="dark"] body::after {
   transition: background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 }
 
+.conditions-item--press:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
 /* Shared press + hover affordances on interactive tiles */
 .hourly-strip__hour:active, .conditions-item--press:active, .hourly-chart__mode:active, .hourly-chart__range:active {
   transform: scale(0.98);
@@ -1620,6 +1633,10 @@ html[data-theme="light"] .detail-gauge__dot {
 .tone-very-high { color: #9c27b0; }
 .tone-extreme { color: #880e4f; }
 .tone-hazard { color: #4a148c; }
+
+[data-theme="dark"] .tone-very-high { color: #ce93d8; }
+[data-theme="dark"] .tone-extreme { color: #f06292; }
+[data-theme="dark"] .tone-hazard { color: #ba68c8; }
 
 .uv-badge.tone-good { background: #4caf50; color: #fff; }
 .uv-badge.tone-fair { background: #8bc34a; color: #fff; }
@@ -1956,7 +1973,7 @@ html[data-theme="light"] .detail-gauge__dot {
 }
 
 .hourly-chart:focus-visible {
-  outline: 2px solid #22d3ee;
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 
@@ -2556,9 +2573,13 @@ html[data-theme="dark"] .hourly-now__stat--accent .hourly-now__stat-value {
 .hourly-strip__rain {
   font-size: 0.68rem;
   font-weight: 700;
-  color: #7dd3fc;
+  color: #0284c7;
   line-height: 1;
   min-height: 0.85rem;
+}
+
+[data-theme="dark"] .hourly-strip__rain {
+  color: #7dd3fc;
 }
 
 .hourly-strip__rain--empty {
@@ -2608,7 +2629,7 @@ html[data-theme="dark"] .hourly-now__stat--accent .hourly-now__stat-value {
   padding: 0.2rem 0.35rem;
   margin: 0 0.1rem;
   border: 0;
-  border-left: 1px solid rgba(255, 255, 255, 0.16);
+  border-left: 1px solid var(--color-card-border);
   background: transparent;
   color: inherit;
   cursor: pointer;
@@ -2822,24 +2843,41 @@ html[data-theme="dark"] .hourly-now__stat--accent .hourly-now__stat-value {
 }
 
 .forecast-card__pagerdot {
-  width: 8px;
-  height: 8px;
+  position: relative;
+  width: 24px;
+  height: 24px;
   border: none;
   border-radius: 50%;
   padding: 0;
-  background: var(--color-card-border);
+  background: transparent;
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   -webkit-tap-highlight-color: transparent;
 }
 
-.forecast-card__pagerdot:hover {
+.forecast-card__pagerdot::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-card-border);
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.forecast-card__pagerdot:hover::before {
   background: var(--color-text-muted);
 }
 
-.forecast-card__pagerdot.is-active {
+.forecast-card__pagerdot.is-active::before {
   background: var(--color-accent);
   transform: scale(1.3);
+}
+
+.forecast-card__pagerdot:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
 }
 
 .forecast-card__pagerlabel {

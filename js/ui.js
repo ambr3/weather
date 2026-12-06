@@ -181,8 +181,18 @@ const UI = {
     this.$('loading').classList.add('hidden');
   },
 
+  _stopLiveClock() {
+    if (this._liveClockTimer) {
+      clearInterval(this._liveClockTimer);
+      this._liveClockTimer = null;
+    }
+    this._arc = null;
+    this._tz = null;
+  },
+
   showError(msg) {
     this.hideLoading();
+    this._stopLiveClock();
     this.$('weatherContent').classList.add('hidden');
     this._clearActivePlace();
     const arcSec = this.$('earthArcSection');
@@ -202,6 +212,7 @@ const UI = {
 
   showEmptyStart() {
     this.hideLoading();
+    this._stopLiveClock();
     this.$('weatherContent').classList.add('hidden');
     this._clearActivePlace();
     const arcSec = this.$('earthArcSection');
@@ -326,6 +337,11 @@ const UI = {
   },
 
   updateLiveClock() {
+    const content = this.$('weatherContent');
+    if (!content || content.classList.contains('hidden')) return;
+    if (Number.isFinite(this._dataUpdatedAt)) {
+      this.setUpdatedAt(this._dataUpdatedAt);
+    }
     const clockEl = this.$('placeClock');
     if (clockEl && this._tz) {
       clockEl.textContent = Utils.formatClock(new Date(), this._tz);
@@ -361,6 +377,8 @@ const UI = {
       if (this._arc.isDay !== isDay) {
         this._arc.isDay = isDay;
         if (this._nowSummary) this._nowSummary.isDay = isDay;
+        const nowStripIcon = document.querySelector('.hourly-strip__hour--now .hourly-strip__icon');
+        if (nowStripIcon) nowStripIcon.innerHTML = WeatherIcons.get(weatherCode, isDay);
         if ((this._selectedHourIdx || 0) === 0) {
           const iconEl = document.querySelector('.hourly-now__icon');
           if (iconEl) {
@@ -378,6 +396,16 @@ const UI = {
     }
   },
 
+  _validTz(tz) {
+    if (!tz || typeof tz !== 'string') return null;
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: tz });
+      return tz;
+    } catch {
+      return null;
+    }
+  },
+
   renderWeather(weatherData, aqData, units, cityName, country, lat, lon) {
     if (!weatherData) return;
     const placeKey = `${cityName || ''}|${country || ''}|${lat ?? ''}|${lon ?? ''}`;
@@ -391,7 +419,7 @@ const UI = {
     }
     this.hideLoading();
     this.hideError();
-    this._tz = weatherData.timezone ? weatherData.timezone : null;
+    this._tz = this._validTz(weatherData.timezone);
     this._current = weatherData.current || null;
     this._setActivePlace(cityName, country);
     this.$('weatherContent').classList.remove('hidden');
@@ -467,29 +495,38 @@ const UI = {
     }
     if (!maxWind && !maxGust) return null;
     const fmt = (t) => Utils.formatHourShort(hourly.time[t], this._tz);
+    const dom = dirs.length ? this._dominantDir(dirs) : null;
     return {
       maxWind: maxWind ? `${Math.round(maxWind.v)} ${windUnit} at ${fmt(maxWind.k)}` : null,
       maxGust: maxGust ? `${Math.round(maxGust.v)} ${windUnit} at ${fmt(maxGust.k)}` : null,
       minWind: minWind ? `${Math.round(minWind.v)} ${windUnit} at ${fmt(minWind.k)}` : null,
-      prevailing: dirs.length ? Utils.getWindDirection(this._dominantDir(dirs)) : null,
+      prevailing: dom != null ? Utils.getWindDirection(dom) : null,
     };
   },
 
   setUnitLabel(units) {
     const label = units === 'imperial' ? '°F' : '°C';
     this.$('unitLabel').textContent = label;
+    const btn = this.$('unitToggle');
+    if (btn) btn.setAttribute('aria-label', `Temperature unit: ${label}`);
   },
 
   setWindUnitLabel(code) {
     this.windUnit = code;
+    const unit = Utils.getWindUnit(code);
     const el = this.$('windLabel');
-    if (el) el.textContent = Utils.getWindUnit(code);
+    if (el) el.textContent = unit;
+    const btn = this.$('windToggle');
+    if (btn) btn.setAttribute('aria-label', `Wind speed unit: ${unit}`);
   },
 
   setVisLabel(code) {
     this.visUnit = code;
+    const unit = code === 'mi' ? 'mi' : 'km';
     const el = this.$('visLabel');
-    if (el) el.textContent = code === 'mi' ? 'mi' : 'km';
+    if (el) el.textContent = unit;
+    const btn = this.$('visToggle');
+    if (btn) btn.setAttribute('aria-label', `Visibility unit: ${unit}`);
   },
 
   setPressUnit(code) {
@@ -515,9 +552,13 @@ const UI = {
 
   _esc(str) {
     if (str == null) return '';
-    const el = document.createElement('span');
-    el.textContent = String(str);
-    return el.innerHTML;
+    return String(str).replace(/[&<>"']/g, (ch) => (
+      ch === '&' ? '&amp;'
+        : ch === '<' ? '&lt;'
+          : ch === '>' ? '&gt;'
+            : ch === '"' ? '&quot;'
+              : '&#39;'
+    ));
   },
 
   _metricIcon(name) {

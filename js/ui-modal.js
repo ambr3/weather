@@ -93,11 +93,12 @@ Object.assign(UI, {
       : '—';
 
     const isToday = String(date) === this._todayDateKey();
+    const nextDate = Utils.nextDateKey(String(date));
     const sun = {
       rise: d.sunrise && d.sunrise[idx],
       set: d.sunset && d.sunset[idx],
       nextRise: isToday
-        ? ((d.sunrise && d.sunrise[idx + 1]) || `${Utils.nextDateKey(String(date))}T06:00:00`)
+        ? ((d.sunrise && d.sunrise[idx + 1]) || (nextDate ? `${nextDate}T06:00:00` : null))
         : null,
     };
     const hourly = this._forecastHourly;
@@ -124,7 +125,7 @@ Object.assign(UI, {
     const snowZero = units === 'imperial' ? '0 in' : '0 cm';
     let fallLabel = 'Rainfall';
     let fallText = rainZero;
-    if (winSnow > 0 && winPrecip <= 0) {
+    if (winSnow > 0 && ((outlook && outlook.kind === 'snow') || winPrecip <= 0)) {
       fallLabel = 'Snowfall';
       fallText = Utils.formatSnow(winSnow, units) || snowZero;
     } else if (winPrecip > 0) {

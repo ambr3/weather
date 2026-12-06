@@ -77,12 +77,14 @@ const App = {
 
   init() {
     // Best-effort anti-framing for hosts that ignore frame-ancestors in <meta>
-    // (e.g. GitHub Pages). Real protection still needs the HTTP header samples.
-    try {
-      if (window.top !== window.self) {
+    // (e.g. GitHub Pages). Never render cached location or controls inside a frame.
+    if (window.top !== window.self) {
+      try {
         window.top.location.replace(window.self.location.href);
-      }
-    } catch (e) { /* cross-origin frame — leave blank */ }
+      } catch (e) { /* cross-origin frame — clear DOM below */ }
+      if (document.body) document.body.replaceChildren();
+      return;
+    }
 
     if ((Number.isFinite(this.lastLat) || Number.isFinite(this.lastLon)) && this._placeExpired()) {
       this._clearSavedPlace();
@@ -105,6 +107,11 @@ const App = {
         this._suggestSeq += 1;
         this.hideDropdown();
         input.blur();
+        if (UI._activePlaceLabel && city === UI._activePlaceLabel) {
+          if (navigator.onLine) this.reloadCurrent({ soft: true });
+          else UI.markOffline(true);
+          return;
+        }
         this.searchCity(city);
       }
     });
@@ -198,7 +205,13 @@ const App = {
 
     this.$('clearDataBtn').addEventListener('click', async () => {
       if (!window.confirm('Erase all local data and cached forecasts?')) return;
-      const keys = ['units', 'windUnit', 'visUnit', 'pressUnit', 'chartMode', 'chartRange', 'rememberPlace', 'lastCity', 'lastCountry', 'lastLat', 'lastLon', 'lastPlaceAt', 'weatherCache', 'ssc.pref_key_night_mode', 'seclusa.settings'];
+      if (this._refreshTimer) { clearInterval(this._refreshTimer); this._refreshTimer = null; }
+      this._weatherSeq += 1;
+      this._searchSeq += 1;
+      this._suggestSeq += 1;
+      this._locSeq += 1;
+      this._userBusy += 1;
+      const keys = ['units', 'windUnit', 'visUnit', 'pressUnit', 'chartMode', 'chartRange', 'rememberPlace', 'lastCity', 'lastCountry', 'lastLat', 'lastLon', 'lastPlaceAt', 'weatherCache', 'ssc.pref_key_night_mode', 'seclusa.weather.settings', 'seclusa.weather.data'];
       keys.forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} });
       try { if (window.Store && window.Store.clearAll) window.Store.clearAll(); } catch (e) {}
       this._last = null;
@@ -206,6 +219,28 @@ const App = {
       this.lastCountry = '';
       this.lastLat = NaN;
       this.lastLon = NaN;
+      let canReload = navigator.onLine;
+      if (canReload) {
+        try {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 3000);
+          try {
+            const probe = await fetch('./index.html', { method: 'HEAD', cache: 'no-store', credentials: 'omit', signal: ctrl.signal });
+            canReload = probe.ok;
+          } finally {
+            clearTimeout(t);
+          }
+        } catch (e) {
+          canReload = false;
+        }
+      }
+      if (!canReload) {
+        this._userBusy = Math.max(0, this._userBusy - 1);
+        this.toggleInstructions(false);
+        UI.showEmptyStart();
+        UI.markOffline(true);
+        return;
+      }
       if (window.caches) {
         try {
           const cacheKeys = await window.caches.keys();
@@ -214,7 +249,12 @@ const App = {
               .filter((k) => k.startsWith('seclusaweather-'))
               .map((k) => window.caches.delete(k))
           );
+          if ('serviceWorker' in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map((r) => r.unregister().catch(() => {})));
+          }
         } catch (e) {
+          this._userBusy = Math.max(0, this._userBusy - 1);
           UI.showError('Could not clear all cached data. Try again.');
           return;
         }
@@ -266,6 +306,7 @@ const App = {
       if (!this._last) return;
       UI.renderHourlyChart(this._last.weather.hourly, this._last.units, this._last.weather.daily);
       UI._updateHourlyScroll();
+      if (typeof UI._syncForecastPageHeight === 'function') UI._syncForecastPageHeight();
       if (this._last.lat != null && this._last.lon != null) {
         UI.renderWindCompass(this._last.lat, this._last.lon, UI._compassWindLabel || '', UI._compassWindDir, UI._compassGustLabel || '', UI._compassTodayWind || '');
       }
@@ -273,30 +314,35 @@ const App = {
 
     const cached = Utils.loadWeatherCache();
     if (cached && cached.weather) {
-      const lat = Number.isFinite(this.lastLat) ? this.lastLat : (Number.isFinite(cached.lat) ? cached.lat : null);
-      const lon = Number.isFinite(this.lastLon) ? this.lastLon : (Number.isFinite(cached.lon) ? cached.lon : null);
-      const name = this.lastCity || cached.name || 'Location';
-      const country = this.lastCountry || cached.country || '';
-      if (Number.isFinite(lat) && Number.isFinite(lon)) {
-        this.lastLat = lat;
-        this.lastLon = lon;
+      try {
+        const lat = Number.isFinite(this.lastLat) ? this.lastLat : (Number.isFinite(cached.lat) ? cached.lat : null);
+        const lon = Number.isFinite(this.lastLon) ? this.lastLon : (Number.isFinite(cached.lon) ? cached.lon : null);
+        const name = this.lastCity || cached.name || 'Location';
+        const country = this.lastCountry || cached.country || '';
+        if (Number.isFinite(lat) && Number.isFinite(lon)) {
+          this.lastLat = lat;
+          this.lastLon = lon;
+        }
+        if (name) this.lastCity = name;
+        if (country) this.lastCountry = country;
+        /* Keep prefs (°C/mph/mi defaults). Rescale cache — do not adopt stale cache units. */
+        let weather = cached.weather;
+        const cacheUnits = cached.units || this.units;
+        const cacheWind = cached.windUnit || this.windUnit;
+        if (cacheUnits !== this.units || cacheWind !== this.windUnit) {
+          weather = Utils.convertWeatherUnits(weather, cacheUnits, this.units, cacheWind, this.windUnit);
+        }
+        UI.setUnitLabel(this.units);
+        UI.setWindUnitLabel(this.windUnit);
+        UI.setVisLabel(this.visUnit);
+        UI.renderWeather(weather, cached.aq || null, this.units, name, country, lat, lon);
+        this._last = { weather, aq: cached.aq || null, units: this.units, name, country, lat, lon };
+        UI.setUpdatedAt(cached.savedAt);
+        UI.markOffline(!navigator.onLine);
+      } catch (e) {
+        console.debug('Cached render failed; dropping cache:', e);
+        Utils._dropWeatherCache();
       }
-      if (name) this.lastCity = name;
-      if (country) this.lastCountry = country;
-      /* Keep prefs (°C/mph/mi defaults). Rescale cache — do not adopt stale cache units. */
-      let weather = cached.weather;
-      const cacheUnits = cached.units || this.units;
-      const cacheWind = cached.windUnit || this.windUnit;
-      if (cacheUnits !== this.units || cacheWind !== this.windUnit) {
-        weather = Utils.convertWeatherUnits(weather, cacheUnits, this.units, cacheWind, this.windUnit);
-      }
-      UI.setUnitLabel(this.units);
-      UI.setWindUnitLabel(this.windUnit);
-      UI.setVisLabel(this.visUnit);
-      UI.renderWeather(weather, cached.aq || null, this.units, name, country, lat, lon);
-      this._last = { weather, aq: cached.aq || null, units: this.units, name, country, lat, lon };
-      UI.setUpdatedAt(cached.savedAt);
-      UI.markOffline(!navigator.onLine);
     }
 
     // No silent default location — wait for search, locate, or a restored cache.
@@ -311,9 +357,10 @@ const App = {
     }
 
     if ('serviceWorker' in navigator) {
+      const hadController = !!navigator.serviceWorker.controller;
       let refreshing = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (refreshing) return;
+        if (!hadController || refreshing) return;
         refreshing = true;
         window.location.reload();
       });
@@ -348,6 +395,8 @@ const App = {
 
     document.addEventListener('touchstart', (e) => {
       if (window.scrollY > 0) return;
+      if (e.touches.length > 1) { resetTracking(); return; }
+      if (e.target && e.target.closest && e.target.closest('.search-dropdown, .toolbar__dropdown')) return;
       const t = e.touches[0];
       if (!t) return;
       start.y = t.clientY;
@@ -358,15 +407,21 @@ const App = {
 
     document.addEventListener('touchmove', (e) => {
       if (start.y == null) return;
+      if (e.touches.length > 1) { resetTracking(); this._resetPullIndicator(); return; }
       const t = e.touches[0];
       if (!t) return;
-      if (window.scrollY > 0) { resetTracking(); return; }
+      if (window.scrollY > 0) { resetTracking(); this._resetPullIndicator(); return; }
       const dy = t.clientY - start.y;
       const dx = t.clientX - start.x;
       if (!pulling) {
         if (dy <= 6) return;
         if (Math.abs(dx) > Math.abs(dy) * 1.2) { resetTracking(); return; }
         pulling = true;
+      }
+      if (dy <= 0) {
+        resetTracking();
+        this._resetPullIndicator();
+        return;
       }
       e.preventDefault();
       dist = Math.min(PULL_DIST_MAX, PULL_DIST_PROGRESS * (1 - Math.exp(-dy / PULL_DIST_PROGRESS)));
@@ -381,6 +436,8 @@ const App = {
       if (!triggered) return;
       if (navigator.onLine) {
         this.reloadCurrent({ soft: true });
+      } else if (this._last) {
+        UI.markOffline(true);
       } else {
         UI.showError('You are offline — check your connection to refresh.');
       }
@@ -393,6 +450,7 @@ const App = {
   _updatePullIndicator(dist, triggerAt) {
     const el = this.$('ptrIndicator');
     if (!el) return;
+    el.classList.add('is-pulling');
     Utils.dynCSS.set('ptr', `:root{--ptr-y:${Math.max(0, dist - 44)}px}`);
     const label = el.querySelector('.ptr-indicator__label');
     if (label) label.textContent = dist >= triggerAt ? 'Release to refresh' : 'Pull to refresh';
@@ -401,12 +459,14 @@ const App = {
   _resetPullIndicator() {
     const el = this.$('ptrIndicator');
     if (!el) return;
+    el.classList.remove('is-pulling');
     Utils.dynCSS.del('ptr');
     const label = el.querySelector('.ptr-indicator__label');
     if (label) label.textContent = 'Pull to refresh';
   },
 
   async refreshSilently() {
+    if (document.hidden) return;
     if (!Number.isFinite(this.lastLat) || !Number.isFinite(this.lastLon)) return;
     if (!navigator.onLine) return;
     if (this._userBusy > 0) return;
@@ -422,7 +482,7 @@ const App = {
         API.getWeather(lat, lon, units, windUnit),
         API.getAirQuality(lat, lon).catch(() => null),
       ]);
-      if (this._userBusy > 0 || snap !== this._weatherSeq) return;
+      if (this._userBusy > 0 || snap !== this._weatherSeq || units !== this.units || windUnit !== this.windUnit) return;
       if (!weather) return;
       UI.markStale(false);
       UI.markOffline(false);
@@ -430,7 +490,6 @@ const App = {
       this._last = { weather, aq, units, name: city, country, lat, lon };
       UI.setUpdatedAt(Date.now());
       Utils.saveWeatherCache({ savedAt: Date.now(), units, windUnit, name: city, country, lat, lon, weather, aq });
-      Utils.safeSet('lastPlaceAt', Date.now());
     } catch (e) {
       /* silent background refresh; keep existing data on failure */
     }
@@ -468,11 +527,13 @@ const App = {
   },
 
   async showDropdown(query) {
-    if (document.activeElement !== this.$('searchInput')) return;
+    const input = this.$('searchInput');
+    const q = String(query || '').trim();
+    if (!input || document.activeElement !== input || q.length < 2 || input.value.trim() !== q) return;
     const seq = ++this._suggestSeq;
     try {
-      const results = await API.searchCities(query);
-      if (seq !== this._suggestSeq || document.activeElement !== this.$('searchInput')) return;
+      const results = await API.searchCities(q);
+      if (seq !== this._suggestSeq || document.activeElement !== input || input.value.trim() !== q) return;
       this.dropdownResults = results;
       this.dropdownIndex = -1;
       if (this.dropdownResults.length) {
@@ -499,11 +560,13 @@ const App = {
     }).join('');
 
     dd.querySelectorAll('.search-dropdown__item').forEach(el => {
-      el.addEventListener('mousedown', (e) => {
+      const pick = (e) => {
         e.preventDefault();
-        const idx = parseInt(el.dataset.index);
-        this.selectDropdown(idx);
-      });
+        const idx = parseInt(el.dataset.index, 10);
+        if (this.dropdownResults[idx]) this.selectDropdown(idx);
+      };
+      el.addEventListener('mousedown', pick);
+      el.addEventListener('click', pick);
     });
 
     dd.classList.remove('hidden');
@@ -529,13 +592,18 @@ const App = {
     this._searchSeq += 1;
     this._suggestSeq += 1;
     const displayName = r.name || 'Location';
-    this.$('searchInput').value = displayName;
+    const input = this.$('searchInput');
+    if (input) {
+      input.value = displayName;
+      input.blur();
+    }
     this.hideDropdown();
     this.loadWeather(r.lat, r.lon, displayName, r.country, displayName).catch((e) => { console.debug('Background load failed:', e); });
   },
 
   hideDropdown() {
     if (this._blurTimer) { clearTimeout(this._blurTimer); this._blurTimer = null; }
+    this._suggestSeq += 1;
     this.$('searchDropdown').classList.add('hidden');
     this.dropdownResults = [];
     this.dropdownIndex = -1;
@@ -576,6 +644,7 @@ const App = {
   async searchCity(city) {
     const searchId = ++this._searchSeq;
     this._locSeq += 1; /* drop stale locate errors so they cannot wipe this search */
+    this._userBusy += 1;
     UI.showLoading();
     try {
       const results = await API.searchCities(city);
@@ -590,6 +659,8 @@ const App = {
       } else {
         UI.showError(err && err.message ? err.message : 'Something went wrong.');
       }
+    } finally {
+      this._userBusy = Math.max(0, this._userBusy - 1);
     }
   },
 
@@ -622,6 +693,8 @@ const App = {
     this._userBusy++;
     this._locSeq += 1; /* locate error must not wipe a newer successful load */
     const seq = ++this._weatherSeq;
+    const reqUnits = this.units;
+    const reqWind = this.windUnit;
     name = String(name || '').slice(0, 80);
     country = String(country || '').slice(0, 8);
     cityKey = String(cityKey || name || '').slice(0, 80);
@@ -634,13 +707,13 @@ const App = {
     try {
       try {
         [weather, aq] = await Promise.all([
-          API.getWeather(lat, lon, this.units, this.windUnit),
+          API.getWeather(lat, lon, reqUnits, reqWind),
           API.getAirQuality(lat, lon).catch(() => null),
         ]);
       } catch (err) {
         if (seq !== this._weatherSeq) return;
         const cached = Utils.loadWeatherCache();
-        const sameSpot = !!(cached && cached.weather)
+        const sameSpot = !!(cached && cached.weather && cached.lat != null && cached.lon != null)
           && Math.abs(Number(cached.lat) - lat) < 0.0001
           && Math.abs(Number(cached.lon) - lon) < 0.0001;
         if (sameSpot) {
@@ -678,11 +751,17 @@ const App = {
               Utils.safeSet('lastCountry', country);
               Utils.safeSet('lastLat', cached.lat);
               Utils.safeSet('lastLon', cached.lon);
-              Utils.safeSet('lastPlaceAt', Date.now());
             }
           } catch {
             UI.showError('Something went wrong.');
           }
+          return;
+        }
+        if (soft && alreadyShowing) {
+          UI.markOffline(!navigator.onLine);
+          UI.markStale(true, navigator.onLine
+            ? 'Could not refresh the forecast. Showing the last loaded one.'
+            : 'You are offline — showing the last loaded forecast.');
           return;
         }
         if (!navigator.onLine) {
@@ -694,6 +773,10 @@ const App = {
       }
 
       if (seq !== this._weatherSeq) return;
+
+      if (reqUnits !== this.units || reqWind !== this.windUnit) {
+        weather = Utils.convertWeatherUnits(weather, reqUnits, this.units, reqWind, this.windUnit);
+      }
 
       try {
         UI.markStale(false);
@@ -729,7 +812,15 @@ const App = {
     // Drop an in-flight city search so its first hit cannot replace this location.
     this._searchSeq += 1;
     this._suggestSeq += 1;
+    this._userBusy += 1;
     this.hideDropdown();
+
+    let released = false;
+    const release = () => {
+      if (released) return;
+      released = true;
+      this._userBusy = Math.max(0, this._userBusy - 1);
+    };
 
     UI.showLoading();
     navigator.geolocation.getCurrentPosition(
@@ -740,9 +831,12 @@ const App = {
           await this.loadWeather(lat, lon, 'Current Location', '', 'Current Location');
         } catch (err) {
           if (locId === this._locSeq) UI.showError(err && err.message ? err.message : 'Something went wrong.');
+        } finally {
+          release();
         }
       },
       (err) => {
+        release();
         if (locId !== this._locSeq) return;
         const timedOut = err && err.code === 3;
         const denied = err && err.code === 1;

@@ -57,15 +57,11 @@ http_hits=$(grep -RInE --include='*.html' --include='*.js' --include='*.css' --i
 pass "no mixed-content http://"
 
 # --- CSP / connect-src parity with config + SW ---
-# Real HTTP headers help on Cloudflare Pages (_headers) and Apache (.htaccess).
-# GitHub Pages serves neither — a scan of *.github.io stays around B/75 even
-# when these files are correct; that grade is accepted (no A+ chase).
-[ -f _headers ] || bad "_headers missing (Cloudflare Pages / Netlify)"
-[ -f .htaccess ] || bad ".htaccess missing (Apache parity)"
+# GitHub Pages ignores _headers / .htaccess (Observatory ~B/75 is accepted).
+! [ -f _headers ] || bad "_headers hosting file should stay removed"
+! [ -f .htaccess ] || bad ".htaccess hosting file should stay removed"
 for host in api.open-meteo.com air-quality-api.open-meteo.com geocoding-api.open-meteo.com; do
   grep -q "$host" index.html || bad "CSP meta missing $host"
-  grep -q "$host" _headers || bad "_headers missing $host"
-  grep -q "$host" .htaccess || bad ".htaccess missing $host"
   grep -q "$host" sw.js || bad "sw.js missing $host"
   grep -q "$host" js/config.js || bad "config.js missing $host"
 done
@@ -78,21 +74,16 @@ grep -q 'Never intercept Open-Meteo' sw.js || bad "sw must not intercept Open-Me
 grep -q 'offline-box' css/style.css || bad "offline-box CSS missing from style.css"
 grep -q '_userBusy' js/app.js || bad "user-busy guard for silent refresh missing"
 ! grep -q 'preconnect' index.html || bad "preconnect should be removed (privacy)"
-grep -q "frame-ancestors 'none'" _headers .htaccess || bad "frame-ancestors missing from headers"
-grep -q 'X-Frame-Options' _headers .htaccess || bad "X-Frame-Options missing from headers"
-grep -q 'X-Content-Type-Options' _headers .htaccess || bad "X-Content-Type-Options missing (Observatory −5)"
-grep -q 'Cross-Origin-Opener-Policy' _headers .htaccess || bad "COOP missing from headers"
-grep -q 'Cross-Origin-Resource-Policy' _headers .htaccess || bad "CORP missing from headers"
-grep -q "default-src 'none'" _headers .htaccess index.html offline.html || bad "default-src 'none' missing"
-grep -q 'upgrade-insecure-requests' _headers .htaccess index.html offline.html || bad "upgrade-insecure-requests missing"
-grep -q 'browsing-topics=()' _headers .htaccess index.html offline.html || bad "browsing-topics missing from Permissions-Policy"
-grep -q 'Strict-Transport-Security' _headers .htaccess || bad "HSTS missing from headers"
-! grep -qE 'preload' _headers .htaccess || bad "HSTS must not use preload (irreversible footgun)"
-grep -q "font-src 'self'" index.html offline.html _headers .htaccess || bad "font-src 'self' missing from CSP samples"
-! grep -q "'unsafe-inline'" index.html offline.html _headers .htaccess || bad "CSP still allows unsafe-inline"
+grep -q "default-src 'none'" index.html offline.html || bad "default-src 'none' missing"
+grep -q 'upgrade-insecure-requests' index.html offline.html || bad "upgrade-insecure-requests missing"
+grep -q 'browsing-topics=()' index.html offline.html || bad "browsing-topics missing from Permissions-Policy"
+grep -q "font-src 'self'" index.html offline.html || bad "font-src 'self' missing from CSP"
+! grep -q "'unsafe-inline'" index.html offline.html || bad "CSP still allows unsafe-inline"
+grep -q 'seclusa.weather.settings' js/store.js || bad "Store settings key must be weather-namespaced"
+grep -q 'seclusa.weather.data' js/store.js || bad "Store data key must be weather-namespaced"
 grep -q "dynCSS" js/utils.js || bad "dynCSS helper missing"
 grep -q 'window.Utils = Utils' js/utils.js || bad "window.Utils export missing (custom bg dynCSS guard needs it)"
-inline_hits=$(grep -nE ' style=|\.style\.[a-zA-Z]' js/ui.js js/ui-*.js js/app.js index.html offline.html 2>/dev/null || true)
+inline_hits=$(grep -nE ' style=|\.style\.[a-zA-Z]' js/*.js index.html offline.html 2>/dev/null | grep -vE ':[0-9]+:[[:space:]]*//' || true)
 [ -z "$inline_hits" ] || bad "inline style sinks remain:\n$inline_hits"
 pass "CSP / header host allowlist"
 
@@ -401,12 +392,12 @@ const laterDay = Utils.windowMaxPop('2026-11-20', {
 if (laterDay.max !== 40) {
   console.error('later day must use only its own hours', laterDay); process.exit(1);
 }
-if (Utils.rollHour24('2026', '11', '19', '24') !== '2026-11-20T00') {
-  console.error('hour 24 must roll to next midnight', Utils.rollHour24('2026', '11', '19', '24'));
+if (Utils.rollHour24('2026', '11', '19', '24') !== '2026-11-19T00') {
+  console.error('hour 24 must normalize to 00 on the same date', Utils.rollHour24('2026', '11', '19', '24'));
   process.exit(1);
 }
-if (Utils.rollHour24('2026', '12', '31', '24') !== '2027-01-01T00') {
-  console.error('hour 24 must roll the year', Utils.rollHour24('2026', '12', '31', '24'));
+if (Utils.rollHour24('2026', '12', '31', '24') !== '2026-12-31T00') {
+  console.error('hour 24 on Dec 31 must stay on Dec 31T00', Utils.rollHour24('2026', '12', '31', '24'));
   process.exit(1);
 }
 if (Utils.rollHour24('2026', '11', '19', '23') !== '2026-11-19T23') {
@@ -426,8 +417,26 @@ Utils._dtf = function () {
 };
 const rolledKey = Utils.hourKey(Date.UTC(2026, 10, 19, 0, 0), 'UTC');
 Utils._dtf = realDtf;
-if (rolledKey !== '2026-11-20T00') {
-  console.error('hourKey must roll hour 24 onto the next date', rolledKey); process.exit(1);
+if (rolledKey !== '2026-11-19T00') {
+  console.error('hourKey must map hour 24 to 00 on the same date', rolledKey); process.exit(1);
+}
+if (Utils.getWindDirection(-10) !== 'N') {
+  console.error('negative wind direction must wrap cleanly', Utils.getWindDirection(-10)); process.exit(1);
+}
+if (Utils.formatPrecip(0.04, 'imperial') !== '0.04 in') {
+  console.error('imperial precip must keep 2 decimals', Utils.formatPrecip(0.04, 'imperial')); process.exit(1);
+}
+if (Utils.formatPrecip(0.002, 'imperial') !== '<0.01 in') {
+  console.error('tiny imperial precip must show <0.01 in', Utils.formatPrecip(0.002, 'imperial')); process.exit(1);
+}
+if (Utils._validateWeatherCache({ weather: { current: {}, hourly: { time: [], temperature_2m: [], weather_code: [] }, daily: { time: [] } } }) !== null) {
+  console.error('weather cache missing savedAt must be rejected'); process.exit(1);
+}
+if (Utils._validateWeatherCache({ savedAt: Date.now() - 8 * 86400000, weather: { current: {}, hourly: { time: [], temperature_2m: [], weather_code: [] }, daily: { time: [] } } }) !== null) {
+  console.error('expired weather cache must be rejected'); process.exit(1);
+}
+if (Utils._validateWeatherCache({ savedAt: Date.now(), lat: 999, lon: 0, weather: { current: {}, hourly: { time: [], temperature_2m: [], weather_code: [] }, daily: { time: [] } } }) !== null) {
+  console.error('out-of-range cache coordinates must be rejected'); process.exit(1);
 }
 const skyAhead = {
   time: ['2026-11-19T08:00', '2026-11-19T10:00', '2026-11-19T12:00', '2026-11-19T15:00', '2026-11-19T21:00'],
@@ -747,6 +756,37 @@ grep -q 'hourly-chart__readout' js/ui-chart.js css/style.css || bad "interactive
 grep -q 'hourly-chart__scrub' js/ui-chart.js css/style.css || bad "interactive chart scrubber missing"
 grep -q '_detailGaugeSvg' js/ui-details.js || bad "detail card SVG gauges missing"
 grep -q 'detail-gauge__svg' js/ui-details.js css/style.css || bad "detail gauge styling missing"
+grep -q 'inScope(' sw.js || bad "sw.js scope isolation guard missing"
+grep -q 'isCacheableResponse(' sw.js || bad "sw.js cacheable response guard missing"
+grep -q "credentials: 'omit'" js/api.js || bad "API fetch credentials omit missing"
+grep -q '_roundCoord' js/api.js || bad "API coordinate rounding guard missing"
+grep -q 'theme-boot.js' offline.html || bad "offline.html theme-boot missing"
+
+node - <<'NODE'
+const fs = require('fs');
+const vm = require('vm');
+const ctx = {
+  console,
+  CONFIG: {
+    GEO_URL: 'https://geocoding-api.open-meteo.com/v1/search',
+    WEATHER_URL: 'https://api.open-meteo.com/v1/forecast',
+    AQ_URL: 'https://air-quality-api.open-meteo.com/v1/air-quality',
+  },
+};
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync('js/api.js', 'utf8') + '\nthis.API = API;', ctx);
+const { API } = ctx;
+if (API._validCoords(null, null) || API._validCoords('', '') || API._validCoords(true, false) || API._validCoords(91, 0) || API._validCoords(0, -181)) {
+  console.error('API._validCoords accepted invalid coordinates'); process.exit(1);
+}
+if (!API._validCoords(51.51, -0.13) || !API._validCoords(0, 0)) {
+  console.error('API._validCoords rejected valid coordinates'); process.exit(1);
+}
+if (API._roundCoord(51.507351) !== 51.51) {
+  console.error('API._roundCoord failed', API._roundCoord(51.507351)); process.exit(1);
+}
+NODE
+pass "API & SW hardening guards"
 
 if [ "$fail" -ne 0 ]; then
   echo "SMOKE FAILED"

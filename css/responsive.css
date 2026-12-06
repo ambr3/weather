@@ -200,7 +200,7 @@
     border-left: none;
   }
 
-  .conditions-item:nth-child(odd),
+  .conditions-item:nth-child(odd):not(.conditions-item--wide),
   .conditions-item--wide {
     border-left: 1px solid var(--color-card-border);
   }
