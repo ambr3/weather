@@ -1,4 +1,36 @@
 Object.assign(UI, {
+  _detailGaugeSvg(id, pct, { fill = false, stops = [], wide = false, tickPct = null, labels = null } = {}) {
+    if (pct == null || !Number.isFinite(Number(pct))) return '';
+    const clamped = Math.max(0, Math.min(100, Number(pct)));
+    const W = wide ? 280 : 200;
+    const H = 12;
+    const trackY = 3.5;
+    const trackH = 5;
+    const rx = 2.5;
+    const dotX = Math.max(5, Math.min(W - 5, (clamped / 100) * W));
+    const gradStops = stops.map(([off, col]) => `<stop offset="${off}%" stop-color="${col}"/>`).join('');
+    const fillW = Math.max(5, (clamped / 100) * W);
+    const barRect = fill
+      ? `<rect x="0" y="${trackY}" width="${fillW.toFixed(1)}" height="${trackH}" rx="${rx}" fill="url(#dg-${id})"/>`
+      : `<rect x="0" y="${trackY}" width="${W}" height="${trackH}" rx="${rx}" fill="url(#dg-${id})"/>`;
+    const tick = tickPct != null
+      ? `<line class="detail-gauge__tick" x1="${((tickPct / 100) * W).toFixed(1)}" y1="2" x2="${((tickPct / 100) * W).toFixed(1)}" y2="10"/>`
+      : '';
+    const scaleRow = labels
+      ? `<div class="detail-gauge__labels"><span>${this._esc(labels[0])}</span><span>${this._esc(labels[1])}</span></div>`
+      : '';
+    return `<div class="detail-gauge${wide ? ' detail-gauge--wide' : ''}" aria-hidden="true">
+      <svg class="detail-gauge__svg" viewBox="0 0 ${W} ${H}">
+        <defs><linearGradient id="dg-${id}" x1="0" y1="0" x2="1" y2="0">${gradStops}</linearGradient></defs>
+        <rect class="detail-gauge__track" x="0" y="${trackY}" width="${W}" height="${trackH}" rx="${rx}"/>
+        ${barRect}
+        ${tick}
+        <circle class="detail-gauge__dot" cx="${dotX.toFixed(1)}" cy="${(H / 2).toFixed(1)}" r="4"/>
+      </svg>
+      ${scaleRow}
+    </div>`;
+  },
+
   renderDetailBoxes(data, aq, units) {
     this._lastWeather = data;
     this._lastAQ = aq;
@@ -34,12 +66,32 @@ Object.assign(UI, {
     const pressureMsl = c.pressure_msl != null ? Math.round(c.pressure_msl) : null;
     const dewPoint = c.dew_point_2m != null ? Utils.formatTemp(c.dew_point_2m, units) : '—';
 
+    const humGauge = humidity != null
+      ? this._detailGaugeSvg('hum', humidity, {
+        fill: true,
+        stops: [[0, '#38BDF8'], [100, '#0284C7']],
+      })
+      : '';
+    const uvGauge = uv != null
+      ? this._detailGaugeSvg('uv', (uv / 11) * 100, {
+        stops: [[0, '#4CAF50'], [27, '#FACC15'], [55, '#F97316'], [78, '#EF4444'], [100, '#A855F7']],
+      })
+      : '';
+    const pressRef = pressureMsl != null ? pressureMsl : pressure;
+    const pressGauge = pressRef != null
+      ? this._detailGaugeSvg('press', ((pressRef - 970) / (1045 - 970)) * 100, {
+        stops: [[0, '#38BDF8'], [55, '#94A3B8'], [100, '#F59E0B']],
+        tickPct: ((1013 - 970) / (1045 - 970)) * 100,
+        labels: ['Low', 'High'],
+      })
+      : '';
+
     const conditions = [
       { label: 'Precip', icon: this._metricIcon('precip'), value: precipNow, sub: precipSub.length ? precipSub.join(' · ') : 'Dry today' },
-      { label: 'Humidity', icon: this._metricIcon('humidity'), value: humidity != null ? `${humidity}%` : '—', sub: `Dew point ${dewPoint}` },
-      { label: 'UV today', icon: this._metricIcon('uv'), value: uv != null ? `<span class="uv-badge tone-${uvInfo.tone}">${Math.round(uv)}</span>` : '—', sub: uv != null ? `Day's high · ${uvInfo.label}${uvClear != null ? ` · clear sky ${Math.round(uvClear)}` : ''}` : 'Not available' },
+      { label: 'Humidity', icon: this._metricIcon('humidity'), value: humidity != null ? `${humidity}%` : '—', gauge: humGauge, sub: `Dew point ${dewPoint}` },
+      { label: 'UV today', icon: this._metricIcon('uv'), value: uv != null ? `<span class="uv-badge tone-${uvInfo.tone}">${Math.round(uv)}</span>` : '—', gauge: uvGauge, sub: uv != null ? `Day's high · ${uvInfo.label}${uvClear != null ? ` · clear sky ${Math.round(uvClear)}` : ''}` : 'Not available' },
       { label: 'Visibility', icon: this._metricIcon('visibility'), value: Utils.formatVisibility(c.visibility, UI.visUnit), sub: 'Current visibility' },
-      { label: 'Pressure', icon: this._metricIcon('pressure'), value: pressureMsl != null ? Utils.formatPressure(pressureMsl, UI.pressUnit) : pressure != null ? Utils.formatPressure(pressure, UI.pressUnit) : '—', sub: pressureMsl != null && pressure != null ? `MSL ${Utils.formatPressure(pressureMsl, UI.pressUnit)} · Surface ${Utils.formatPressure(pressure, UI.pressUnit)}` : 'Atmospheric pressure · tap to toggle', id: 'pressureBox' },
+      { label: 'Pressure', icon: this._metricIcon('pressure'), value: pressureMsl != null ? Utils.formatPressure(pressureMsl, UI.pressUnit) : pressure != null ? Utils.formatPressure(pressure, UI.pressUnit) : '—', gauge: pressGauge, sub: pressureMsl != null && pressure != null ? `MSL ${Utils.formatPressure(pressureMsl, UI.pressUnit)} · Surface ${Utils.formatPressure(pressure, UI.pressUnit)}` : 'Atmospheric pressure · tap to toggle', id: 'pressureBox' },
     ];
 
     const cape = c.cape != null ? Math.round(c.cape) : null;
@@ -71,10 +123,18 @@ Object.assign(UI, {
       ].filter(([, v]) => v != null).map(([label, v]) =>
         `<span class="detail-box__chip">${label} ${Math.round(v)}</span>`
       ).join('');
+      const aqiMax = isEU ? 100 : 200;
+      const aqiGauge = aqi != null && Number.isFinite(aqi)
+        ? this._detailGaugeSvg('aqi', (aqi / aqiMax) * 100, {
+          wide: true,
+          stops: [[0, '#4CAF50'], [22, '#8BC34A'], [45, '#FACC15'], [68, '#F97316'], [85, '#EF4444'], [100, '#9C27B0']],
+        })
+        : '';
       aqiBlock = `
         <div class="conditions-item conditions-item--wide">
           <span class="conditions-item__label"><span class="conditions-item__icon">${this._metricIcon('aqi')}</span>Air Quality · ${isEU ? 'European' : 'US'} AQI</span>
           <span class="conditions-item__value">${aqLevel ? `<span class="uv-badge tone-${aqLevel.tone}">${aqi}</span> <span class="tone-${aqLevel.tone}">${aqLevel.label}</span>` : '<span class="uv-badge">—</span>'}</span>
+          ${aqiGauge}
           <div class="conditions-item__chips">${chips}</div>
         </div>
       `;
@@ -128,6 +188,7 @@ Object.assign(UI, {
       <div class="conditions-item${s.id ? ' conditions-item--press' : ''}"${s.id ? ` id="${s.id}"` : ''}>
         <span class="conditions-item__label">${s.icon ? `<span class="conditions-item__icon">${s.icon}</span>` : ''}${s.label}</span>
         <span class="conditions-item__value">${s.value}</span>
+        ${s.gauge || ''}
         <span class="conditions-item__sub">${s.sub || ''}${s.id ? `<span class="conditions-item__swap" title="Tap to toggle pressure units">${this._metricIcon('swap')}</span>` : ''}</span>
       </div>
     `).join('');

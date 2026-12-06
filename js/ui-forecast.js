@@ -1,12 +1,14 @@
 Object.assign(UI, {
   renderForecast(daily, units, hourly) {
     if (!daily || !daily.time || !daily.time.length) return;
-    if (this._modalOpen) this.closeHourlyDetail();
     const count = Math.min(14, daily.time.length);
     const pageSize = 7;
     this._forecastDaily = daily;
     this._forecastUnits = units;
     this._forecastHourly = hourly;
+    if (this._expandedForecastDay != null && this._expandedForecastDay >= count) {
+      this._expandedForecastDay = null;
+    }
 
     const rowMarkup = (date, i) => {
       const pair = Utils.dayNightTemps(daily, hourly, i, this._tz);
@@ -25,21 +27,34 @@ Object.assign(UI, {
       const chance = pop > 0
         ? `<span class="forecast-card__chance-num">${pop}%</span>${kind ? `<span class="forecast-card__chance-kind">${this._esc(kind)}</span>` : ''}`
         : '';
+      const isOpen = this._expandedForecastDay === i;
+      const drawerInner = isOpen ? this._forecastDrawerHTML(i) : '';
 
       return `
-        <div class="forecast-card__row${i === 0 ? ' forecast-card__row--today' : ''}" role="listitem" data-i="${i}" tabindex="0">
-          <div class="forecast-card__day">
-            <span class="forecast-card__weekday">${weekday}</span>
-            <span class="forecast-card__date">${dateLabel}</span>
+        <div class="forecast-card__row${i === 0 ? ' forecast-card__row--today' : ''}${isOpen ? ' is-open' : ''}" role="listitem" data-i="${i}" tabindex="0" aria-expanded="${isOpen}">
+          <div class="forecast-card__row-main">
+            <div class="forecast-card__day">
+              <span class="forecast-card__weekday">${weekday}</span>
+              <span class="forecast-card__date">${dateLabel}</span>
+            </div>
+            <div class="forecast-card__row-icon">${icon}</div>
+            <div class="forecast-card__row-info">
+              <span class="forecast-card__row-label">${this._esc(label)}</span>
+            </div>
+            <div class="forecast-card__chance">${chance}</div>
+            <div class="forecast-card__row-temps">
+              <div class="forecast-card__temp-col">
+                <span class="forecast-card__high">${max === '—' ? '—' : `${max}°`}</span>
+                <span class="forecast-card__temp-tag">Day</span>
+              </div>
+              <div class="forecast-card__temp-col">
+                <span class="forecast-card__low">${min === '—' ? '—' : `${min}°`}</span>
+                <span class="forecast-card__temp-tag">Night</span>
+              </div>
+            </div>
           </div>
-          <div class="forecast-card__row-icon">${icon}</div>
-          <div class="forecast-card__row-info">
-            <span class="forecast-card__row-label">${this._esc(label)}</span>
-          </div>
-          <div class="forecast-card__chance">${chance}</div>
-          <div class="forecast-card__row-temps">
-            <span class="forecast-card__high">${max === '—' ? '' : max}${max === '—' ? '' : '°'}</span>
-            <span class="forecast-card__low">${min === '—' ? '' : min}${min === '—' ? '' : '°'}</span>
+          <div class="forecast-card__drawer" aria-hidden="${!isOpen}">
+            <div class="forecast-card__drawer-inner">${drawerInner}</div>
           </div>
         </div>
       `;
@@ -85,8 +100,13 @@ Object.assign(UI, {
       const dotsEl = pagerEl.querySelectorAll('.forecast-card__pagerdot');
       const labelEl = pagerEl.querySelector('.forecast-card__pagerlabel');
       const rangeEl = pagerEl.querySelector('.forecast-card__pagerrange');
+      let lastPage = 0;
       const syncDots = () => {
         const page = Math.round(pagesEl.scrollLeft / pagesEl.clientWidth) || 0;
+        if (page !== lastPage) {
+          lastPage = page;
+          this._collapseForecastRows();
+        }
         dotsEl.forEach((dot, p) => dot.classList.toggle('is-active', p === page));
         const other = page === 0 ? 1 : 0;
         const first = other * pageSize + 1;
@@ -104,7 +124,7 @@ Object.assign(UI, {
       syncDots();
     }
 
-    if (!this._hourlyModalBound) this._bindHourlyModal();
+    this._bindForecastDrawer();
   },
 
   _hourlyStatCell(label, value, { html = false } = {}, accent = false) {
@@ -151,6 +171,7 @@ Object.assign(UI, {
         ? nowVals.isDay
         : (h.is_day && h.is_day[idx] != null ? h.is_day[idx] : 1));
     const icon = WeatherIcons.get(iconCode, isDay);
+    this._lastSkyMood = WeatherIcons.skyMood(iconCode, isDay);
     const cond = Utils.getWeatherDescription(iconCode);
     const wind = nowVals && nowVals.wind != null ? nowVals.wind : (h.wind_speed_10m && h.wind_speed_10m[idx] != null ? Math.round(h.wind_speed_10m[idx]) : null);
     const windDir = nowVals && nowVals.windDir != null ? nowVals.windDir : (h.wind_direction_10m && h.wind_direction_10m[idx] != null ? Math.round(h.wind_direction_10m[idx]) : null);
@@ -200,19 +221,25 @@ Object.assign(UI, {
     const hasChance = pop != null && pop > 0;
     const hasFall = isSnow || precip > 0;
     const cell = (label, value, opts, accent) => this._hourlyStatCell(label, value, opts, accent);
+    const subParts = [];
+    if (feels != null) subParts.push(`Feels like ${feels}`);
+    subParts.push(hasChance ? `${Math.round(pop)}% chance` : 'Dry');
 
     return `
       <div class="hourly-now__top">
         <div class="hourly-now__left">
           <div class="hourly-now__kicker">
             <span class="hourly-now__badge">${this._esc(headingLabel)}</span>
-            <span class="hourly-now__desc">${this._esc(cond)}</span>
             ${isNow
               ? `<span class="hourly-now__updated" id="currentUpdated">Updated ${this._esc(updatedClock)}</span>`
               : `<button type="button" class="hourly-now__reset" data-i="0">Back to Now</button>`}
           </div>
           <div class="hourly-now__temps">
             <span class="hourly-now__temp${tempTone ? ` temp-tone-${tempTone}` : ''}">${this._esc(temp)}</span>
+            <div class="hourly-now__hero-meta">
+              <span class="hourly-now__desc">${this._esc(cond)}</span>
+              <span class="hourly-now__subline">${this._esc(subParts.join(' · '))}</span>
+            </div>
           </div>
         </div>
         <div class="hourly-now__icon" aria-hidden="true">${icon}</div>
@@ -237,7 +264,10 @@ Object.assign(UI, {
     const clamped = Math.max(0, Math.min(this._hourlyCount - 1, modalIndex | 0));
     this._selectedHourIdx = clamped;
     const detailEl = this.$('hourlyDetail');
-    if (detailEl) detailEl.innerHTML = this._hourlyDetailHTML(clamped);
+    if (detailEl) {
+      detailEl.innerHTML = this._hourlyDetailHTML(clamped);
+      detailEl.dataset.sky = this._lastSkyMood || 'day-clear';
+    }
     this._syncHourlySelection();
     if (scrollStrip) {
       const strip = this.$('hourlyScroll') && this.$('hourlyScroll').querySelector('.hourly-strip');
@@ -281,7 +311,6 @@ Object.assign(UI, {
 
   renderHourly(hourly, units) {
     if (!hourly || !hourly.time || !hourly.time.length) return;
-    if (this._modalOpen) this.closeHourlyDetail();
     const nowIdx = this._hourlyStartIdx(hourly);
     this._modalUnits = units;
 
@@ -409,9 +438,10 @@ Object.assign(UI, {
                   aria-label="${this._esc(dayLabelFor(g.key))}">${this._esc(dayLabelFor(g.key))}</button>`).join('')
       : '';
 
+    const detailHTML = this._hourlyDetailHTML(this._selectedHourIdx);
     const detailBand = `
-      <div class="hourly-now" id="hourlyDetail" aria-live="polite">
-        ${this._hourlyDetailHTML(this._selectedHourIdx)}
+      <div class="hourly-now" id="hourlyDetail" data-sky="${this._esc(this._lastSkyMood || 'day-clear')}" aria-live="polite">
+        ${detailHTML}
       </div>`;
 
     this.$('hourlyScroll').innerHTML = `
@@ -448,7 +478,6 @@ Object.assign(UI, {
     }
 
     this._bindHourlySelect();
-    if (!this._hourlyModalBound) this._bindHourlyModal();
   },
 
   _hourlyPieceWidth(html) {

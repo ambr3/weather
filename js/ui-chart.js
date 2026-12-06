@@ -33,6 +33,9 @@ Object.assign(UI, {
       <div class="hourly-chart__ranges" role="tablist" aria-label="Chart range">${rangePillsMarkup}</div>`;
 
     const empty = () => {
+      this._chartState = null;
+      this._chartScrubIdx = null;
+      this._chartScrubLocked = false;
       container.innerHTML = `
         ${controlsMarkup}
         <div class="hourly-chart__empty">No data available for this chart.</div>
@@ -42,6 +45,7 @@ Object.assign(UI, {
     const suffixTemp = units === 'imperial' ? '°F' : '°C';
     let points = 0;
     let labels = [];
+    let scrubTitles = [];
     let isHourly = range === '1d';
     let times1d = [];
     let cfg = null;
@@ -54,6 +58,7 @@ Object.assign(UI, {
       if (!times1d.length) { empty(); return; }
       points = times1d.length;
       labels = times1d.map((t) => Utils.formatHourShort(t, this._tz));
+      scrubTitles = times1d.map((t, i) => (i === 0 ? 'Now' : Utils.formatTime(t, this._tz)));
       const slice = (key) => hourly[key] ? hourly[key].slice(startIdx, startIdx + count) : null;
 
       if (mode === 'rain') {
@@ -63,6 +68,7 @@ Object.assign(UI, {
           min: 0, max: 100, suffix: '%',
           values: pops.map((p) => (p == null || !Number.isFinite(Number(p)) ? null : Number(p))),
           color: '#38BDF8', cells: true,
+          scrubPrimary: (v) => `${Math.round(v)}% chance`,
           legend: [{ label: 'Chance of precipitation', swatch: 'rain' }],
         };
       } else if (mode === 'solar') {
@@ -72,6 +78,7 @@ Object.assign(UI, {
         const vals = raw.map((v) => v == null ? null : Math.max(0, Math.min(100, Math.round((v / fullSun) * 100))));
         cfg = {
           min: 0, max: 100, values: vals, color: '#FACC15', suffix: '%',
+          scrubPrimary: (v) => `${Math.round(v)}% solar`,
           legend: [{ label: 'Solar radiation (%)', swatch: 'solar' }],
         };
       } else {
@@ -86,6 +93,8 @@ Object.assign(UI, {
         cfg = {
           values: vals, suffix: '°', tempGrad: true,
           second: dew,
+          scrubPrimary: (v) => `${Math.round(v)}${suffixTemp}`,
+          scrubSecondary: (v) => `Dew ${Math.round(v)}${suffixTemp}`,
           legend: [
             { label: `Temperature (${suffixTemp})`, swatch: 'temp' },
             { label: `Dew point (${suffixTemp})`, swatch: 'dew' },
@@ -106,6 +115,11 @@ Object.assign(UI, {
         }
         return d.toLocaleDateString('en-US', { timeZone: this._tz || undefined, month: 'short', day: 'numeric' });
       });
+      scrubTitles = dates.map((date, i) => {
+        if (i === 0) return 'Today';
+        const d = Utils.parseLocal(date + 'T00:00:00', this._tz);
+        return d.toLocaleDateString('en-US', { timeZone: this._tz || undefined, weekday: 'short', month: 'short', day: 'numeric' });
+      });
 
       if (mode === 'rain') {
         const hasHourlyProb = !!(hourly && Array.isArray(hourly.precipitation_probability));
@@ -119,6 +133,7 @@ Object.assign(UI, {
           min: 0, max: 100, suffix: '%',
           values: pops,
           color: '#38BDF8', cells: true,
+          scrubPrimary: (v) => `${Math.round(v)}% chance`,
           legend: [{ label: 'Daily chance of precipitation', swatch: 'rain' }],
         };
       } else if (mode === 'solar') {
@@ -141,6 +156,7 @@ Object.assign(UI, {
         if (pctVals.some((v) => Number.isFinite(v))) {
           cfg = {
             min: 0, max: 100, values: pctVals, color: '#FACC15', suffix: '%',
+            scrubPrimary: (v) => `Peak ${Math.round(v)}% solar`,
             legend: [{ label: 'Peak solar radiation (%)', swatch: 'solar' }],
           };
         } else if (dailyData.shortwave_radiation_sum && dailyData.shortwave_radiation_sum.length) {
@@ -150,6 +166,7 @@ Object.assign(UI, {
           });
           cfg = {
             min: 0, values: sumVals, color: '#FACC15', suffix: ' MJ/m²',
+            scrubPrimary: (v) => `${v} MJ/m²`,
             legend: [{ label: 'Solar radiation (MJ/m²)', swatch: 'solar' }],
           };
         } else {
@@ -167,6 +184,8 @@ Object.assign(UI, {
         cfg = {
           values: highs, suffix: '°', tempGrad: true,
           second: lows,
+          scrubPrimary: (v) => `High ${Math.round(v)}${suffixTemp}`,
+          scrubSecondary: (v) => `Low ${Math.round(v)}${suffixTemp}`,
           legend: [
             { label: `High (${suffixTemp})`, swatch: 'temp' },
             { label: `Low (${suffixTemp})`, swatch: 'dew' },
@@ -371,8 +390,48 @@ Object.assign(UI, {
       }
     }
 
+    const scrubItems = [];
+    const baseYNum = padT + ih;
+    for (let i = 0; i < points; i++) {
+      const v1 = cfg.values ? cfg.values[i] : null;
+      const v2 = cfg.second ? cfg.second[i] : null;
+      const has1 = Number.isFinite(v1);
+      const has2 = Number.isFinite(v2);
+      if (!has1 && !has2) continue;
+      const px = pos(i);
+      const y1 = has1 ? y(v1) : null;
+      const y2 = has2 ? y(v2) : null;
+      const barH = (cfg.cells && has1) ? Math.max(2, ((v1 - minT) / span) * ih) : 0;
+      const color1 = has1 ? (cfg.tempGrad ? Utils.getTempColor(v1, units) : cfg.color) : '#26C6DA';
+      scrubItems.push({
+        i,
+        x: px,
+        y1,
+        y2,
+        barX: cellsPos ? px - cellsPos.bw / 2 : 0,
+        barY: cfg.cells ? baseYNum - barH : 0,
+        barW: cellsPos ? cellsPos.bw : 0,
+        barH,
+        barRx: cellsPos ? cellsPos.rx : 0,
+        color1,
+        title: scrubTitles[i] || labels[i] || '',
+        primary: has1 && cfg.scrubPrimary ? cfg.scrubPrimary(v1) : '',
+        secondary: has2 && cfg.scrubSecondary ? cfg.scrubSecondary(v2) : '',
+      });
+    }
+    this._chartState = {
+      W, H, padL, padR, padT, padB, ih,
+      isCells: !!cfg.cells,
+      items: scrubItems,
+    };
+    this._chartScrubIdx = null;
+    this._chartScrubLocked = false;
+
     container.innerHTML = `
       ${controlsMarkup}
+      <div class="hourly-chart__readout" aria-live="polite">
+        <span class="hourly-chart__readout-idle">Hover or tap chart to inspect</span>
+      </div>
       <svg viewBox="0 0 ${W} ${H}" class="hourly-chart__svg" role="img"
            aria-label="${this._esc(`${rangeAria} ${modeLabel} chart`)}">
         <defs>${defs}</defs>
@@ -381,6 +440,13 @@ Object.assign(UI, {
         ${cells}
         ${line}
         ${dots}
+        <g class="hourly-chart__scrub hidden" aria-hidden="true">
+          <line class="hourly-chart__scrub-line" x1="0" y1="${padT}" x2="0" y2="${padT + ih}"/>
+          <rect class="hourly-chart__scrub-bar hidden" x="0" y="0" width="0" height="0" rx="0"/>
+          <circle class="hourly-chart__scrub-halo hidden" cx="0" cy="0" r="10"/>
+          <circle class="hourly-chart__scrub-dot hidden" cx="0" cy="0" r="5.5"/>
+          <circle class="hourly-chart__scrub-dot2 hidden" cx="0" cy="0" r="4.5"/>
+        </g>
       </svg>
       ${cfg.legend && cfg.legend.length ? `
         <div class="hourly-chart__legend">
@@ -454,6 +520,97 @@ Object.assign(UI, {
     this._setMode(order[(i + dir + order.length) % order.length]);
   },
 
+  _nearestChartItem(container, clientX) {
+    const state = this._chartState;
+    if (!state || !state.items || !state.items.length) return -1;
+    const svg = container.querySelector('.hourly-chart__svg');
+    if (!svg) return -1;
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width) return -1;
+    const vx = ((clientX - rect.left) / rect.width) * state.W;
+    let best = 0;
+    let bestDist = Infinity;
+    for (let k = 0; k < state.items.length; k++) {
+      const dist = Math.abs(state.items[k].x - vx);
+      if (dist < bestDist) { bestDist = dist; best = k; }
+    }
+    return best;
+  },
+
+  _setChartScrub(container, itemIdx) {
+    const state = this._chartState;
+    if (!state || !state.items || itemIdx < 0 || itemIdx >= state.items.length) {
+      this._clearChartScrub(container);
+      return;
+    }
+    const item = state.items[itemIdx];
+    this._chartScrubIdx = itemIdx;
+
+    const scrubG = container.querySelector('.hourly-chart__scrub');
+    const lineEl = container.querySelector('.hourly-chart__scrub-line');
+    const barEl = container.querySelector('.hourly-chart__scrub-bar');
+    const haloEl = container.querySelector('.hourly-chart__scrub-halo');
+    const dotEl = container.querySelector('.hourly-chart__scrub-dot');
+    const dot2El = container.querySelector('.hourly-chart__scrub-dot2');
+    if (scrubG) scrubG.classList.remove('hidden');
+    if (lineEl) {
+      lineEl.setAttribute('x1', item.x.toFixed(1));
+      lineEl.setAttribute('x2', item.x.toFixed(1));
+    }
+    if (state.isCells) {
+      if (haloEl) haloEl.classList.add('hidden');
+      if (dotEl) dotEl.classList.add('hidden');
+      if (dot2El) dot2El.classList.add('hidden');
+      if (barEl) {
+        barEl.setAttribute('x', item.barX.toFixed(1));
+        barEl.setAttribute('y', item.barY.toFixed(1));
+        barEl.setAttribute('width', item.barW.toFixed(1));
+        barEl.setAttribute('height', item.barH.toFixed(1));
+        barEl.setAttribute('rx', String(item.barRx));
+        barEl.classList.remove('hidden');
+      }
+    } else {
+      if (barEl) barEl.classList.add('hidden');
+      if (item.y1 != null && haloEl && dotEl) {
+        haloEl.setAttribute('cx', item.x.toFixed(1));
+        haloEl.setAttribute('cy', item.y1.toFixed(1));
+        haloEl.setAttribute('fill', item.color1);
+        haloEl.classList.remove('hidden');
+        dotEl.setAttribute('cx', item.x.toFixed(1));
+        dotEl.setAttribute('cy', item.y1.toFixed(1));
+        dotEl.setAttribute('fill', item.color1);
+        dotEl.classList.remove('hidden');
+      }
+      if (dot2El) {
+        if (item.y2 != null) {
+          dot2El.setAttribute('cx', item.x.toFixed(1));
+          dot2El.setAttribute('cy', item.y2.toFixed(1));
+          dot2El.classList.remove('hidden');
+        } else {
+          dot2El.classList.add('hidden');
+        }
+      }
+    }
+
+    const readout = container.querySelector('.hourly-chart__readout');
+    if (readout) {
+      readout.classList.add('is-active');
+      readout.innerHTML = `<span class="hourly-chart__readout-time">${this._esc(item.title)}</span>${item.primary ? `<span class="hourly-chart__readout-val">${this._esc(item.primary)}</span>` : ''}${item.secondary ? `<span class="hourly-chart__readout-sub">${this._esc(item.secondary)}</span>` : ''}`;
+    }
+  },
+
+  _clearChartScrub(container) {
+    this._chartScrubIdx = null;
+    this._chartScrubLocked = false;
+    const scrubG = container.querySelector('.hourly-chart__scrub');
+    if (scrubG) scrubG.classList.add('hidden');
+    const readout = container.querySelector('.hourly-chart__readout');
+    if (readout) {
+      readout.classList.remove('is-active');
+      readout.innerHTML = '<span class="hourly-chart__readout-idle">Hover or tap chart to inspect</span>';
+    }
+  },
+
   _bindChartSwipe(container) {
     if (this._chartSwipeBound || !container) return;
     this._chartSwipeBound = true;
@@ -466,7 +623,20 @@ Object.assign(UI, {
       const modeBtn = e.target.closest('.hourly-chart__mode[data-mode]');
       if (modeBtn) { this._setMode(modeBtn.getAttribute('data-mode')); return; }
       const rangeBtn = e.target.closest('.hourly-chart__range[data-range]');
-      if (rangeBtn) this._setRange(rangeBtn.getAttribute('data-range'));
+      if (rangeBtn) { this._setRange(rangeBtn.getAttribute('data-range')); return; }
+      if (e.target.closest('.hourly-chart__svg')) {
+        const idx = this._nearestChartItem(container, e.clientX);
+        if (idx >= 0) {
+          if (this._chartScrubLocked && this._chartScrubIdx === idx) {
+            this._clearChartScrub(container);
+          } else {
+            this._chartScrubLocked = true;
+            this._setChartScrub(container, idx);
+          }
+        }
+      } else if (this._chartScrubIdx != null) {
+        this._clearChartScrub(container);
+      }
     });
 
     let startX = null, startY = null, dx = 0, dy = 0, peakX = 0, down = false, axis = null;
@@ -477,13 +647,26 @@ Object.assign(UI, {
       down = true; startX = e.clientX; startY = e.clientY; dx = 0; dy = 0; peakX = 0; axis = null; this._chartDragged = false;
     });
     container.addEventListener('pointermove', (e) => {
-      if (!down || e.pointerType === 'touch') return;
+      if (e.pointerType === 'touch') return;
+      if (!down) {
+        if (this._chartScrubLocked) return;
+        if (e.target.closest('.hourly-chart__svg')) {
+          const idx = this._nearestChartItem(container, e.clientX);
+          if (idx >= 0) this._setChartScrub(container, idx);
+        } else if (this._chartScrubIdx != null) {
+          this._clearChartScrub(container);
+        }
+        return;
+      }
       dx = e.clientX - startX; dy = e.clientY - startY;
       if (Math.abs(dx) > Math.abs(peakX)) peakX = dx;
       if (axis === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
         axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
       }
       if (axis === 'x') e.preventDefault();
+    });
+    container.addEventListener('pointerleave', (e) => {
+      if (e.pointerType !== 'touch' && !down && !this._chartScrubLocked) this._clearChartScrub(container);
     });
     container.addEventListener('pointerup', (e) => {
       if (!down || e.pointerType === 'touch') return;

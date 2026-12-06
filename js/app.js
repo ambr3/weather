@@ -99,8 +99,14 @@ const App = {
 
     this.$('searchForm').addEventListener('submit', (e) => {
       e.preventDefault();
-      const city = this.$('searchInput').value.trim();
-      if (city) this.searchCity(city);
+      const input = this.$('searchInput');
+      const city = input.value.trim();
+      if (city) {
+        this._suggestSeq += 1;
+        this.hideDropdown();
+        input.blur();
+        this.searchCity(city);
+      }
     });
 
     const debouncedSearch = Utils.debounce((q) => this.showDropdown(q), 280);
@@ -112,12 +118,23 @@ const App = {
 
     this.$('searchInput').addEventListener('keydown', (e) => this.handleDropdownKeys(e));
     this.$('searchInput').addEventListener('blur', () => {
+      const input = this.$('searchInput');
+      if (input && !input.value.trim() && UI._activePlaceLabel) {
+        input.value = UI._activePlaceLabel;
+      }
       if (this._blurTimer) clearTimeout(this._blurTimer);
-      this._blurTimer = setTimeout(() => this.hideDropdown(), 150);
+      this._blurTimer = setTimeout(() => {
+        this.hideDropdown();
+      }, 150);
     });
     this.$('searchInput').addEventListener('focus', () => {
       if (this._blurTimer) { clearTimeout(this._blurTimer); this._blurTimer = null; }
-      const q = this.$('searchInput').value.trim();
+      const input = this.$('searchInput');
+      if (input && UI._activePlaceLabel && input.value === UI._activePlaceLabel) {
+        input.select();
+        return;
+      }
+      const q = input.value.trim();
       if (q.length >= 2 && this.dropdownResults.length) this.showDropdownList();
     });
 
@@ -125,8 +142,7 @@ const App = {
       if (!e.target.closest('.search-form') && !e.target.closest('.search-dropdown')) {
         this.hideDropdown();
       }
-      if (!e.target.closest('#unitsMenu')) this.closeUnitsMenu();
-      if (!e.target.closest('#themeMenu')) this.closeThemeMenu();
+      if (!e.target.closest('#settingsMenu')) this.closeSettingsMenu();
     });
 
     this.$('unitToggle').addEventListener('click', () => {
@@ -153,16 +169,9 @@ const App = {
       this.rerenderLocal();
     });
 
-    this.$('unitMenuBtn').addEventListener('click', (e) => {
+    this.$('settingsMenuBtn').addEventListener('click', (e) => {
       e.stopPropagation();
-      this.closeThemeMenu();
-      this.toggleUnitsMenu();
-    });
-
-    this.$('themeMenuBtn').addEventListener('click', (e) => {
-      e.stopPropagation();
-      this.closeUnitsMenu();
-      this.toggleThemeMenu();
+      this.toggleSettingsMenu();
     });
 
     document.querySelectorAll('[data-theme-opt]').forEach((btn) => {
@@ -177,7 +186,10 @@ const App = {
 
     this.$('locationBtn').addEventListener('click', () => this.useLocation());
 
-    this.$('helpToggle').addEventListener('click', () => this.toggleInstructions(true));
+    this.$('helpToggle').addEventListener('click', () => {
+      this.closeSettingsMenu();
+      this.toggleInstructions(true);
+    });
     this.$('helpClose').addEventListener('click', () => this.toggleInstructions(false));
 
     this.$('installDismiss').addEventListener('click', () => {
@@ -245,8 +257,7 @@ const App = {
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         this.hideDropdown();
-        this.closeUnitsMenu();
-        this.closeThemeMenu();
+        this.closeSettingsMenu();
         this.toggleInstructions(false);
       }
     });
@@ -336,7 +347,6 @@ const App = {
     const resetTracking = () => { start.y = null; start.x = null; pulling = false; dist = 0; };
 
     document.addEventListener('touchstart', (e) => {
-      if (document.body.classList.contains('has-modal')) return;
       if (window.scrollY > 0) return;
       const t = e.touches[0];
       if (!t) return;
@@ -399,7 +409,7 @@ const App = {
   async refreshSilently() {
     if (!Number.isFinite(this.lastLat) || !Number.isFinite(this.lastLon)) return;
     if (!navigator.onLine) return;
-    if (this._userBusy > 0 || UI._modalOpen) return;
+    if (this._userBusy > 0) return;
     const snap = this._weatherSeq;
     const lat = this.lastLat;
     const lon = this.lastLon;
@@ -412,7 +422,7 @@ const App = {
         API.getWeather(lat, lon, units, windUnit),
         API.getAirQuality(lat, lon).catch(() => null),
       ]);
-      if (this._userBusy > 0 || UI._modalOpen || snap !== this._weatherSeq) return;
+      if (this._userBusy > 0 || snap !== this._weatherSeq) return;
       if (!weather) return;
       UI.markStale(false);
       UI.markOffline(false);
@@ -458,10 +468,11 @@ const App = {
   },
 
   async showDropdown(query) {
+    if (document.activeElement !== this.$('searchInput')) return;
     const seq = ++this._suggestSeq;
     try {
       const results = await API.searchCities(query);
-      if (seq !== this._suggestSeq) return;
+      if (seq !== this._suggestSeq || document.activeElement !== this.$('searchInput')) return;
       this.dropdownResults = results;
       this.dropdownIndex = -1;
       if (this.dropdownResults.length) {
@@ -774,10 +785,11 @@ const App = {
     if (btn) btn.setAttribute('aria-expanded', 'false');
   },
 
-  toggleThemeMenu() { this._toggleMenu('themeDropdown', 'themeMenuBtn'); },
-  closeThemeMenu() { this._closeMenu('themeDropdown', 'themeMenuBtn'); },
-  toggleUnitsMenu() { this._toggleMenu('unitsDropdown', 'unitMenuBtn'); },
-  closeUnitsMenu() { this._closeMenu('unitsDropdown', 'unitMenuBtn'); },
+  toggleSettingsMenu() {
+    this.hideDropdown();
+    this._toggleMenu('settingsDropdown', 'settingsMenuBtn');
+  },
+  closeSettingsMenu() { this._closeMenu('settingsDropdown', 'settingsMenuBtn'); },
 };
 
 document.addEventListener('DOMContentLoaded', () => {

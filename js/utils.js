@@ -399,8 +399,12 @@ const Utils = {
     return units === 'imperial' ? `${v} in` : `${v} mm`;
   },
 
-  formatClock(date) {
-    return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  formatClock(date, tz) {
+    try {
+      return this._dtf(tz, { hour: 'numeric', minute: '2-digit' }).format(date);
+    } catch {
+      return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    }
   },
 
   formatDuration(seconds) {

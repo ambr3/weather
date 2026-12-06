@@ -15,14 +15,10 @@ const UI = {
   _forecastUnits: 'metric',
   _forecastHourly: null,
   _modalUnits: 'metric',
-  _modalMode: 'forecast',
-  _modalCount: 0,
-  _modalIndex: null,
-  _modalOpen: false,
-  _modalReturnFocus: null,
+  _expandedForecastDay: null,
+  _forecastDrawerBound: false,
+  _lastPlaceKey: null,
   _tz: null,
-  _hourlyModalBound: false,
-  _modalKeyHandler: null,
   _chartSwipeBound: false,
   _current: null,
   CHART_MODES: ['temp', 'rain', 'solar'],
@@ -121,26 +117,52 @@ const UI = {
     return idx;
   },
 
+  _syncStatusBar() {
+    const bar = this.$('statusBar');
+    if (!bar) return;
+    const upd = this.$('lastUpdated');
+    const clk = this.$('placeClock');
+    const hasUpd = upd && !upd.classList.contains('hidden');
+    const hasClk = clk && !clk.classList.contains('hidden');
+    bar.classList.toggle('hidden', !(hasUpd || hasClk));
+  },
+
   _clearActivePlace() {
-    const placeEl = this.$('activePlace');
+    this._activePlaceLabel = '';
     const searchSec = this.$('searchSection');
-    if (placeEl) {
-      placeEl.innerHTML = '';
-      placeEl.classList.add('hidden');
+    const clk = this.$('placeClock');
+    if (clk) {
+      clk.textContent = '';
+      clk.classList.add('hidden');
     }
+    this._syncStatusBar();
     if (searchSec) searchSec.classList.remove('has-place');
   },
 
   _setActivePlace(cityName, country) {
-    const placeEl = this.$('activePlace');
     const searchSec = this.$('searchSection');
-    if (!placeEl) return;
     if (!cityName) {
       this._clearActivePlace();
       return;
     }
-    placeEl.innerHTML = `<span class="search-place__city">${this._esc(cityName)}</span>${country ? `<span class="search-place__country">${this._esc(country)}</span>` : ''}`;
-    placeEl.classList.remove('hidden');
+    const placeLabel = country ? `${cityName}, ${country}` : cityName;
+    this._activePlaceLabel = placeLabel;
+    const input = this.$('searchInput');
+    if (input && document.activeElement !== input) {
+      input.value = placeLabel;
+    }
+    const clk = this.$('placeClock');
+    if (clk) {
+      const localClock = this._tz ? Utils.formatClock(new Date(), this._tz) : '';
+      if (localClock) {
+        clk.textContent = localClock;
+        clk.classList.remove('hidden');
+      } else {
+        clk.textContent = '';
+        clk.classList.add('hidden');
+      }
+    }
+    this._syncStatusBar();
     if (searchSec) searchSec.classList.add('has-place');
   },
 
@@ -211,6 +233,7 @@ const UI = {
     const current = this.$('currentUpdated');
     if (!Number.isFinite(ts)) {
       if (el) el.classList.add('hidden');
+      this._syncStatusBar();
       return;
     }
     this._dataUpdatedAt = ts;
@@ -227,6 +250,7 @@ const UI = {
       el.textContent = label;
       el.classList.remove('hidden');
     }
+    this._syncStatusBar();
     if (current) current.textContent = `Updated ${Utils.formatClock(d)}`;
   },
 
@@ -302,6 +326,12 @@ const UI = {
   },
 
   updateLiveClock() {
+    const clockEl = this.$('placeClock');
+    if (clockEl && this._tz) {
+      clockEl.textContent = Utils.formatClock(new Date(), this._tz);
+      clockEl.classList.remove('hidden');
+      this._syncStatusBar();
+    }
     if (!this._arc) return;
     const { tz, sunrise, sunset, moonrise, moonset, nextMoonrise, sunR, moonR, weatherCode } = this._arc;
     const sun = this._orbitFor(sunrise, sunset, tz, sunR);
@@ -336,8 +366,12 @@ const UI = {
           if (iconEl) {
             iconEl.innerHTML = WeatherIcons.get(weatherCode, isDay);
           }
+          const detailEl = this.$('hourlyDetail');
+          if (detailEl) {
+            detailEl.dataset.sky = WeatherIcons.skyMood(weatherCode, isDay);
+          }
         }
-        if (!this._modalOpen && this._forecastDaily && this._forecastHourly) {
+        if (this._forecastDaily && this._forecastHourly) {
           this.renderForecast(this._forecastDaily, this._forecastUnits, this._forecastHourly);
         }
       }
@@ -346,6 +380,11 @@ const UI = {
 
   renderWeather(weatherData, aqData, units, cityName, country, lat, lon) {
     if (!weatherData) return;
+    const placeKey = `${cityName || ''}|${country || ''}|${lat ?? ''}|${lon ?? ''}`;
+    if (this._lastPlaceKey !== placeKey) {
+      this._expandedForecastDay = null;
+      this._lastPlaceKey = placeKey;
+    }
     if (!window.__appRendered) {
       window.__appRendered = true;
       if (typeof window.__onFirstRender === 'function') window.__onFirstRender();
@@ -439,8 +478,6 @@ const UI = {
   setUnitLabel(units) {
     const label = units === 'imperial' ? '°F' : '°C';
     this.$('unitLabel').textContent = label;
-    const el = this.$('unitMenuLabel');
-    if (el) el.textContent = label;
   },
 
   setWindUnitLabel(code) {
@@ -459,19 +496,8 @@ const UI = {
     this.pressUnit = code === 'inHg' ? 'inHg' : 'hPa';
   },
 
-  _themeIconSun: '<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="M4.93 4.93l1.41 1.41"></path><path d="M17.66 17.66l1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="M6.34 17.66l-1.41 1.41"></path><path d="M19.07 4.93l-1.41 1.41"></path>',
-  _themeIconMoon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>',
-
-  _setThemeIcon(isDark) {
-    const icon = this.$('themeIcon');
-    if (icon) icon.innerHTML = isDark ? this._themeIconMoon : this._themeIconSun;
-  },
-
   _paintTheme(mode) {
-    const resolved = window.Theme.apply(mode);
-    const label = this.$('themeLabel');
-    if (label) label.textContent = 'Theme';
-    this._setThemeIcon(resolved === 'dark');
+    window.Theme.apply(mode);
     document.querySelectorAll('[data-theme-opt]').forEach((btn) => {
       btn.setAttribute('aria-checked', String(btn.getAttribute('data-theme-opt') === mode));
     });

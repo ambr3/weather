@@ -4,6 +4,12 @@ All notable changes to **Seclusa Weather**.
 
 ## Unreleased
 
+## 0.9.13 — 2026-12-06
+
+- Consolidated Theme, Units, and Help into a single Settings menu beside the app name; active city now lives in the search bar with Updated and local time side-by-side underneath.
+- Replaced the Forecast day popup modal with inline expandable day drawers (`Feels like`, `Rainfall`/`Snowfall`, `UV high`, `Rise`, `Set`, `Daylight`, `Sun`) and added small `Day` / `Night` labels under forecast temps.
+- Added layered translucent card surfaces, condition-reactive Hourly hero glow + subtle hero icon animations, interactive hover/tap-to-inspect chart scrubbers, and compact SVG gauges for Humidity, UV, Pressure, and AQI.
+
 ## 0.9.12 — 2026-12-06
 
 - Removed the hourly popup modal and moved all 10 hourly detail stats inline into the top of the Hourly Forecast card; tapping any hour updates the panel in place with a Back to Now reset.
