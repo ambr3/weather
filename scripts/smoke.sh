@@ -154,6 +154,18 @@ const tokyoClocks = Utils.getClockChanges('Asia/Tokyo', 2026);
 if (!tokyoClocks || tokyoClocks.observes) {
   console.error('Tokyo should not observe DST', tokyoClocks); process.exit(1);
 }
+const londonDec = Utils.getClockChanges('Europe/London', new Date('2026-12-04T12:00:00Z'));
+if (!londonDec || !londonDec.observes || !/Mar 2027/.test(londonDec.summer) || !/Oct 2027/.test(londonDec.winter) || londonDec.next !== 'summer') {
+  console.error('London after Oct 2026 must roll both changes to 2027', londonDec); process.exit(1);
+}
+const londonApr = Utils.getClockChanges('Europe/London', new Date('2026-04-15T12:00:00Z'));
+if (!londonApr || !londonApr.observes || !/Mar 2027/.test(londonApr.summer) || !/Oct 2026/.test(londonApr.winter) || londonApr.next !== 'winter') {
+  console.error('London in Apr 2026 must show Oct 2026 winter first then Mar 2027 summer', londonApr); process.exit(1);
+}
+const sydneyMay = Utils.getClockChanges('Australia/Sydney', new Date('2026-05-15T12:00:00Z'));
+if (!sydneyMay || !sydneyMay.observes || !/Oct 2026/.test(sydneyMay.summer) || !/Apr 2027/.test(sydneyMay.winter) || sydneyMay.next !== 'summer') {
+  console.error('Sydney in May 2026 must roll Apr winter to 2027 and keep Oct 2026 summer', sydneyMay); process.exit(1);
+}
 if (Utils.nextDateKey('2026-11-17') !== '2026-11-18') {
   console.error('nextDateKey failed', Utils.nextDateKey('2026-11-17')); process.exit(1);
 }
@@ -623,8 +635,9 @@ grep -q 'current-weather__compass' css/style.css || bad "earth compass CSS missi
 grep -q 'dayOutlook' js/ui.js js/ui-*.js || bad "shared dayOutlook missing"
 grep -q 'dayNightTemps' js/utils.js || bad "Utils.dayNightTemps missing"
 grep -q 'dayNightTemps' js/ui-forecast.js || bad "forecast must use dayNightTemps"
-grep -q 'dayNightTemps' js/ui-current.js || bad "current High/Low must use dayNightTemps"
+! grep -q 'hourly-now__range' js/ui-forecast.js css/style.css || bad "conflicting unlabeled daily range in hourly-now is back"
 grep -q 'dayNightTemps' js/ui-modal.js || bad "day modal must use dayNightTemps"
+grep -q 'dayNightTemps' js/ui-chart.js || bad "7d/14d temp chart must use dayNightTemps"
 ! grep -q 'hourly-modal__summary' js/ui-modal.js css/style.css || bad "removed day modal summary wording is back"
 ! grep -q 'dayCardLine\|explainChance\|partPhrase\|nightPartPhrase' js/utils.js js/ui-modal.js || bad "removed weather-explaining wording helpers are back"
 grep -q 'hourly-modal__hero' js/ui-modal.js css/style.css || bad "modal hero block missing"
@@ -645,7 +658,12 @@ grep -q '_bindHourlyDayNav' js/ui.js js/ui-*.js || bad "hourly day tab/swipe syn
 grep -q 'Now → forward only' js/ui.js js/ui-*.js || bad "hourly Now-start comment missing"
 grep -q 'forecast-card__pagerlead' js/ui-forecast.js || bad "forecast swipe mark missing"
 grep -q 'Tap a day for more' js/ui-forecast.js || bad "forecast tap-for-more hint missing"
-grep -q 'Tap an hour to enlarge' js/ui-forecast.js || bad "hourly tap-to-enlarge hint missing"
+grep -q 'Tap an hour for details' js/ui-forecast.js || bad "hourly tap-for-details hint missing"
+grep -q 'hourly-now__stats' js/ui-forecast.js css/style.css || bad "inline hourly detail stats missing"
+! grep -q 'openHourlyDetail' js/ui-modal.js js/ui-forecast.js || bad "removed hourly modal popup is back"
+! grep -q 'hourly-modal__card::before' css/style.css || bad "removed orange top bar on modal is back"
+grep -q 'hourly-chart__ranges' js/ui-chart.js css/style.css || bad "chart 1d/7d/14d range selector missing"
+grep -q 'CHART_RANGES' js/ui.js js/ui-chart.js || bad "CHART_RANGES missing"
 grep -q 'hourly-strip__hint-hours' js/ui-forecast.js || bad "hourly swipe mark missing"
 grep -q 'Swipe to change chart' js/ui-chart.js || bad "chart swipe mark missing"
 grep -A2 'No data available for this chart' js/ui-chart.js | grep -q 'Swipe to change chart' || bad "empty chart swipe mark missing"

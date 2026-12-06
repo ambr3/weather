@@ -25,10 +25,6 @@ Object.assign(UI, {
     const phaseName = phase != null ? Utils.getMoonPhaseName(phase) : '';
     const phaseIllum = phase != null ? `${Utils.getMoonIllumination(phase)}% lit` : '';
 
-    const todayPair = Utils.dayNightTemps(d, data.hourly, 0, this._tz);
-    const dayHigh = todayPair.high != null ? Utils.formatTemp(todayPair.high, units) : null;
-    const dayLow = todayPair.low != null ? Utils.formatTemp(todayPair.low, units) : null;
-
     const SUN_R = 42;
     const MOON_R = 36;
     const sunOrb = this._orbitFor(d.sunrise && d.sunrise[0], d.sunset && d.sunset[0], this._tz, SUN_R);
@@ -64,8 +60,7 @@ Object.assign(UI, {
       temp,
       feels,
       desc,
-      dayHigh,
-      dayLow,
+      isDay,
       pop: nowPop != null && nowPop > 0 ? Math.round(nowPop) : null,
       iconLive,
     };
@@ -121,12 +116,16 @@ Object.assign(UI, {
     let clocksBar = '';
     if (clockChanges) {
       if (clockChanges.observes) {
+        const summerRow = row('Summer', clockChanges.summer);
+        const winterRow = row('Winter', clockChanges.winter);
+        const clockRows = clockChanges.next === 'winter'
+          ? `${winterRow}${summerRow}`
+          : `${summerRow}${winterRow}`;
         clocksBar = `
           <section class="earth-arc__clocks" aria-label="Clock changes for this location">
             <h3 class="earth-arc__group-title">Clocks</h3>
             <dl class="earth-arc__list">
-              ${row('Summer', clockChanges.summer)}
-              ${row('Winter', clockChanges.winter)}
+              ${clockRows}
             </dl>
           </section>`;
       } else {

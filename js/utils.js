@@ -416,10 +416,7 @@ const Utils = {
   tzOffsetMinutes(tz, date) {
     if (!tz || !(date instanceof Date) || Number.isNaN(date.getTime())) return null;
     try {
-      const parts = new Intl.DateTimeFormat('en-US', {
-        timeZone: tz,
-        timeZoneName: 'longOffset',
-      }).formatToParts(date);
+      const parts = this._dtf(tz, { timeZoneName: 'longOffset' }).formatToParts(date);
       const name = (parts.find((p) => p.type === 'timeZoneName') || {}).value || '';
       if (name === 'GMT' || name === 'UTC') return 0;
       const m = name.match(/([+-])(\d{1,2})(?::(\d{2}))?/);
@@ -431,16 +428,20 @@ const Utils = {
     }
   },
 
-  // Summer / winter clock-change dates for a place's IANA timezone (this year).
-  // Uses Intl tzdata — no network. Empty when the zone does not observe DST.
-  getClockChanges(tz, year) {
+  // Summer / winter clock-change dates for a place's IANA timezone.
+  // With a fixed numeric year, returns that calendar year's dates.
+  // Otherwise (default or Date ref), advances any past change to the next
+  // upcoming occurrence. Uses Intl tzdata — no network.
+  getClockChanges(tz, yearOrRef) {
     if (!tz) return null;
-    let y = year;
+    const fixedYear = typeof yearOrRef === 'number' && Number.isFinite(yearOrRef) ? yearOrRef : null;
+    const refDate = yearOrRef instanceof Date && !Number.isNaN(yearOrRef.getTime()) ? yearOrRef : new Date();
+    let y = fixedYear;
     if (y == null) {
       try {
-        y = Number(new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric' }).format(new Date()));
+        y = Number(new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric' }).format(refDate));
       } catch {
-        y = new Date().getFullYear();
+        y = refDate.getFullYear();
       }
     }
     if (!Number.isFinite(y)) return null;
@@ -455,39 +456,80 @@ const Utils = {
       }
     };
 
-    try {
-      let prevOff = null;
-      let prevUtc = null;
-      let summer = null;
-      let winter = null;
-      for (let month = 0; month < 12; month++) {
-        for (let day = 1; day <= 31; day++) {
-          const utc = new Date(Date.UTC(y, month, day, 12, 0, 0));
-          if (utc.getUTCMonth() !== month) continue;
-          const off = this.tzOffsetMinutes(tz, utc);
-          if (off == null) return null;
-          if (prevOff != null && off !== prevOff) {
-            let lo = prevUtc.getTime();
-            let hi = utc.getTime();
-            while (hi - lo > 3600000) {
-              const mid = new Date((lo + hi) / 2);
-              const mOff = this.tzOffsetMinutes(tz, mid);
-              if (mOff === prevOff) lo = mid.getTime();
-              else hi = mid.getTime();
-            }
-            const at = new Date(hi);
-            const label = fmtDay(at);
-            if (off > prevOff) {
-              if (!summer) summer = label;
-            } else if (!winter) {
-              winter = label;
-            }
+    const scanYear = (yr) => {
+      const STEP_MS = 7 * 24 * 60 * 60 * 1000;
+      const startMs = Date.UTC(yr, 0, 1, 12, 0, 0);
+      const endMs = Date.UTC(yr, 11, 31, 23, 59, 0);
+      let prevMs = startMs;
+      let prevOff = this.tzOffsetMinutes(tz, new Date(prevMs));
+      if (prevOff == null) return null;
+      const events = [];
+      let curMs = startMs;
+      while (curMs < endMs) {
+        curMs = Math.min(endMs, curMs + STEP_MS);
+        const off = this.tzOffsetMinutes(tz, new Date(curMs));
+        if (off == null) return null;
+        if (off !== prevOff) {
+          let lo = prevMs;
+          let hi = curMs;
+          while (hi - lo > 60000) {
+            const mid = Math.floor((lo + hi) / 2);
+            const mOff = this.tzOffsetMinutes(tz, new Date(mid));
+            if (mOff === prevOff) lo = mid;
+            else hi = mid;
           }
-          prevOff = off;
-          prevUtc = utc;
+          const at = new Date(hi);
+          events.push({
+            kind: off > prevOff ? 'summer' : 'winter',
+            at,
+            label: fmtDay(at),
+          });
+        }
+        prevOff = off;
+        prevMs = curMs;
+      }
+      return events;
+    };
+
+    try {
+      const curEvents = scanYear(y);
+      if (curEvents == null) return null;
+      if (fixedYear != null) {
+        const summerEv = curEvents.find((e) => e.kind === 'summer') || null;
+        const winterEv = curEvents.find((e) => e.kind === 'winter') || null;
+        return {
+          year: y,
+          summer: summerEv ? summerEv.label : null,
+          winter: winterEv ? winterEv.label : null,
+          observes: !!(summerEv || winterEv),
+        };
+      }
+
+      const nowMs = refDate.getTime();
+      let summerEv = curEvents.find((e) => e.kind === 'summer' && e.at.getTime() > nowMs) || null;
+      let winterEv = curEvents.find((e) => e.kind === 'winter' && e.at.getTime() > nowMs) || null;
+      if (!summerEv || !winterEv) {
+        const nextEvents = scanYear(y + 1);
+        if (nextEvents) {
+          if (!summerEv) summerEv = nextEvents.find((e) => e.kind === 'summer') || null;
+          if (!winterEv) winterEv = nextEvents.find((e) => e.kind === 'winter') || null;
         }
       }
-      return { year: y, summer, winter, observes: !!(summer || winter) };
+      let next = null;
+      if (summerEv && winterEv) {
+        next = summerEv.at.getTime() <= winterEv.at.getTime() ? 'summer' : 'winter';
+      } else if (summerEv) {
+        next = 'summer';
+      } else if (winterEv) {
+        next = 'winter';
+      }
+      return {
+        year: y,
+        summer: summerEv ? summerEv.label : null,
+        winter: winterEv ? winterEv.label : null,
+        next,
+        observes: !!(summerEv || winterEv),
+      };
     } catch {
       return null;
     }
@@ -650,7 +692,7 @@ const Utils = {
     };
   },
 
-  PREF_KEYS: ['units', 'windUnit', 'visUnit', 'pressUnit', 'chartMode'],
+  PREF_KEYS: ['units', 'windUnit', 'visUnit', 'pressUnit', 'chartMode', 'chartRange'],
 
   safeGet(key, fallback) {
     if (this.PREF_KEYS.includes(key) && window.Store && window.Store.getSettings) {

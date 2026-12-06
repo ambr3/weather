@@ -2,16 +2,20 @@ const UI = {
   $: (id) => document.getElementById(id),
 
   _chartMode: 'temp',
+  _chartRange: '1d',
+  _chartDaily: null,
   _measureCanvas: null,
   _measureCtx: null,
   _hourly: null,
   _hourlyStart: 0,
   _hourlyCount: 0,
+  _selectedHourIdx: 0,
+  _hourlySelectBound: false,
   _forecastDaily: null,
   _forecastUnits: 'metric',
   _forecastHourly: null,
   _modalUnits: 'metric',
-  _modalMode: 'hourly',
+  _modalMode: 'forecast',
   _modalCount: 0,
   _modalIndex: null,
   _modalOpen: false,
@@ -22,6 +26,7 @@ const UI = {
   _chartSwipeBound: false,
   _current: null,
   CHART_MODES: ['temp', 'rain', 'solar'],
+  CHART_RANGES: ['1d', '7d', '14d'],
 
   _getMeasureCtx() {
     if (!this._measureCanvas) {
@@ -325,9 +330,12 @@ const UI = {
       const isDay = sun.below ? 0 : 1;
       if (this._arc.isDay !== isDay) {
         this._arc.isDay = isDay;
-        const iconEl = document.querySelector('.hourly-now__icon');
-        if (iconEl) {
-          iconEl.innerHTML = WeatherIcons.get(weatherCode, isDay);
+        if (this._nowSummary) this._nowSummary.isDay = isDay;
+        if ((this._selectedHourIdx || 0) === 0) {
+          const iconEl = document.querySelector('.hourly-now__icon');
+          if (iconEl) {
+            iconEl.innerHTML = WeatherIcons.get(weatherCode, isDay);
+          }
         }
         if (!this._modalOpen && this._forecastDaily && this._forecastHourly) {
           this.renderForecast(this._forecastDaily, this._forecastUnits, this._forecastHourly);
@@ -352,7 +360,7 @@ const UI = {
     this.renderCurrentWeather(weatherData, units);
     this.renderForecast(weatherData.daily, units, weatherData.hourly);
     this.renderHourly(weatherData.hourly, units);
-    this.renderHourlyChart(weatherData.hourly, units);
+    this.renderHourlyChart(weatherData.hourly, units, weatherData.daily);
     this.renderDetailBoxes(weatherData, aqData, units);
     const windUnit = Utils.getWindUnit(this.windUnit);
     const cur = weatherData.current;

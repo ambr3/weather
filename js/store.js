@@ -39,7 +39,8 @@
     "windUnit",
     "visUnit",
     "pressUnit",
-    "chartMode"
+    "chartMode",
+    "chartRange"
   ];
 
   /*
@@ -142,6 +143,7 @@
     var vis = stored.visUnit === "mi" || stored.visUnit === "km" ? stored.visUnit : null;
     var press = stored.pressUnit === "inHg" || stored.pressUnit === "hPa" ? stored.pressUnit : null;
     var chart = ["temp", "rain", "solar"].indexOf(stored.chartMode) >= 0 ? stored.chartMode : null;
+    var chartRange = ["1d", "7d", "14d"].indexOf(stored.chartRange) >= 0 ? stored.chartRange : null;
 
     return {
       theme: stored.theme === "light" || stored.theme === "dark" ? stored.theme : "system",
@@ -149,7 +151,8 @@
       windUnit: wind,
       visUnit: vis,
       pressUnit: press,
-      chartMode: chart
+      chartMode: chart,
+      chartRange: chartRange
     };
   }
 

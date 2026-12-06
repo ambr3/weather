@@ -1,12 +1,16 @@
 Object.assign(UI, {
-  renderHourlyChart(hourly, units) {
+  renderHourlyChart(hourly, units, daily) {
     this._chartHourly = hourly;
     this._chartUnits = units;
+    if (daily) this._chartDaily = daily;
+    const dailyData = daily || this._chartDaily || this._forecastDaily;
     const container = this.$('hourlyChart');
-    if (!container || !hourly || !hourly.time) return;
+    if (!container || (!hourly && !dailyData)) return;
 
     const mode = this._chartMode;
+    const range = this._chartRange || '1d';
     const modeLabel = this._chartModeLabel(mode);
+    const rangeAria = this._chartRangeAria(range);
     container.classList.remove('hidden');
     const chartHead = this.$('hourlyChartHead');
     if (chartHead) chartHead.classList.remove('hidden');
@@ -14,74 +18,177 @@ Object.assign(UI, {
 
     const W = Math.max(320, container.clientWidth || 600);
     const H = 320;
-    const padR = 16, padT = 30, padB = 48;
+    const padR = 18, padT = 30, padB = 48;
     const ih = H - padT - padB;
     let padL = 58;
 
-    const startIdx = this._hourlyStartIdx(hourly);
-    const count = 24;
-    const times = hourly.time.slice(startIdx, startIdx + count);
     const modePillsMarkup = this.CHART_MODES.map((m) =>
       `<button type="button" class="hourly-chart__mode hourly-chart__mode--${m}${m === mode ? ' is-active' : ''}" role="tab" aria-selected="${m === mode}" data-mode="${m}">${this._chartModeShort(m)}</button>`
     ).join('');
+    const rangePillsMarkup = this.CHART_RANGES.map((r) =>
+      `<button type="button" class="hourly-chart__range${r === range ? ' is-active' : ''}" role="tab" aria-selected="${r === range}" data-range="${r}">${this._chartRangeShort(r)}</button>`
+    ).join('');
+    const controlsMarkup = `
+      <div class="hourly-chart__modes" role="tablist" aria-label="Chart type">${modePillsMarkup}</div>
+      <div class="hourly-chart__ranges" role="tablist" aria-label="Chart range">${rangePillsMarkup}</div>`;
+
     const empty = () => {
       container.innerHTML = `
-        <div class="hourly-chart__modes" role="tablist" aria-label="Chart type">${modePillsMarkup}</div>
+        ${controlsMarkup}
         <div class="hourly-chart__empty">No data available for this chart.</div>
         <div class="hourly-chart__hint"><svg class="hourly-card__hinticon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/><path d="M15 6l6 6-6 6"/></svg><span>Swipe to change chart</span></div>`;
     };
-    if (!times.length) { empty(); return; }
-    const slice = (key) => hourly[key] ? hourly[key].slice(startIdx, startIdx + count) : null;
 
-    const pops = slice('precipitation_probability');
+    const suffixTemp = units === 'imperial' ? '°F' : '°C';
+    let points = 0;
+    let labels = [];
+    let isHourly = range === '1d';
+    let times1d = [];
+    let cfg = null;
 
-    let cfg;
-    if (mode === 'rain') {
-      if (!pops) { empty(); return; }
-      cfg = {
-        min: 0, max: 100, suffix: '%',
-        values: pops.map((p) => (p == null || !Number.isFinite(Number(p)) ? null : Number(p))),
-        color: '#38BDF8', cells: true,
-        legend: [{ label: 'chance of precipitation', swatch: 'rain' }],
-      };
-    } else if (mode === 'solar') {
-      const raw = slice('shortwave_radiation');
-      if (!raw) { empty(); return; }
-      const fullSun = 1000;
-      const vals = raw.map((v) => v == null ? null : Math.max(0, Math.min(100, Math.round((v / fullSun) * 100))));
-      cfg = {
-        min: 0, max: 100, values: vals, color: '#FACC15', suffix: '%',
-        legend: [{ label: 'Solar radiation (%)', swatch: 'solar' }],
-      };
-    } else {
-      const vals = slice('temperature_2m');
-      if (!vals) { empty(); return; }
-      const dew = slice('dew_point_2m') || [];
-      const cur = this._current;
-      if (cur && vals.length) {
-        if (cur.temperature_2m != null) vals[0] = cur.temperature_2m;
-        if (dew.length && cur.dew_point_2m != null) dew[0] = cur.dew_point_2m;
+    if (isHourly) {
+      if (!hourly || !hourly.time || !hourly.time.length) { empty(); return; }
+      const startIdx = this._hourlyStartIdx(hourly);
+      const count = 24;
+      times1d = hourly.time.slice(startIdx, startIdx + count);
+      if (!times1d.length) { empty(); return; }
+      points = times1d.length;
+      labels = times1d.map((t) => Utils.formatHourShort(t, this._tz));
+      const slice = (key) => hourly[key] ? hourly[key].slice(startIdx, startIdx + count) : null;
+
+      if (mode === 'rain') {
+        const pops = slice('precipitation_probability');
+        if (!pops) { empty(); return; }
+        cfg = {
+          min: 0, max: 100, suffix: '%',
+          values: pops.map((p) => (p == null || !Number.isFinite(Number(p)) ? null : Number(p))),
+          color: '#38BDF8', cells: true,
+          legend: [{ label: 'Chance of precipitation', swatch: 'rain' }],
+        };
+      } else if (mode === 'solar') {
+        const raw = slice('shortwave_radiation');
+        if (!raw) { empty(); return; }
+        const fullSun = 1000;
+        const vals = raw.map((v) => v == null ? null : Math.max(0, Math.min(100, Math.round((v / fullSun) * 100))));
+        cfg = {
+          min: 0, max: 100, values: vals, color: '#FACC15', suffix: '%',
+          legend: [{ label: 'Solar radiation (%)', swatch: 'solar' }],
+        };
+      } else {
+        const vals = slice('temperature_2m');
+        if (!vals) { empty(); return; }
+        const dew = slice('dew_point_2m') || [];
+        const cur = this._current;
+        if (cur && vals.length) {
+          if (cur.temperature_2m != null) vals[0] = cur.temperature_2m;
+          if (dew.length && cur.dew_point_2m != null) dew[0] = cur.dew_point_2m;
+        }
+        cfg = {
+          values: vals, suffix: '°', tempGrad: true,
+          second: dew,
+          legend: [
+            { label: `Temperature (${suffixTemp})`, swatch: 'temp' },
+            { label: `Dew point (${suffixTemp})`, swatch: 'dew' },
+          ],
+        };
       }
-      const suffix = units === 'imperial' ? '°F' : '°C';
-      cfg = {
-        values: vals, suffix: '°', tempGrad: true,
-        second: dew,
-        legend: [
-          { label: `Temperature (${suffix})`, swatch: 'temp' },
-          { label: `Dew point (${suffix})`, swatch: 'dew' },
-        ],
-      };
+    } else {
+      if (!dailyData || !dailyData.time || !dailyData.time.length) { empty(); return; }
+      const dayCount = Math.min(range === '7d' ? 7 : 14, dailyData.time.length);
+      const dates = dailyData.time.slice(0, dayCount);
+      if (!dates.length) { empty(); return; }
+      points = dates.length;
+      labels = dates.map((date, i) => {
+        if (i === 0) return 'Today';
+        const d = Utils.parseLocal(date + 'T00:00:00', this._tz);
+        if (range === '7d') {
+          return d.toLocaleDateString('en-US', { timeZone: this._tz || undefined, weekday: 'short' });
+        }
+        return d.toLocaleDateString('en-US', { timeZone: this._tz || undefined, month: 'short', day: 'numeric' });
+      });
+
+      if (mode === 'rain') {
+        const hasHourlyProb = !!(hourly && Array.isArray(hourly.precipitation_probability));
+        const hasDailyProb = !!(dailyData.precipitation_probability_max && dailyData.precipitation_probability_max.length);
+        if (!hasHourlyProb && !hasDailyProb) { empty(); return; }
+        const pops = dates.map((date) => {
+          const p = this.meaningfulDayPop(date, dailyData, hourly);
+          return p != null && Number.isFinite(Number(p)) ? Number(p) : 0;
+        });
+        cfg = {
+          min: 0, max: 100, suffix: '%',
+          values: pops,
+          color: '#38BDF8', cells: true,
+          legend: [{ label: 'Daily chance of precipitation', swatch: 'rain' }],
+        };
+      } else if (mode === 'solar') {
+        const peakByDate = new Map();
+        if (hourly && Array.isArray(hourly.time) && Array.isArray(hourly.shortwave_radiation)) {
+          for (let k = 0; k < hourly.time.length; k++) {
+            const v = hourly.shortwave_radiation[k];
+            if (v == null || !Number.isFinite(Number(v))) continue;
+            const key = String(hourly.time[k]).slice(0, 10);
+            const curMax = peakByDate.get(key);
+            const n = Number(v);
+            if (curMax == null || n > curMax) peakByDate.set(key, n);
+          }
+        }
+        const fullSun = 1000;
+        const pctVals = dates.map((date) => {
+          if (!peakByDate.has(date)) return null;
+          return Math.max(0, Math.min(100, Math.round((peakByDate.get(date) / fullSun) * 100)));
+        });
+        if (pctVals.some((v) => Number.isFinite(v))) {
+          cfg = {
+            min: 0, max: 100, values: pctVals, color: '#FACC15', suffix: '%',
+            legend: [{ label: 'Peak solar radiation (%)', swatch: 'solar' }],
+          };
+        } else if (dailyData.shortwave_radiation_sum && dailyData.shortwave_radiation_sum.length) {
+          const sumVals = dates.map((_, i) => {
+            const v = dailyData.shortwave_radiation_sum[i];
+            return v != null && Number.isFinite(Number(v)) ? Math.round(Number(v) * 10) / 10 : null;
+          });
+          cfg = {
+            min: 0, values: sumVals, color: '#FACC15', suffix: ' MJ/m²',
+            legend: [{ label: 'Solar radiation (MJ/m²)', swatch: 'solar' }],
+          };
+        } else {
+          empty();
+          return;
+        }
+      } else {
+        const highs = [];
+        const lows = [];
+        for (let i = 0; i < dayCount; i++) {
+          const pair = Utils.dayNightTemps(dailyData, hourly, i, this._tz);
+          highs.push(pair.high);
+          lows.push(pair.low);
+        }
+        cfg = {
+          values: highs, suffix: '°', tempGrad: true,
+          second: lows,
+          legend: [
+            { label: `High (${suffixTemp})`, swatch: 'temp' },
+            { label: `Low (${suffixTemp})`, swatch: 'dew' },
+          ],
+        };
+      }
     }
 
     const finite = (arr) => arr.filter((v) => Number.isFinite(v));
     const primary = finite(cfg.values || []);
     const secondary = cfg.second ? finite(cfg.second) : [];
     if (!primary.length && !secondary.length) { empty(); return; }
-    const minT = cfg.min != null ? cfg.min : Math.min(...primary, ...secondary);
-    const maxT = cfg.max != null ? cfg.max : Math.max(...primary, ...secondary);
+    let minT = cfg.min != null ? cfg.min : Math.min(...primary, ...secondary);
+    let maxT = cfg.max != null ? cfg.max : Math.max(...primary, ...secondary);
+    if (cfg.min == null && cfg.max == null && maxT - minT < 4) {
+      const mid = (minT + maxT) / 2;
+      minT = Math.floor(mid - 2);
+      maxT = minT + 4;
+    }
     const span = Math.max(1, maxT - minT);
 
-    // Grow left padding so the widest y-axis label (e.g. "1013 hPa") isn't clipped.
+    // Grow left padding so the widest y-axis label (e.g. "100%") isn't clipped.
     if (cfg.values) {
       try {
         const ctx = this._getMeasureCtx();
@@ -95,19 +202,21 @@ Object.assign(UI, {
     const iw = W - padL - padR;
 
     const y = (t) => padT + ih - ((t - minT) / span) * ih;
-    const x = (i) => padL + (i / times.length) * iw;
+    const x = (i) => (points > 1 ? padL + (i / (points - 1)) * iw : padL + iw / 2);
 
     // For the bar ("cells") view the band indents by half a bar width on each
     // side so the first/last bars sit full-size and never touch the y-axis.
     let cellsPos = null;
     if (cfg.cells) {
-      const cw = iw / times.length;
-      const gap = Math.min(7, cw * 0.22);
+      const cw = iw / points;
+      const gap = Math.min(10, cw * 0.24);
       const bw = Math.max(2, cw - gap);
       cellsPos = {
         bw,
         rx: Math.min(8, bw / 2),
-        pos: (i) => padL + bw / 2 + (i / times.length) * (iw - bw),
+        pos: (i) => (points > 1
+          ? padL + bw / 2 + (i / (points - 1)) * (iw - bw)
+          : padL + iw / 2),
       };
     }
     const pos = (i) => (cellsPos ? cellsPos.pos(i) : x(i));
@@ -122,18 +231,45 @@ Object.assign(UI, {
     }
 
     let xlabels = '';
-    const minGap = 76;
-    const labelStep = [6, 8, 12, 24].find((s) => (iw * s) / times.length >= minGap) || 24;
-    for (let i = 0; i < times.length; i += labelStep) {
-      xlabels += `<text x="${pos(i).toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="18" font-weight="600" fill="currentColor" fill-opacity="0.9">${this._esc(Utils.formatHourShort(times[i], this._tz))}</text>`;
-    }
-    if (labelStep < 24) {
-      let midnightIdx = -1;
-      for (let i = 1; i < times.length; i++) {
-        if (String(times[i] || '').slice(11, 13) === '00') { midnightIdx = i; break; }
+    const drawnBoxes = [];
+    const measureW = (txt) => {
+      try { return this._getMeasureCtx().measureText(txt).width; } catch (e) { return txt.length * 10.5; }
+    };
+    const anchorFor = (px) => (px > W - 36 ? 'end' : (px < padL + 10 ? 'start' : 'middle'));
+    const tryAddXLabel = (px, txt) => {
+      const text = String(txt || '');
+      if (!text) return false;
+      const anchor = anchorFor(px);
+      const w = measureW(text);
+      const left = anchor === 'start' ? px : (anchor === 'end' ? px - w : px - w / 2);
+      const right = left + w;
+      const pad = 16;
+      if (drawnBoxes.some(([l, r]) => !(right + pad <= l || left >= r + pad))) return false;
+      drawnBoxes.push([left, right]);
+      xlabels += `<text x="${px.toFixed(1)}" y="${H - 12}" text-anchor="${anchor}" font-size="18" font-weight="600" fill="currentColor" fill-opacity="0.9">${this._esc(text)}</text>`;
+      return true;
+    };
+    if (isHourly) {
+      const minGap = 76;
+      const labelStep = [6, 8, 12, 24].find((s) => (iw * s) / Math.max(1, points - 1) >= minGap) || 24;
+      for (let i = 0; i < points; i += labelStep) {
+        tryAddXLabel(pos(i), labels[i]);
       }
-      if (midnightIdx > 0 && midnightIdx % labelStep !== 0) {
-        xlabels += `<text x="${pos(midnightIdx).toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="18" font-weight="600" fill="currentColor" fill-opacity="0.9">${this._esc(Utils.formatHourShort(times[midnightIdx], this._tz))}</text>`;
+      if (labelStep < 24) {
+        let midnightIdx = -1;
+        for (let i = 1; i < times1d.length; i++) {
+          if (String(times1d[i] || '').slice(11, 13) === '00') { midnightIdx = i; break; }
+        }
+        if (midnightIdx > 0 && midnightIdx % labelStep !== 0) {
+          tryAddXLabel(pos(midnightIdx), labels[midnightIdx]);
+        }
+      }
+    } else {
+      const minGap = range === '14d' ? 104 : 68;
+      const denom = Math.max(1, points - 1);
+      const labelStep = [1, 2, 3, 4, 5, 7].find((s) => (iw * s) / denom >= minGap) || 7;
+      for (let i = 0; i < points; i += labelStep) {
+        tryAddXLabel(pos(i), labels[i]);
       }
     }
 
@@ -178,7 +314,7 @@ Object.assign(UI, {
       const mainPts = seriesPts(cfg.values);
       const mainD = smoothD(mainPts);
       const baseY = (padT + ih).toFixed(1);
-      const areaD = mainPts.length
+      const areaD = mainPts.length > 1
         ? `${mainD} L ${mainPts[mainPts.length - 1][0].toFixed(1)} ${baseY} L ${mainPts[0][0].toFixed(1)} ${baseY} Z`
         : '';
       const stroke = cfg.tempGrad ? 'url(#tempGrad)' : cfg.color;
@@ -236,9 +372,9 @@ Object.assign(UI, {
     }
 
     container.innerHTML = `
-      <div class="hourly-chart__modes" role="tablist" aria-label="Chart type">${modePillsMarkup}</div>
+      ${controlsMarkup}
       <svg viewBox="0 0 ${W} ${H}" class="hourly-chart__svg" role="img"
-           aria-label="24-hour ${modeLabel} chart">
+           aria-label="${this._esc(`${rangeAria} ${modeLabel} chart`)}">
         <defs>${defs}</defs>
         ${grid}
         ${xlabels}
@@ -268,6 +404,10 @@ Object.assign(UI, {
     this._chartMode = this.CHART_MODES.includes(mode) ? mode : 'temp';
   },
 
+  setChartRange(range) {
+    this._chartRange = this.CHART_RANGES.includes(range) ? range : '1d';
+  },
+
   _chartModeShort(mode) {
     return mode === 'temp' ? 'Temp'
       : mode === 'rain' ? 'Precip'
@@ -280,11 +420,31 @@ Object.assign(UI, {
       : 'Temperature & dew point';
   },
 
+  _chartRangeShort(range) {
+    return range === '7d' ? '7 days'
+      : range === '14d' ? '14 days'
+      : '1 day';
+  },
+
+  _chartRangeAria(range) {
+    return range === '7d' ? '7-day'
+      : range === '14d' ? '14-day'
+      : '24-hour';
+  },
+
   _setMode(mode) {
     this.setChartMode(mode);
-    Utils.safeSet('chartMode', mode);
-    if (this._chartHourly && this._chartHourly.time) {
-      this.renderHourlyChart(this._chartHourly, this._chartUnits);
+    Utils.safeSet('chartMode', this._chartMode);
+    if (this._chartHourly || this._chartDaily) {
+      this.renderHourlyChart(this._chartHourly, this._chartUnits, this._chartDaily);
+    }
+  },
+
+  _setRange(range) {
+    this.setChartRange(range);
+    Utils.safeSet('chartRange', this._chartRange);
+    if (this._chartHourly || this._chartDaily) {
+      this.renderHourlyChart(this._chartHourly, this._chartUnits, this._chartDaily);
     }
   },
 
@@ -304,14 +464,16 @@ Object.assign(UI, {
     container.addEventListener('click', (e) => {
       if (this._chartDragged) { this._chartDragged = false; return; }
       const modeBtn = e.target.closest('.hourly-chart__mode[data-mode]');
-      if (modeBtn) this._setMode(modeBtn.getAttribute('data-mode'));
+      if (modeBtn) { this._setMode(modeBtn.getAttribute('data-mode')); return; }
+      const rangeBtn = e.target.closest('.hourly-chart__range[data-range]');
+      if (rangeBtn) this._setRange(rangeBtn.getAttribute('data-range'));
     });
 
     let startX = null, startY = null, dx = 0, dy = 0, peakX = 0, down = false, axis = null;
 
     container.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'touch') return;
-      if (e.target.closest('.hourly-chart__modes')) return;
+      if (e.target.closest('.hourly-chart__modes, .hourly-chart__ranges')) return;
       down = true; startX = e.clientX; startY = e.clientY; dx = 0; dy = 0; peakX = 0; axis = null; this._chartDragged = false;
     });
     container.addEventListener('pointermove', (e) => {
@@ -332,7 +494,7 @@ Object.assign(UI, {
     container.addEventListener('pointercancel', () => { down = false; axis = null; });
 
     container.addEventListener('touchstart', (e) => {
-      if (e.target.closest('.hourly-chart__modes')) return;
+      if (e.target.closest('.hourly-chart__modes, .hourly-chart__ranges')) return;
       const t = e.touches[0];
       if (!t) return;
       down = true; startX = t.clientX; startY = t.clientY; dx = 0; dy = 0; peakX = 0; axis = null; this._chartDragged = false;

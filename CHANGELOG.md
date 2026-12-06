@@ -4,6 +4,14 @@ All notable changes to **Seclusa Weather**.
 
 ## Unreleased
 
+## 0.9.12 — 2026-12-06
+
+- Removed the hourly popup modal and moved all 10 hourly detail stats inline into the top of the Hourly Forecast card; tapping any hour updates the panel in place with a Back to Now reset.
+- Removed the unlabeled daily high/low beside the live temperature in the Hourly Forecast header.
+- Removed the orange border, top bar, and glow from the Forecast day modal in favour of neutral card/border styling.
+- Added `1 day`, `7 days`, and `14 days` range switching to Temp, Precip, and Solar graphs, fixed overlapping x-axis labels, and fixed legend swatch colours.
+- Clocks now roll past Summer/Winter change dates forward to the next upcoming change and list the soonest change first.
+
 ## 0.9.11 — 2026-11-30
 
 - A city pick or Use my location can no longer be replaced by an in-flight search.

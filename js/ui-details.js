@@ -157,8 +157,9 @@ Object.assign(UI, {
         UI.pressUnit = UI.pressUnit === 'inHg' ? 'hPa' : 'inHg';
         Utils.safeSet('pressUnit', UI.pressUnit);
         UI.renderDetailBoxes(UI._lastWeather, UI._lastAQ, UI._lastUnits);
+        if (UI._hourly) UI.selectHourly(UI._selectedHourIdx || 0);
         if (UI._lastWeather && UI._lastWeather.hourly) {
-          UI.renderHourlyChart(UI._lastWeather.hourly, UI._lastUnits);
+          UI.renderHourlyChart(UI._lastWeather.hourly, UI._lastUnits, UI._lastWeather.daily);
         }
       });
     }

@@ -27,7 +27,7 @@ Object.assign(UI, {
         : '';
 
       return `
-        <div class="forecast-card__row${i === 0 ? ' forecast-card__row--today' : ''}" role="listitem" data-i="${i}">
+        <div class="forecast-card__row${i === 0 ? ' forecast-card__row--today' : ''}" role="listitem" data-i="${i}" tabindex="0">
           <div class="forecast-card__day">
             <span class="forecast-card__weekday">${weekday}</span>
             <span class="forecast-card__date">${dateLabel}</span>
@@ -103,6 +103,180 @@ Object.assign(UI, {
       });
       syncDots();
     }
+
+    if (!this._hourlyModalBound) this._bindHourlyModal();
+  },
+
+  _hourlyStatCell(label, value, { html = false } = {}, accent = false) {
+    const safeLabel = this._esc(label);
+    const raw = value == null || value === '' ? '—' : value;
+    const safeValue = html ? String(raw) : this._esc(String(raw));
+    return `<div class="hourly-now__stat${accent ? ' hourly-now__stat--accent' : ''}"><span class="hourly-now__stat-label">${safeLabel}</span><span class="hourly-now__stat-value">${safeValue}</span></div>`;
+  },
+
+  _hourlyDetailHTML(modalIndex) {
+    const h = this._hourly;
+    if (!h || !h.time) return '';
+    const idx = this._hourlyStart + modalIndex;
+    const time = h.time[idx];
+    if (time == null) return '';
+    const units = this._modalUnits || 'metric';
+    const nowIdx = this._hourlyNowIdx != null ? this._hourlyNowIdx : this._hourlyStartIdx(h);
+    const isNow = idx === nowIdx;
+    const nowVals = isNow ? this._nowFromCurrent(this._current, h, units) : null;
+    const temp = nowVals && nowVals.temp != null
+      ? nowVals.temp
+      : (h.temperature_2m && h.temperature_2m[idx] != null ? Utils.formatTemp(h.temperature_2m[idx], units) : '—');
+    const tempRaw = nowVals && nowVals.tempRaw != null ? nowVals.tempRaw : (h.temperature_2m && h.temperature_2m[idx]);
+    const tempTone = tempRaw != null ? Utils.getTempTone(tempRaw, units) : null;
+    const dewPoint = nowVals && nowVals.dew != null
+      ? nowVals.dew
+      : (h.dew_point_2m && h.dew_point_2m[idx] != null ? Utils.formatTemp(h.dew_point_2m[idx], units) : null);
+    const feels = nowVals && nowVals.feels != null
+      ? nowVals.feels
+      : (h.apparent_temperature && h.apparent_temperature[idx] != null ? Utils.formatTemp(h.apparent_temperature[idx], units) : null);
+    const feelsRaw = nowVals && nowVals.feelsRaw != null ? nowVals.feelsRaw : (h.apparent_temperature && h.apparent_temperature[idx]);
+    const feelsVal = feels != null
+      ? (feelsRaw != null ? `<span class="temp-tone-${Utils.getTempTone(feelsRaw, units)}">${this._esc(feels)}</span>` : feels)
+      : null;
+    const pop = isNow && nowVals ? nowVals.pop : this._meaningfulHourPop(h, idx);
+    const precip = nowVals && nowVals.precip != null ? nowVals.precip : (h.precipitation ? h.precipitation[idx] : 0);
+    const snow = nowVals && nowVals.snow != null ? nowVals.snow : (h.snowfall ? h.snowfall[idx] : 0);
+    const rawCode = nowVals && nowVals.code != null ? nowVals.code : (h.weather_code ? h.weather_code[idx] : null);
+    const cloudNow = nowVals && nowVals.cloudCover != null ? nowVals.cloudCover : (h.cloud_cover ? h.cloud_cover[idx] : null);
+    const iconCode = WeatherIcons.hourIcon(rawCode, pop, precip, snow, cloudNow);
+    const isDay = isNow && this._nowSummary && this._nowSummary.isDay != null
+      ? this._nowSummary.isDay
+      : (nowVals && nowVals.isDay != null
+        ? nowVals.isDay
+        : (h.is_day && h.is_day[idx] != null ? h.is_day[idx] : 1));
+    const icon = WeatherIcons.get(iconCode, isDay);
+    const cond = Utils.getWeatherDescription(iconCode);
+    const wind = nowVals && nowVals.wind != null ? nowVals.wind : (h.wind_speed_10m && h.wind_speed_10m[idx] != null ? Math.round(h.wind_speed_10m[idx]) : null);
+    const windDir = nowVals && nowVals.windDir != null ? nowVals.windDir : (h.wind_direction_10m && h.wind_direction_10m[idx] != null ? Math.round(h.wind_direction_10m[idx]) : null);
+    const humidity = nowVals && nowVals.humidity != null ? nowVals.humidity : (h.relative_humidity_2m && h.relative_humidity_2m[idx] != null ? `${Math.round(h.relative_humidity_2m[idx])}%` : null);
+    const gust = (nowVals && nowVals.gust != null)
+      ? nowVals.gust
+      : (h.wind_gusts_10m && h.wind_gusts_10m[idx] != null ? Math.round(h.wind_gusts_10m[idx]) : null);
+    const pressure = nowVals && nowVals.pressure != null ? nowVals.pressure : (h.pressure_msl && h.pressure_msl[idx] != null ? Utils.formatPressure(h.pressure_msl[idx], UI.pressUnit) : null);
+    const cloud = nowVals && nowVals.cloud != null ? nowVals.cloud : (h.cloud_cover && h.cloud_cover[idx] != null ? `${Math.round(h.cloud_cover[idx])}%` : null);
+    const visibility = nowVals && nowVals.visibility != null ? nowVals.visibility : (h.visibility && h.visibility[idx] != null ? Utils.formatVisibility(h.visibility[idx], UI.visUnit) : null);
+    const windUnit = Utils.getWindUnit(UI.windUnit);
+    const windVal = Utils.formatWind(wind, windDir, UI.windUnit);
+
+    const updatedClock = Utils.formatClock(new Date(Number.isFinite(this._dataUpdatedAt) ? this._dataUpdatedAt : Date.now()));
+    let headingLabel = 'Now';
+    if (!isNow) {
+      const clock = Utils.formatTime(time, this._tz);
+      let endClock = clock;
+      try {
+        const end = new Date(Utils.parseLocal(time, this._tz).getTime() + 60 * 60 * 1000);
+        endClock = Utils.formatTime(end, this._tz);
+      } catch { /* keep start clock */ }
+      let dLabel = '';
+      const dateKey = String(time).slice(0, 10);
+      try {
+        const dtf = new Intl.DateTimeFormat('en-CA', { timeZone: this._tz, year: 'numeric', month: '2-digit', day: '2-digit' });
+        const today = dtf.format(new Date());
+        const [y, m, d] = today.split('-').map(Number);
+        const tomorrow = new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+        if (dateKey === today) dLabel = 'Today';
+        else if (dateKey === tomorrow) dLabel = 'Tomorrow';
+        else dLabel = Utils.parseLocal(time, this._tz).toLocaleDateString('en-US', { timeZone: this._tz || undefined, weekday: 'short', month: 'short', day: 'numeric' });
+      } catch {
+        dLabel = Utils.parseLocal(time, this._tz).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+      }
+      headingLabel = `${dLabel} · ${clock} – ${endClock}`;
+    }
+
+    const rainZero = units === 'imperial' ? '0 in' : '0 mm';
+    const snowZero = units === 'imperial' ? '0 in' : '0 cm';
+    const isSnow = snow > 0 && !(precip > 0);
+    const fallLabel = isSnow ? 'Snowfall' : 'Rainfall';
+    const fallText = isSnow
+      ? (Utils.formatSnow(snow, units) || snowZero)
+      : (Utils.formatPrecip(precip, units) || rainZero);
+    const feelsHtml = feels != null && feelsRaw != null;
+    const hasChance = pop != null && pop > 0;
+    const hasFall = isSnow || precip > 0;
+    const cell = (label, value, opts, accent) => this._hourlyStatCell(label, value, opts, accent);
+
+    return `
+      <div class="hourly-now__top">
+        <div class="hourly-now__left">
+          <div class="hourly-now__kicker">
+            <span class="hourly-now__badge">${this._esc(headingLabel)}</span>
+            <span class="hourly-now__desc">${this._esc(cond)}</span>
+            ${isNow
+              ? `<span class="hourly-now__updated" id="currentUpdated">Updated ${this._esc(updatedClock)}</span>`
+              : `<button type="button" class="hourly-now__reset" data-i="0">Back to Now</button>`}
+          </div>
+          <div class="hourly-now__temps">
+            <span class="hourly-now__temp${tempTone ? ` temp-tone-${tempTone}` : ''}">${this._esc(temp)}</span>
+          </div>
+        </div>
+        <div class="hourly-now__icon" aria-hidden="true">${icon}</div>
+      </div>
+      <div class="hourly-now__stats">
+        ${cell('Feels like', feelsVal, { html: feelsHtml })}
+        ${cell('Chance', hasChance ? `${Math.round(pop)}%` : '0%', undefined, hasChance)}
+        ${cell(fallLabel, fallText, undefined, hasFall)}
+        ${cell('Humidity', humidity)}
+        ${cell('Wind', windVal)}
+        ${cell('Gusts', gust != null ? `${gust} ${windUnit}` : null)}
+        ${cell('Dew point', dewPoint)}
+        ${cell('Pressure', pressure)}
+        ${cell('Cloud cover', cloud)}
+        ${cell('Visibility', visibility)}
+      </div>
+    `;
+  },
+
+  selectHourly(modalIndex, { scrollStrip = false } = {}) {
+    if (!this._hourly || !this._hourlyCount) return;
+    const clamped = Math.max(0, Math.min(this._hourlyCount - 1, modalIndex | 0));
+    this._selectedHourIdx = clamped;
+    const detailEl = this.$('hourlyDetail');
+    if (detailEl) detailEl.innerHTML = this._hourlyDetailHTML(clamped);
+    this._syncHourlySelection();
+    if (scrollStrip) {
+      const strip = this.$('hourlyScroll') && this.$('hourlyScroll').querySelector('.hourly-strip');
+      if (strip) strip.scrollTo({ left: 0, behavior: 'smooth' });
+    }
+  },
+
+  _syncHourlySelection() {
+    const scroll = this.$('hourlyScroll');
+    if (!scroll) return;
+    const selected = this._selectedHourIdx || 0;
+    scroll.querySelectorAll('.hourly-strip__hour').forEach((tile) => {
+      const on = (parseInt(tile.dataset.i, 10) || 0) === selected;
+      tile.classList.toggle('is-selected', on);
+      tile.setAttribute('aria-pressed', String(on));
+    });
+  },
+
+  _bindHourlySelect() {
+    if (this._hourlySelectBound) return;
+    const scroll = this.$('hourlyScroll');
+    if (!scroll) return;
+    scroll.addEventListener('click', (e) => {
+      const reset = e.target.closest('.hourly-now__reset');
+      if (reset) {
+        this.selectHourly(0, { scrollStrip: true });
+        return;
+      }
+      const tile = e.target.closest('.hourly-strip__hour');
+      if (tile) this.selectHourly(parseInt(tile.dataset.i, 10) || 0);
+    });
+    scroll.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const tile = e.target.closest('.hourly-strip__hour');
+      if (!tile) return;
+      e.preventDefault();
+      this.selectHourly(parseInt(tile.dataset.i, 10) || 0);
+    });
+    this._hourlySelectBound = true;
   },
 
   renderHourly(hourly, units) {
@@ -131,14 +305,14 @@ Object.assign(UI, {
     }
 
     // Now → forward only (no past hours).
-    // Now sits at the top of the card; the strip below starts at the next hour.
+    // Now stays selectable in the strip so tapping any hour updates the detail band above.
     const listStart = nowIdx;
-    const nowSummary = this._nowSummary || null;
-    const stripStart = (nowSummary && nowIdx + 1 < hourly.time.length) ? nowIdx + 1 : nowIdx;
+    const stripStart = nowIdx;
     this._hourly = hourly;
     this._hourlyStart = listStart;
     this._hourlyCount = Math.max(0, hourly.time.length - listStart);
     this._hourlyNowIdx = nowIdx;
+    this._selectedHourIdx = 0;
 
     const dayLabelFor = (dateKey) => {
       if (dateKey === todayKey) return 'Today';
@@ -187,16 +361,16 @@ Object.assign(UI, {
         : (hourly.cloud_cover ? hourly.cloud_cover[idx] : null);
       const iconCode = WeatherIcons.hourIcon(rawCode, pop, precipNow, snowNow, cloudNow);
       const kind = WeatherIcons._isWet(iconCode) ? WeatherIcons.precipWord(iconCode) : '';
-      const icon = WeatherIcons.get(
-        iconCode,
-        nowVals && nowVals.isDay != null ? nowVals.isDay
-          : (hourly.is_day && hourly.is_day[idx] != null ? hourly.is_day[idx] : 1)
-      );
+      const isDay = isNow && this._nowSummary && this._nowSummary.isDay != null
+        ? this._nowSummary.isDay
+        : (nowVals && nowVals.isDay != null ? nowVals.isDay
+          : (hourly.is_day && hourly.is_day[idx] != null ? hourly.is_day[idx] : 1));
+      const icon = WeatherIcons.get(iconCode, isDay);
       const rain = pop != null && pop > 0 ? `${Math.round(pop)}%` : '';
       const modalI = idx - listStart;
       return `
-        <div class="hourly-strip__hour${isNow ? ' hourly-strip__hour--now' : ''}"
-             role="listitem" data-i="${modalI}" tabindex="0"
+        <div class="hourly-strip__hour${isNow ? ' hourly-strip__hour--now' : ''}${modalI === this._selectedHourIdx ? ' is-selected' : ''}"
+             role="button" data-i="${modalI}" tabindex="0" aria-pressed="${modalI === this._selectedHourIdx}"
              aria-label="${this._esc(`${timeLabel}, ${temp}${rain ? `, ${rain}${kind ? ` ${kind}` : ''}` : ''}`)}">
           <span class="hourly-strip__time">${this._esc(timeLabel)}</span>
           <span class="hourly-strip__icon">${icon}</span>
@@ -235,34 +409,14 @@ Object.assign(UI, {
                   aria-label="${this._esc(dayLabelFor(g.key))}">${this._esc(dayLabelFor(g.key))}</button>`).join('')
       : '';
 
-    const updatedClock = Utils.formatClock(new Date(Number.isFinite(this._dataUpdatedAt) ? this._dataUpdatedAt : Date.now()));
-    const nowHeader = nowSummary ? `
-      <div class="hourly-now" role="button" tabindex="0" data-i="0"
-           aria-label="${this._esc(`Now, ${nowSummary.temp}, ${nowSummary.desc}, feels like ${nowSummary.feels}${nowSummary.pop ? `, ${nowSummary.pop}% chance` : ''} — tap to enlarge`)}">
-        <div class="hourly-now__left">
-          <div class="hourly-now__kicker">
-            <span class="hourly-now__badge">Now</span>
-            <span class="hourly-now__desc">${this._esc(nowSummary.desc)}</span>
-            <span class="hourly-now__updated" id="currentUpdated">Updated ${this._esc(updatedClock)}</span>
-          </div>
-          <div class="hourly-now__temps">
-            <span class="hourly-now__temp">${this._esc(nowSummary.temp)}</span>
-            ${(nowSummary.dayHigh || nowSummary.dayLow) ? `<span class="hourly-now__range" aria-label="Today's high and low">
-              ${nowSummary.dayHigh ? `<span class="hourly-now__high">${this._esc(nowSummary.dayHigh)}</span>` : ''}
-              ${nowSummary.dayLow ? `<span class="hourly-now__low">${this._esc(nowSummary.dayLow)}</span>` : ''}
-            </span>` : ''}
-            <span class="hourly-now__meta">
-              <span class="hourly-now__feels">Feels like ${this._esc(nowSummary.feels)}</span>
-              ${nowSummary.pop ? `<span class="hourly-now__rain">${nowSummary.pop}%</span>` : ''}
-            </span>
-          </div>
-        </div>
-        <div class="hourly-now__icon">${nowSummary.iconLive}</div>
-      </div>` : '';
+    const detailBand = `
+      <div class="hourly-now" id="hourlyDetail" aria-live="polite">
+        ${this._hourlyDetailHTML(this._selectedHourIdx)}
+      </div>`;
 
     this.$('hourlyScroll').innerHTML = `
       <div class="hourly-card forecast-card">
-        ${nowHeader}
+        ${detailBand}
         <div class="hourly-strip" role="list" aria-label="Hourly forecast from now">
           <div class="hourly-strip__win"></div>
         </div>
@@ -279,7 +433,7 @@ Object.assign(UI, {
             <span class="forecast-card__pagerlead">Swipe</span>
             <span class="forecast-card__pagerrange">days</span>
           </span>` : ''}
-          <span class="forecast-card__pagertap">Tap an hour to enlarge</span>
+          <span class="forecast-card__pagertap">Tap an hour for details</span>
         </div>
       </div>
     `;
@@ -293,6 +447,7 @@ Object.assign(UI, {
       stripEl.addEventListener('scroll', () => this._paintHourlyWindow(), { passive: true });
     }
 
+    this._bindHourlySelect();
     if (!this._hourlyModalBound) this._bindHourlyModal();
   },
 
@@ -375,6 +530,7 @@ Object.assign(UI, {
     const padR = Math.max(0, this._hourlySpan - (last.offset + last.width));
     Utils.dynCSS.set('hourly-win', `.hourly-strip__win{padding-left:${padL}px;padding-right:${padR}px}`);
     win.innerHTML = layout.slice(a, b).map((item) => item.html).join('');
+    this._syncHourlySelection();
   },
 
   _bindHourlyDayNav(stripEl, pagerEl, dayGroups) {

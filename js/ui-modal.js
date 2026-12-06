@@ -1,26 +1,20 @@
 Object.assign(UI, {
   _bindHourlyModal() {
-    const scroll = this.$('hourlyScroll');
     const modal = this.$('hourlyModal');
-    if (!scroll || !modal) return;
-
-    scroll.addEventListener('click', (e) => {
-      const card = e.target.closest('.hourly-strip__hour, .hourly-now');
-      if (card && !this._modalOpen) this.openHourlyDetail(parseInt(card.dataset.i, 10) || 0);
-    });
-    scroll.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      const card = e.target.closest('.hourly-strip__hour, .hourly-now');
-      if (!card || this._modalOpen) return;
-      e.preventDefault();
-      this.openHourlyDetail(parseInt(card.dataset.i, 10) || 0);
-    });
+    if (!modal) return;
 
     const fScroll = this.$('forecastCards');
     if (fScroll) {
       fScroll.addEventListener('click', (e) => {
         const row = e.target.closest('.forecast-card__row');
         if (row && !this._modalOpen) this.openForecastDetail(parseInt(row.dataset.i, 10) || 0);
+      });
+      fScroll.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const row = e.target.closest('.forecast-card__row');
+        if (!row || this._modalOpen) return;
+        e.preventDefault();
+        this.openForecastDetail(parseInt(row.dataset.i, 10) || 0);
       });
     }
 
@@ -147,19 +141,6 @@ Object.assign(UI, {
       else if (e.key === 'ArrowRight') this._navModal(1);
     };
     document.addEventListener('keydown', this._modalKeyHandler);
-  },
-
-  openHourlyDetail(i) {
-    if (!this._hourly || !this._hourly.time || !this._hourlyCount) return;
-    this._modalMode = 'hourly';
-    this._modalPaneH = null;
-    this._modalPaneHLocked = false;
-    this._modalCount = this._hourlyCount;
-    this._modalIndex = Math.max(0, Math.min(this._hourlyCount - 1, i));
-    this._modalReturnFocus = document.activeElement;
-    this._modalOpen = true;
-    this._addModalKeyHandler();
-    this._renderHourlyModal();
   },
 
   openForecastDetail(i) {
@@ -350,103 +331,6 @@ Object.assign(UI, {
     return `<div class="hourly-modal__row${accent ? ' hourly-modal__row--accent' : ''}"><span class="hourly-modal__row-label">${safeLabel}</span><span class="hourly-modal__row-value">${safeValue}</span></div>`;
   },
 
-  _hourlyPaneHTML(modalIndex) {
-    const h = this._hourly;
-    if (!h || !h.time) return '';
-    const idx = this._hourlyStart + modalIndex;
-    const time = h.time[idx];
-    if (time == null) return '';
-    const units = this._modalUnits || 'metric';
-    const nowIdx = this._hourlyNowIdx != null ? this._hourlyNowIdx : this._hourlyStartIdx(h);
-    const isNow = idx === nowIdx;
-    const nowVals = isNow ? this._nowFromCurrent(this._current, h, units) : null;
-    const temp = nowVals && nowVals.temp != null ? nowVals.temp : (h.temperature_2m && h.temperature_2m[idx] != null ? Utils.formatTemp(h.temperature_2m[idx], units) : '—');
-    const tempRaw = nowVals && nowVals.tempRaw != null ? nowVals.tempRaw : (h.temperature_2m && h.temperature_2m[idx]);
-    const tempTone = tempRaw != null ? Utils.getTempTone(tempRaw, units) : null;
-    const dewPoint = nowVals && nowVals.dew != null ? nowVals.dew : (h.dew_point_2m && h.dew_point_2m[idx] != null ? Utils.formatTemp(h.dew_point_2m[idx], units) : null);
-    const feels = nowVals && nowVals.feels != null ? nowVals.feels : (h.apparent_temperature && h.apparent_temperature[idx] != null ? Utils.formatTemp(h.apparent_temperature[idx], units) : null);
-    const feelsRaw = nowVals && nowVals.feelsRaw != null ? nowVals.feelsRaw : (h.apparent_temperature && h.apparent_temperature[idx]);
-    const feelsVal = feels != null ? (feelsRaw != null ? `<span class="temp-tone-${Utils.getTempTone(feelsRaw, units)}">${this._esc(feels)}</span>` : feels) : null;
-    const pop = isNow && nowVals ? nowVals.pop : this._meaningfulHourPop(h, idx);
-    const precip = nowVals && nowVals.precip != null ? nowVals.precip : (h.precipitation ? h.precipitation[idx] : 0);
-    const snow = nowVals && nowVals.snow != null ? nowVals.snow : (h.snowfall ? h.snowfall[idx] : 0);
-    const rawCode = nowVals && nowVals.code != null ? nowVals.code : (h.weather_code ? h.weather_code[idx] : null);
-    const cloudNow = nowVals && nowVals.cloudCover != null ? nowVals.cloudCover : (h.cloud_cover ? h.cloud_cover[idx] : null);
-    const iconCode = WeatherIcons.hourIcon(rawCode, pop, precip, snow, cloudNow);
-    const isDay = nowVals && nowVals.isDay != null
-      ? nowVals.isDay
-      : (h.is_day && h.is_day[idx] != null ? h.is_day[idx] : 1);
-    const icon = WeatherIcons.get(iconCode, isDay);
-    const cond = Utils.getWeatherDescription(iconCode);
-    const wind = nowVals && nowVals.wind != null ? nowVals.wind : (h.wind_speed_10m && h.wind_speed_10m[idx] != null ? Math.round(h.wind_speed_10m[idx]) : null);
-    const windDir = nowVals && nowVals.windDir != null ? nowVals.windDir : (h.wind_direction_10m && h.wind_direction_10m[idx] != null ? Math.round(h.wind_direction_10m[idx]) : null);
-    const humidity = nowVals && nowVals.humidity != null ? nowVals.humidity : (h.relative_humidity_2m && h.relative_humidity_2m[idx] != null ? `${Math.round(h.relative_humidity_2m[idx])}%` : null);
-    const gust = (nowVals && nowVals.gust != null)
-      ? nowVals.gust
-      : (h.wind_gusts_10m && h.wind_gusts_10m[idx] != null ? Math.round(h.wind_gusts_10m[idx]) : null);
-    const pressure = nowVals && nowVals.pressure != null ? nowVals.pressure : (h.pressure_msl && h.pressure_msl[idx] != null ? Utils.formatPressure(h.pressure_msl[idx], UI.pressUnit) : null);
-    const cloud = nowVals && nowVals.cloud != null ? nowVals.cloud : (h.cloud_cover && h.cloud_cover[idx] != null ? `${Math.round(h.cloud_cover[idx])}%` : null);
-    const visibility = nowVals && nowVals.visibility != null ? nowVals.visibility : (h.visibility && h.visibility[idx] != null ? Utils.formatVisibility(h.visibility[idx], UI.visUnit) : null);
-    const windUnit = Utils.getWindUnit(UI.windUnit);
-    const windVal = Utils.formatWind(wind, windDir, UI.windUnit);
-    const clock = Utils.formatTime(time, this._tz);
-    let endClock = clock;
-    try {
-      const end = new Date(Utils.parseLocal(time, this._tz).getTime() + 60 * 60 * 1000);
-      endClock = Utils.formatTime(end, this._tz);
-    } catch { /* keep start clock */ }
-    const tLabel = isNow
-      ? `Now · ${Utils.formatTime(new Date(), this._tz)}`
-      : `${clock} – ${endClock}`;
-    let dLabel = '';
-    const dateKey = String(time).slice(0, 10);
-    try {
-      const dtf = new Intl.DateTimeFormat('en-CA', { timeZone: this._tz, year: 'numeric', month: '2-digit', day: '2-digit' });
-      const today = dtf.format(new Date());
-      const [y, m, d] = today.split('-').map(Number);
-      const tomorrow = new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
-      if (dateKey === today) dLabel = 'Today';
-      else if (dateKey === tomorrow) dLabel = 'Tomorrow';
-      else dLabel = Utils.parseLocal(time, this._tz).toLocaleDateString('en-US', { timeZone: this._tz || undefined, weekday: 'short', month: 'short', day: 'numeric' });
-    } catch {
-      dLabel = Utils.parseLocal(time, this._tz).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-    }
-    const row = (label, value, opts, accent) => this._statRow(label, value, opts, accent);
-    const rainZero = units === 'imperial' ? '0 in' : '0 mm';
-    const snowZero = units === 'imperial' ? '0 in' : '0 cm';
-    const isSnow = snow > 0 && !(precip > 0);
-    const fallLabel = isSnow ? 'Snowfall' : 'Rainfall';
-    const fallText = isSnow
-      ? (Utils.formatSnow(snow, units) || snowZero)
-      : (Utils.formatPrecip(precip, units) || rainZero);
-    const feelsHtml = feels != null && feelsRaw != null;
-    const hasChance = pop != null && pop > 0;
-    const hasFall = isSnow || precip > 0;
-    return `
-      <div class="hourly-modal__pane">
-        <div class="hourly-modal__head">${this._esc(dLabel)} · ${this._esc(tLabel)}</div>
-        <div class="hourly-modal__hero">
-          <div class="hourly-modal__icon" aria-hidden="true">${icon}</div>
-          <div class="hourly-modal__hero-main">
-            <div class="hourly-modal__temp${tempTone ? ` temp-tone-${tempTone}` : ''}">${this._esc(temp)}</div>
-            <div class="hourly-modal__cond">${this._esc(cond)}</div>
-          </div>
-        </div>
-        <div class="hourly-modal__list">
-          ${row('Feels like', feelsVal, { html: feelsHtml })}
-          ${row('Chance', hasChance ? `${Math.round(pop)}%` : '0%', undefined, hasChance)}
-          ${row(fallLabel, fallText, undefined, hasFall)}
-          ${row('Humidity', humidity)}
-          ${row('Wind', windVal)}
-          ${row('Gusts', gust != null ? `${gust} ${windUnit}` : null)}
-          ${row('Dew point', dewPoint)}
-          ${row('Pressure', pressure)}
-          ${row('Cloud cover', cloud)}
-          ${row('Visibility', visibility)}
-        </div>
-      </div>`;
-  },
-
   _forecastPaneHTML(modalIndex) {
     const d = this._forecastDaily;
     if (!d || !d.time) return '';
@@ -586,12 +470,7 @@ Object.assign(UI, {
   },
 
   _renderHourlyModal() {
-    if (this._modalMode === 'forecast') { this._renderForecastModal(); return; }
-    const modal = this.$('hourlyModal');
-    if (!modal || !this._hourly) return;
-    const idx = this._hourlyStart + this._modalIndex;
-    if (!this._hourly.time || this._hourly.time[idx] == null) { this.closeHourlyDetail(); return; }
-    this._paintModalTrack(this._hourlyPaneHTML);
+    this._renderForecastModal();
   },
 
   _renderForecastModal() {

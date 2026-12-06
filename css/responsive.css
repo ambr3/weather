@@ -48,26 +48,33 @@
   }
 
   .hourly-now {
-    padding: 0.85rem 1rem 0.8rem;
+    padding: 0.85rem 1rem 0.9rem;
+    gap: 0.7rem;
   }
 
   .hourly-now__temp {
-    font-size: 2.45rem;
+    font-size: 2.35rem;
   }
 
   .hourly-now__icon {
-    width: 56px;
-    height: 56px;
+    width: 54px;
+    height: 54px;
   }
 
-  .hourly-chart__modes {
+  .hourly-now__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hourly-chart__modes,
+  .hourly-chart__ranges {
     gap: 0.15rem;
     padding: 0.18rem;
   }
 
-  .hourly-chart__mode {
+  .hourly-chart__mode,
+  .hourly-chart__range {
     font-size: 0.72rem;
-    padding: 0.38rem 0.4rem;
+    padding: 0.36rem 0.4rem;
   }
 
   .detail-grid {
@@ -141,29 +148,25 @@
   }
 
   .hourly-now {
-    padding: 0.8rem 0.9rem 0.75rem;
-    gap: 0.65rem;
+    padding: 0.8rem 0.85rem 0.85rem;
+    gap: 0.6rem;
   }
 
   .hourly-now__temp {
-    font-size: 2.25rem;
-  }
-
-  .hourly-now__high {
-    font-size: 0.94rem;
-  }
-
-  .hourly-now__low {
-    font-size: 0.82rem;
-  }
-
-  .hourly-now__feels {
-    font-size: 0.82rem;
+    font-size: 2.15rem;
   }
 
   .hourly-now__icon {
-    width: 50px;
-    height: 50px;
+    width: 48px;
+    height: 48px;
+  }
+
+  .hourly-now__stat {
+    padding: 0.42rem 0.56rem;
+  }
+
+  .hourly-now__stat-value {
+    font-size: 0.84rem;
   }
 
   .current-weather__arc {

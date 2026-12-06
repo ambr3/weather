@@ -15,6 +15,10 @@ const App = {
     const m = Utils.safeGet('chartMode', 'temp');
     return ['temp', 'rain', 'solar'].includes(m) ? m : 'temp';
   })(),
+  chartRange: (() => {
+    const r = Utils.safeGet('chartRange', '1d');
+    return ['1d', '7d', '14d'].includes(r) ? r : '1d';
+  })(),
   lastCity: (() => {
     const c = Utils.safeGet('lastCity', null);
     return c == null ? null : String(c).slice(0, 80);
@@ -169,6 +173,7 @@ const App = {
     });
 
     UI.setChartMode(this.chartMode);
+    UI.setChartRange(this.chartRange);
 
     this.$('locationBtn').addEventListener('click', () => this.useLocation());
 
@@ -181,7 +186,7 @@ const App = {
 
     this.$('clearDataBtn').addEventListener('click', async () => {
       if (!window.confirm('Erase all local data and cached forecasts?')) return;
-      const keys = ['units', 'windUnit', 'visUnit', 'pressUnit', 'chartMode', 'rememberPlace', 'lastCity', 'lastCountry', 'lastLat', 'lastLon', 'lastPlaceAt', 'weatherCache', 'ssc.pref_key_night_mode', 'seclusa.settings'];
+      const keys = ['units', 'windUnit', 'visUnit', 'pressUnit', 'chartMode', 'chartRange', 'rememberPlace', 'lastCity', 'lastCountry', 'lastLat', 'lastLon', 'lastPlaceAt', 'weatherCache', 'ssc.pref_key_night_mode', 'seclusa.settings'];
       keys.forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} });
       try { if (window.Store && window.Store.clearAll) window.Store.clearAll(); } catch (e) {}
       this._last = null;
@@ -248,7 +253,7 @@ const App = {
 
     window.addEventListener('resize', Utils.debounce(() => {
       if (!this._last) return;
-      UI.renderHourlyChart(this._last.weather.hourly, this._last.units);
+      UI.renderHourlyChart(this._last.weather.hourly, this._last.units, this._last.weather.daily);
       UI._updateHourlyScroll();
       if (this._last.lat != null && this._last.lon != null) {
         UI.renderWindCompass(this._last.lat, this._last.lon, UI._compassWindLabel || '', UI._compassWindDir, UI._compassGustLabel || '', UI._compassTodayWind || '');
