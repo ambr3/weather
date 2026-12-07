@@ -355,11 +355,9 @@ Object.assign(UI, {
 
     // Now → forward only (no past hours).
     // Now stays selectable in the strip so tapping any hour updates the detail band above.
-    const listStart = nowIdx;
-    const stripStart = nowIdx;
     this._hourly = hourly;
-    this._hourlyStart = listStart;
-    this._hourlyCount = Math.max(0, hourly.time.length - listStart);
+    this._hourlyStart = nowIdx;
+    this._hourlyCount = Math.max(0, hourly.time.length - nowIdx);
     this._hourlyNowIdx = nowIdx;
     this._selectedHourIdx = 0;
 
@@ -372,7 +370,7 @@ Object.assign(UI, {
 
     const dayGroups = [];
     let cur = null;
-    for (let idx = stripStart; idx < hourly.time.length; idx++) {
+    for (let idx = nowIdx; idx < hourly.time.length; idx++) {
       const dateKey = String(hourly.time[idx]).slice(0, 10);
       if (!cur || cur.key !== dateKey) {
         cur = { key: dateKey, indices: [] };
@@ -416,7 +414,7 @@ Object.assign(UI, {
           : (hourly.is_day && hourly.is_day[idx] != null ? hourly.is_day[idx] : 1));
       const icon = WeatherIcons.get(iconCode, isDay);
       const rain = pop != null && pop > 0 ? `${Math.round(pop)}%` : '';
-      const modalI = idx - listStart;
+      const modalI = idx - nowIdx;
       return `
         <div class="hourly-strip__hour${isNow ? ' hourly-strip__hour--now' : ''}${modalI === this._selectedHourIdx ? ' is-selected' : ''}"
              role="button" data-i="${modalI}" tabindex="0" aria-pressed="${modalI === this._selectedHourIdx}"
@@ -443,7 +441,7 @@ Object.assign(UI, {
         });
       }
       g.indices.forEach((idx) => {
-        const modalI = idx - listStart;
+        const modalI = idx - nowIdx;
         items.push({ kind: 'hour', dayIdx, modalI, html: hourFor(idx) });
       });
     });

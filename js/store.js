@@ -192,7 +192,6 @@
       }
     }
     writeJSON(KEY_SETTINGS, stored);
-    return getSettings();
   }
 
   function getTheme() {
@@ -243,7 +242,6 @@
 
   function setData(value) {
     writeJSON(KEY_DATA, isPlainObject(value) ? value : {});
-    return getData();
   }
 
   function patchData(patch) {
@@ -254,7 +252,7 @@
         else next[k] = patch[k];
       }
     }
-    return setData(next);
+    setData(next);
   }
 
   /** Removes everything the app owns via Store keys, and nothing else. */

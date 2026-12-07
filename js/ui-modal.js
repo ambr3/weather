@@ -41,8 +41,7 @@ Object.assign(UI, {
   },
 
   _toggleForecastRow(row, idx) {
-    const fScroll = this.$('forecastCards');
-    if (!fScroll || !row) return;
+    if (!row) return;
     const wasOpen = row.classList.contains('is-open');
     this._collapseForecastRows();
     if (wasOpen) return;
@@ -68,11 +67,8 @@ Object.assign(UI, {
     const pair = Utils.dayNightTemps(d, this._forecastHourly, idx, this._tz);
     const feelsHigh = pair.feelsHigh != null ? Utils.formatTemp(pair.feelsHigh, units) : null;
     const feelsLow = pair.feelsLow != null ? Utils.formatTemp(pair.feelsLow, units) : null;
-    const feelsHighRaw = pair.feelsHigh;
     const feelsVal = feelsHigh != null && feelsLow != null
-      ? (feelsHighRaw != null
-          ? `<span class="temp-tone-${Utils.getTempTone(feelsHighRaw, units)}">${this._esc(feelsHigh)} / ${this._esc(feelsLow)}</span>`
-          : this._esc(`${feelsHigh} / ${feelsLow}`))
+      ? `<span class="temp-tone-${Utils.getTempTone(pair.feelsHigh, units)}">${this._esc(feelsHigh)} / ${this._esc(feelsLow)}</span>`
       : '—';
 
     const outlook = this.dayOutlook(date, d, this._forecastHourly);

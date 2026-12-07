@@ -1,7 +1,7 @@
 const CACHE_PREFIX = 'seclusaweather-';
-const VERSION = 'v0.9.14';
+const VERSION = 'v0.9.15';
 const CACHE_NAME = CACHE_PREFIX + VERSION;
-const ASSET_VER = '0.9.14';
+const ASSET_VER = '0.9.15';
 const NETWORK_TIMEOUT_MS = 8000;
 
 function withTimeout(promise, ms) {
@@ -48,9 +48,6 @@ const STATIC_ASSETS = [
   `./js/offline.js?v=${ASSET_VER}`,
   './manifest.json',
   './assets/icons/pwa-192.png',
-  './assets/icons/pwa-512.png',
-  './assets/icons/pwa-maskable-192.png',
-  './assets/icons/pwa-maskable-512.png',
   './assets/fonts/dm-sans-latin-400-normal.woff2',
   './assets/fonts/dm-sans-latin-600-normal.woff2',
   './assets/fonts/dm-sans-latin-700-normal.woff2',
@@ -93,29 +90,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
       const results = await Promise.allSettled(STATIC_ASSETS.map((url) => cache.add(url)));
-      const core = [
-        './',
-        './index.html',
-        './offline.html',
-        `./seclusa-base.css?v=${ASSET_VER}`,
-        `./css/style.css?v=${ASSET_VER}`,
-        `./css/responsive.css?v=${ASSET_VER}`,
-        `./js/config.js?v=${ASSET_VER}`,
-        `./js/theme-boot.js?v=${ASSET_VER}`,
-        `./js/store.js?v=${ASSET_VER}`,
-        `./js/theme.js?v=${ASSET_VER}`,
-        `./js/utils.js?v=${ASSET_VER}`,
-        `./js/icons.js?v=${ASSET_VER}`,
-        `./js/api.js?v=${ASSET_VER}`,
-        `./js/ui.js?v=${ASSET_VER}`,
-        `./js/ui-current.js?v=${ASSET_VER}`,
-        `./js/ui-details.js?v=${ASSET_VER}`,
-        `./js/ui-forecast.js?v=${ASSET_VER}`,
-        `./js/ui-modal.js?v=${ASSET_VER}`,
-        `./js/ui-chart.js?v=${ASSET_VER}`,
-        `./js/app.js?v=${ASSET_VER}`,
-        `./js/offline.js?v=${ASSET_VER}`,
-      ];
+      const core = STATIC_ASSETS.slice(0, 21);
       const failedCore = results.some((r, i) => r.status === 'rejected' && core.includes(STATIC_ASSETS[i]));
       if (failedCore) throw new Error('core precache failed');
     }).then(() => self.skipWaiting())

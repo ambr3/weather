@@ -23,7 +23,7 @@ Object.assign(UI, {
     let padL = 58;
 
     const modePillsMarkup = this.CHART_MODES.map((m) =>
-      `<button type="button" class="hourly-chart__mode hourly-chart__mode--${m}${m === mode ? ' is-active' : ''}" role="tab" aria-selected="${m === mode}" data-mode="${m}">${this._chartModeShort(m)}</button>`
+      `<button type="button" class="hourly-chart__mode${m === mode ? ' is-active' : ''}" role="tab" aria-selected="${m === mode}" data-mode="${m}">${this._chartModeShort(m)}</button>`
     ).join('');
     const rangePillsMarkup = this.CHART_RANGES.map((r) =>
       `<button type="button" class="hourly-chart__range${r === range ? ' is-active' : ''}" role="tab" aria-selected="${r === range}" data-range="${r}">${this._chartRangeShort(r)}</button>`
@@ -408,7 +408,6 @@ Object.assign(UI, {
       const barH = (cfg.cells && has1) ? Math.max(2, ((v1 - minT) / span) * ih) : 0;
       const color1 = has1 ? (cfg.tempGrad ? Utils.getTempColor(v1, units) : cfg.color) : '#26C6DA';
       scrubItems.push({
-        i,
         x: px,
         y1,
         y2,
@@ -424,7 +423,7 @@ Object.assign(UI, {
       });
     }
     this._chartState = {
-      W, H, padL, padR, padT, padB, ih,
+      W,
       isCells: !!cfg.cells,
       items: scrubItems,
     };
@@ -457,20 +456,9 @@ Object.assign(UI, {
           ${cfg.legend.map((l) => `<span class="hourly-chart__legend-item"><span class="hourly-chart__legend-swatch hourly-chart__legend-swatch--${l.swatch}"></span>${l.label}</span>`).join('')}
         </div>` : ''}
       <div class="hourly-chart__hint"><svg class="hourly-card__hinticon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/><path d="M15 6l6 6-6 6"/></svg><span>Swipe to change chart</span></div>`;
-
-    const modes = container.querySelector('.hourly-chart__modes');
-    const activeMode = container.querySelector('.hourly-chart__mode.is-active');
-    if (modes && activeMode && modes.scrollWidth > modes.clientWidth) {
-      const mr = modes.getBoundingClientRect();
-      const cr = activeMode.getBoundingClientRect();
-      if (cr.left < mr.left || cr.right > mr.right) {
-        modes.scrollLeft += (cr.left - mr.left) - (mr.width - cr.width) / 2;
-      }
-    }
   },
 
   setChartMode(mode) {
-    if (mode === 'dew') mode = 'temp';
     this._chartMode = this.CHART_MODES.includes(mode) ? mode : 'temp';
   },
 

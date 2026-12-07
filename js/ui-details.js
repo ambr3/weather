@@ -43,8 +43,6 @@ Object.assign(UI, {
     const todayKey = this._todayDateKey();
     const todayIdx = (d.time && d.time.length) ? Math.max(0, d.time.indexOf(todayKey)) : 0;
 
-    const boxes = [];
-
     const precipNow = Utils.formatPrecip(c.precipitation, units) || (units === 'imperial' ? '0 in' : '0 mm');
     const outlook = (d.time && d.time[todayIdx]) ? this.dayOutlook(d.time[todayIdx], d, data.hourly) : null;
     const popToday = outlook ? outlook.pop : null;
@@ -199,17 +197,16 @@ Object.assign(UI, {
       </div>
     `).join('');
 
-    boxes.push(`
-      <div class="detail-box detail-box--conditions">
-        <div class="conditions-grid">
-          ${conditionsGrid}
-          ${aqiBlock}
-          ${pollenBlock}
+    container.innerHTML = `
+      <div class="detail-grid">
+        <div class="detail-box detail-box--conditions">
+          <div class="conditions-grid">
+            ${conditionsGrid}
+            ${aqiBlock}
+            ${pollenBlock}
+          </div>
         </div>
-      </div>
-    `);
-
-    container.innerHTML = `<div class="detail-grid">${boxes.join('')}</div>`;
+      </div>`;
     const detailSec = this.$('detailSection');
     if (detailSec) detailSec.classList.remove('hidden');
     container.classList.remove('hidden');

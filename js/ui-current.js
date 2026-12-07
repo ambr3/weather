@@ -13,9 +13,6 @@ Object.assign(UI, {
       nowObs ? nowObs.snow : 0,
       nowObs ? nowObs.cloudCover : c.cloud_cover
     );
-    const temp = Utils.formatTemp(c.temperature_2m, units);
-    const feels = Utils.formatTemp(c.apparent_temperature, units);
-    const desc = Utils.getWeatherDescription(iconCode);
 
     const todayKey = this._todayDateKey();
     const ti = (d.time && d.time.length) ? Math.max(0, d.time.indexOf(todayKey)) : 0;
@@ -45,7 +42,6 @@ Object.assign(UI, {
     // Night mode follows the sun horizon, not the stale API is_day snapshot.
     const sunUp = sunOrb ? !sunOrb.below : null;
     const isDay = sunUp == null ? (c.is_day === 0 ? 0 : 1) : (sunUp ? 1 : 0);
-    const iconLive = WeatherIcons.get(iconCode, isDay);
     this._arc = {
       tz: this._tz,
       sunrise: d.sunrise && d.sunrise[ti],
@@ -59,14 +55,7 @@ Object.assign(UI, {
       isDay,
     };
 
-    this._nowSummary = {
-      temp,
-      feels,
-      desc,
-      isDay,
-      pop: nowPop != null && nowPop > 0 ? Math.round(nowPop) : null,
-      iconLive,
-    };
+    this._nowSummary = { isDay };
 
     const daylight = d.daylight_duration && d.daylight_duration[ti] != null
       ? Utils.formatDuration(d.daylight_duration[ti]) : null;

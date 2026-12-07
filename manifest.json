@@ -2,7 +2,7 @@
   "name": "Seclusa Weather",
   "short_name": "Seclusa Weather",
   "lang": "en",
-  "version": "0.9.14",
+  "version": "0.9.15",
   "description": "No tracking. No ads. No cookies.",
   "start_url": "./",
   "scope": "./",
@@ -36,22 +36,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    }
-  ],
-  "screenshots": [
-    {
-      "src": "pictures/screenshots/weather-phone.png",
-      "sizes": "495x1063",
-      "type": "image/png",
-      "form_factor": "narrow",
-      "label": "Current weather and forecast on a phone"
-    },
-    {
-      "src": "pictures/screenshots/weather-desktop.png",
-      "sizes": "1260x900",
-      "type": "image/png",
-      "form_factor": "wide",
-      "label": "Current weather and forecast on a desktop"
     }
   ]
 }

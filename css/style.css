@@ -62,8 +62,6 @@
   --font-heading: 'Sora', 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --radius: 10px;
   --radius-sm: 8px;
-  --text-shadow: none;
-  --glass-sheen: none;
 }
 
 *, *::before, *::after {
@@ -436,34 +434,24 @@ html[data-theme="dark"] .toolbar__dropdown {
 }
 
 .toolbar__option {
-  border: 0;
-  background: transparent;
+  flex: 1;
+  border: 1px solid var(--color-card-border);
+  background: var(--color-chip-bg, transparent);
   color: var(--color-text);
-  text-align: left;
-  padding: 0.5rem 0.65rem;
+  text-align: center;
+  padding: 0.42rem 0.35rem;
   border-radius: 8px;
   font-family: var(--font-body);
-  font-size: 0.88rem;
+  font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
 }
 
-.toolbar__option--chip {
-  flex: 1;
-  text-align: center;
-  padding: 0.42rem 0.35rem;
-  border: 1px solid var(--color-card-border);
-  background: var(--color-chip-bg, transparent);
-  font-size: 0.8rem;
-}
-
-.toolbar__option:hover,
-.toolbar__option--chip:hover {
+.toolbar__option:hover {
   background: var(--color-card-hover);
 }
 
-.toolbar__option[aria-checked="true"],
-.toolbar__option--chip[aria-checked="true"] {
+.toolbar__option[aria-checked="true"] {
   background: var(--color-accent);
   border-color: var(--color-accent);
   color: var(--color-accent-text);
@@ -737,7 +725,6 @@ html[data-theme="dark"] .toolbar__dropdown {
   gap: 0.6rem;
   padding-top: calc(0.75rem + env(safe-area-inset-top, 0px));
   color: var(--color-text);
-  text-shadow: var(--text-shadow);
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
@@ -832,13 +819,9 @@ html[data-theme="dark"] .toolbar__dropdown {
 html {
   --shell-bg: var(--surface, var(--color-bg-start));
   --shell-shadow: var(--shadow), 0 14px 36px -14px rgba(0, 0, 0, 0.35);
-  --grid-line: color-mix(in srgb, var(--warm) 7%, transparent);
-  --grid-wash: color-mix(in srgb, var(--warm) 5%, transparent);
 }
 
 html[data-theme="light"] {
-  --grid-line: color-mix(in srgb, var(--warm) 7%, transparent);
-  --grid-wash: color-mix(in srgb, var(--warm) 5%, transparent);
   --card-glass: color-mix(in srgb, var(--surface, #ffffff) 88%, transparent);
   --card-border-hi: color-mix(in srgb, var(--color-card-border) 84%, var(--color-text));
   --card-rim: inset 0 1px 0 rgba(255, 255, 255, 0.88);
@@ -847,53 +830,11 @@ html[data-theme="light"] {
 }
 
 html[data-theme="dark"] {
-  /* These beat seclusa-base.css on specificity, so the shared fade has to be repeated here. */
-  --grid-line: color-mix(in srgb, var(--warm) 9%, transparent);
-  --grid-wash: color-mix(in srgb, var(--warm) 6%, transparent);
   --card-glass: color-mix(in srgb, var(--color-card) 84%, transparent);
   --card-border-hi: color-mix(in srgb, var(--color-card-border) 78%, #ffffff);
   --card-rim: inset 0 1px 0 rgba(255, 255, 255, 0.085);
   --card-elev: 0 18px 40px -18px rgba(0, 0, 0, 0.8), 0 2px 8px -2px rgba(0, 0, 0, 0.45);
   --tile-glass: color-mix(in srgb, #ffffff 3.5%, var(--color-chip-bg));
-}
-
-/*
- * Sky paint lives on body::before (z-index: -1). Body itself must stay
- * transparent + isolated, or the lines hide behind html/body fills
- * (only a thin top strip used to leak through).
- */
-html[data-bg="grid"] body,
-html:not([data-bg]) body {
-  background-color: transparent;
-  isolation: isolate;
-}
-
-/* One fixed layer, paint only. */
-html[data-theme="light"] body::before,
-html[data-theme="dark"] body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-color: var(--color-bg-start);
-  background-image: none;
-}
-
-/* Lines theme: orange grid + soft corner blur. */
-html[data-bg="grid"] body::before,
-html:not([data-bg]) body::before {
-  background-image:
-    linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
-    radial-gradient(ellipse 95% 60% at 12% -6%, var(--grid-wash), transparent 58%),
-    radial-gradient(ellipse 70% 48% at 92% 108%, var(--grid-wash), transparent 52%);
-  background-size: 64px 64px, 64px 64px, auto, auto;
-}
-
-html[data-theme="light"] body::after,
-html[data-theme="dark"] body::after {
-  content: none;
 }
 
 /* Weather Content */
@@ -991,8 +932,8 @@ html[data-theme="dark"] body::after {
 
 .current-weather__arc {
   position: relative;
-  margin: 0.15rem auto 0;
-  width: min(100%, 340px);
+  margin: 0.1rem auto 0.15rem;
+  width: min(100%, 240px);
   aspect-ratio: 1 / 1;
   height: auto;
   z-index: 0;
@@ -1010,7 +951,6 @@ html[data-theme="dark"] body::after {
   margin: 0.35rem 0 0.4rem;
   background:
     radial-gradient(120% 90% at 50% -10%, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 55%),
-    var(--glass-sheen),
     var(--card-glass, var(--color-card));
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
@@ -1022,11 +962,6 @@ html[data-theme="dark"] body::after {
 
 .earth-section {
   margin-bottom: 1.25rem;
-}
-
-.earth-arc .current-weather__arc {
-  width: min(100%, 240px);
-  margin: 0.1rem auto 0.15rem;
 }
 
 .earth-arc__facts {
@@ -1240,17 +1175,8 @@ html[data-theme="dark"] body::after {
   box-shadow: none;
 }
 
-.current-weather__arc-sun.is-below {
-  box-shadow: none;
-}
-
 .current-weather__arc-moon.is-below {
   box-shadow: 0 0 8px 2px rgba(200, 220, 255, 0.18);
-}
-
-.current-weather__arc-sun:not(.is-below) {
-  opacity: 1;
-  box-shadow: none;
 }
 
 .current-weather__arc-moon:not(.is-below) {
@@ -1278,10 +1204,7 @@ html[data-theme="dark"] body::after {
 
 .detail-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1.1rem;
-  grid-auto-rows: auto;
-  justify-items: stretch;
+  grid-template-columns: 1fr;
   width: 100%;
   max-width: 100%;
 }
@@ -1301,10 +1224,6 @@ html[data-theme="dark"] body::after {
   max-width: 100%;
   content-visibility: auto;
   contain-intrinsic-size: 0 200px;
-}
-
-.detail-box--conditions {
-  grid-column: 1 / -1;
 }
 
 .conditions-grid {
@@ -1419,7 +1338,8 @@ html[data-theme="dark"] body::after {
 }
 
 /* Shared press + hover affordances on interactive tiles */
-.hourly-strip__hour:active, .conditions-item--press:active, .hourly-chart__mode:active, .hourly-chart__range:active {
+.conditions-item--press:active,
+.hourly-chart__mode:active {
   transform: scale(0.98);
 }
 
@@ -1498,13 +1418,8 @@ html[data-theme="dark"] body::after {
   margin-top: 0.2rem;
 }
 
-.conditions-item--wide .detail-box__chip {
-  font-size: 0.8rem;
-  padding: 0.22rem 0.6rem;
-}
-
 .detail-box__chip {
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   padding: 0.22rem 0.6rem;
   border-radius: 50px;
   background: var(--color-chip-bg, rgba(127, 127, 127, 0.14));
@@ -1904,7 +1819,6 @@ html[data-theme="light"] .detail-gauge__dot {
 
 .hourly-chart__mode {
   appearance: none;
-  flex: 1 1 0;
   min-width: 0;
   padding: 0.42rem 0.55rem;
   font-family: var(--font-body);
@@ -1933,14 +1847,7 @@ html[data-theme="light"] .detail-gauge__dot {
   outline-offset: 2px;
 }
 
-.hourly-chart__mode:active {
-  transform: scale(0.98);
-}
-
-.hourly-chart__mode.is-active,
-.hourly-chart__mode--temp.is-active,
-.hourly-chart__mode--rain.is-active,
-.hourly-chart__mode--solar.is-active {
+.hourly-chart__mode.is-active {
   color: #1a1208;
   background: var(--warm);
   border-color: transparent;
@@ -2235,12 +2142,6 @@ html[data-theme="dark"] .hourly-now[data-sky="thunder"] {
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--warm-strong);
-}
-
-.hourly-now__desc {
-  font-size: 0.92rem;
-  font-weight: 600;
-  color: var(--color-text);
 }
 
 .hourly-now__updated {
@@ -2661,11 +2562,6 @@ html[data-theme="dark"] .hourly-now__stat--accent .hourly-now__stat-value {
   margin-top: 0.15rem;
   padding: 0.35rem 0.55rem 0.55rem;
   gap: 0.28rem;
-}
-
-.hourly-strip__hint-hours,
-.hourly-strip__hint-days {
-  order: unset;
 }
 
 .hourly-strip__tabs {

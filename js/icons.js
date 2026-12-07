@@ -270,24 +270,22 @@ const WeatherIcons = {
     </g>
   `,
 
-  // Sun with optional rays. Rays are omitted when the sun is peeking from
-  // behind a cloud so only the disc shows.
-  _sunBody: (cx = 32, cy = 32, r = 13, withRays = true) => {
-    const ray = withRays ? 6 : 0;
+  // Sun disc with rays.
+  _sunBody: (cx = 32, cy = 32, r = 13) => {
+    const ray = 6;
     const s = Math.round(r * 0.7071);
     const e = Math.round((r + ray) * 0.7071);
-    const rays = withRays ? `
-      <line x1="${cx}" y1="${cy - r - ray}" x2="${cx}" y2="${cy - r}"/>
-      <line x1="${cx}" y1="${cy + r}" x2="${cx}" y2="${cy + r + ray}"/>
-      <line x1="${cx - r - ray}" y1="${cy}" x2="${cx - r}" y2="${cy}"/>
-      <line x1="${cx + r}" y1="${cy}" x2="${cx + r + ray}" y2="${cy}"/>
-      <line x1="${cx - e}" y1="${cy - e}" x2="${cx - s}" y2="${cy - s}"/>
-      <line x1="${cx + e}" y1="${cy - e}" x2="${cx + s}" y2="${cy - s}"/>
-      <line x1="${cx - e}" y1="${cy + e}" x2="${cx - s}" y2="${cy + s}"/>
-      <line x1="${cx + e}" y1="${cy + e}" x2="${cx + s}" y2="${cy + s}"/>
-    ` : '';
     return `
-      <g class="wi-rays" stroke="#FFC93C" stroke-width="2.4" stroke-linecap="round">${rays}</g>
+      <g class="wi-rays" stroke="#FFC93C" stroke-width="2.4" stroke-linecap="round">
+        <line x1="${cx}" y1="${cy - r - ray}" x2="${cx}" y2="${cy - r}"/>
+        <line x1="${cx}" y1="${cy + r}" x2="${cx}" y2="${cy + r + ray}"/>
+        <line x1="${cx - r - ray}" y1="${cy}" x2="${cx - r}" y2="${cy}"/>
+        <line x1="${cx + r}" y1="${cy}" x2="${cx + r + ray}" y2="${cy}"/>
+        <line x1="${cx - e}" y1="${cy - e}" x2="${cx - s}" y2="${cy - s}"/>
+        <line x1="${cx + e}" y1="${cy - e}" x2="${cx + s}" y2="${cy - s}"/>
+        <line x1="${cx - e}" y1="${cy + e}" x2="${cx - s}" y2="${cy + s}"/>
+        <line x1="${cx + e}" y1="${cy + e}" x2="${cx + s}" y2="${cy + s}"/>
+      </g>
       <circle class="wi-sun-disc" cx="${cx}" cy="${cy}" r="${r}" fill="#FFD93D" stroke="#F0A520" stroke-width="1.4"/>
     `;
   },
@@ -298,13 +296,13 @@ const WeatherIcons = {
     return `<g class="wi-moon"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="#F6E78B" stroke="#D9B94A" stroke-width="0.7" transform="translate(${(cx - off).toFixed(1)}, ${(cy - off).toFixed(1)}) scale(${s})"/></g>`;
   },
 
-  _sun: () => WeatherIcons._svg(`${WeatherIcons._sunBody(32, 32, 13, true)}`),
+  _sun: () => WeatherIcons._svg(`${WeatherIcons._sunBody(32, 32, 13)}`),
 
   _moon: () => WeatherIcons._svg(`${WeatherIcons._crescent(2.3, 32, 32)}`),
 
   // Code 1 - mainly clear: sun/moon prominent, small cloud in the corner.
   _sunFewCloud: () => WeatherIcons._svg(`
-    ${WeatherIcons._sunBody(30, 30, 13, true)}
+    ${WeatherIcons._sunBody(30, 30, 13)}
     ${WeatherIcons._smallCloud()}
   `),
 
@@ -315,7 +313,7 @@ const WeatherIcons = {
 
   // Code 2 - partly cloudy: sun/moon peeks from BEHIND the cloud.
   _cloudSun: () => WeatherIcons._svg(`
-    ${WeatherIcons._sunBody(45, 16, 8, true)}
+    ${WeatherIcons._sunBody(45, 16, 8)}
     ${WeatherIcons._cloud()}
   `),
 

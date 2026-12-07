@@ -211,8 +211,8 @@ const App = {
       this._suggestSeq += 1;
       this._locSeq += 1;
       this._userBusy += 1;
-      const keys = ['units', 'windUnit', 'visUnit', 'pressUnit', 'chartMode', 'chartRange', 'rememberPlace', 'lastCity', 'lastCountry', 'lastLat', 'lastLon', 'lastPlaceAt', 'weatherCache', 'ssc.pref_key_night_mode', 'seclusa.weather.settings', 'seclusa.weather.data'];
-      keys.forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} });
+      const placeKeys = ['lastCity', 'lastCountry', 'lastLat', 'lastLon', 'lastPlaceAt'];
+      placeKeys.forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} });
       try { if (window.Store && window.Store.clearAll) window.Store.clearAll(); } catch (e) {}
       this._last = null;
       this.lastCity = null;
@@ -863,27 +863,22 @@ const App = {
     if (btn) btn.setAttribute('aria-expanded', String(open));
   },
 
-  _toggleMenu(ddId, btnId) {
-    const dd = this.$(ddId);
-    const btn = this.$(btnId);
+  toggleSettingsMenu() {
+    this.hideDropdown();
+    const dd = this.$('settingsDropdown');
+    const btn = this.$('settingsMenuBtn');
     if (!dd) return;
     const open = dd.classList.contains('hidden');
     dd.classList.toggle('hidden', !open);
     if (btn) btn.setAttribute('aria-expanded', String(open));
   },
 
-  _closeMenu(ddId, btnId) {
-    const dd = this.$(ddId);
-    const btn = this.$(btnId);
+  closeSettingsMenu() {
+    const dd = this.$('settingsDropdown');
+    const btn = this.$('settingsMenuBtn');
     if (dd) dd.classList.add('hidden');
     if (btn) btn.setAttribute('aria-expanded', 'false');
   },
-
-  toggleSettingsMenu() {
-    this.hideDropdown();
-    this._toggleMenu('settingsDropdown', 'settingsMenuBtn');
-  },
-  closeSettingsMenu() { this._closeMenu('settingsDropdown', 'settingsMenuBtn'); },
 };
 
 document.addEventListener('DOMContentLoaded', () => {
