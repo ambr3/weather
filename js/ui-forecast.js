@@ -78,14 +78,15 @@ Object.assign(UI, {
     this.$('forecastCards').innerHTML = `
       <div class="forecast-card forecast-card--pager">
         <div class="forecast-card__pages">${pages.join('')}</div>
-        <div class="forecast-card__pager forecast-card__pager--stack">
+        <div class="forecast-card__pager">
           ${multiPage ? `
           <div class="forecast-card__pagerdots" role="tablist" aria-label="Forecast days">${dots}</div>
           <span class="forecast-card__pagerlabel">
             <svg class="forecast-card__pagericon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/><path d="M15 6l6 6-6 6"/></svg>
             <span class="forecast-card__pagerlead">Swipe</span>
             <span class="forecast-card__pagerrange">days 1–7</span>
-          </span>` : ''}
+          </span>
+          <span class="forecast-card__pagersep" aria-hidden="true">&middot;</span>` : ''}
           <span class="forecast-card__pagertap">Tap a day for more</span>
         </div>
       </div>
@@ -468,20 +469,16 @@ Object.assign(UI, {
         <div class="hourly-strip" aria-label="Hourly forecast from now">
           <div class="hourly-strip__win"></div>
         </div>
-        <div class="hourly-strip__pager forecast-card__pager forecast-card__pager--stack">
-          ${multiDay ? `
-          <span class="forecast-card__pagerlabel hourly-strip__hint-hours">
-            <svg class="forecast-card__pagericon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/><path d="M15 6l6 6-6 6"/></svg>
-            <span class="forecast-card__pagerlead">Swipe</span>
-            <span class="forecast-card__pagerrange">hours</span>
-          </span>
-          <div class="hourly-strip__tabs" role="tablist" aria-label="Hourly days">${tabs}</div>
-          <span class="forecast-card__pagerlabel hourly-strip__hint-days">
-            <svg class="forecast-card__pagericon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/><path d="M15 6l6 6-6 6"/></svg>
-            <span class="forecast-card__pagerlead">Swipe</span>
-            <span class="forecast-card__pagerrange">days</span>
-          </span>` : ''}
-          <span class="forecast-card__pagertap">Tap an hour for details</span>
+        <div class="forecast-card__pager hourly-strip__pager">
+          ${multiDay ? `<div class="hourly-strip__tabs" role="tablist" aria-label="Hourly days">${tabs}</div>` : ''}
+          <div class="hourly-strip__hint">
+            <span class="forecast-card__pagerlabel">
+              <svg class="forecast-card__pagericon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/><path d="M15 6l6 6-6 6"/></svg>
+              <span class="forecast-card__pagerlead">${multiDay ? 'Swipe hours &amp; days' : 'Swipe hours'}</span>
+            </span>
+            <span class="forecast-card__pagersep" aria-hidden="true">&middot;</span>
+            <span class="forecast-card__pagertap">Tap hour for details</span>
+          </div>
         </div>
       </div>
     `;

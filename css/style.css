@@ -1862,11 +1862,11 @@ html[data-theme="light"] .detail-gauge__dot {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
-  padding: 0.7rem 0 0.15rem;
-  font-size: 0.95rem;
+  gap: 0.25rem;
+  padding: 0.45rem 0 0;
+  font-size: 0.72rem;
   font-weight: 600;
-  color: var(--color-text);
+  color: var(--color-text-muted);
 }
 
 .hourly-chart__empty {
@@ -2562,22 +2562,16 @@ html[data-theme="dark"] .hourly-now__stat--accent .hourly-now__stat-value {
   pointer-events: none;
 }
 
-.hourly-strip__pager {
-  margin-top: 0.15rem;
-  padding: 0.35rem 0.55rem 0.55rem;
-  gap: 0.28rem;
-}
-
 .hourly-strip__tabs {
   display: flex;
   flex-wrap: nowrap;
-  gap: 0.28rem;
+  gap: 0.26rem;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   max-width: 100%;
-  padding: 0.1rem 0.05rem 0.2rem;
+  padding: 0.05rem 0.05rem 0.1rem;
 }
 
 .hourly-strip__tabs::-webkit-scrollbar {
@@ -2589,7 +2583,7 @@ html[data-theme="dark"] .hourly-now__stat--accent .hourly-now__stat-value {
   appearance: none;
   border: 0;
   margin: 0;
-  padding: 0.32rem 0.7rem;
+  padding: 0.28rem 0.65rem;
   border-radius: 999px;
   background: var(--color-chip-bg);
   color: var(--color-text-muted);
@@ -2637,49 +2631,14 @@ html[data-theme="dark"] .hourly-now__stat--accent .hourly-now__stat-value {
   }
 
   .hourly-strip__tab {
-    font-size: 0.78rem;
-    padding: 0.36rem 0.8rem;
+    font-size: 0.76rem;
+    padding: 0.32rem 0.75rem;
   }
 }
 
-.forecast-card__pager--stack {
-  flex-direction: column;
-  align-items: center;
-  gap: 0.18rem;
-}
-
-.forecast-card__pagerdots {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  padding: 0.05rem 0;
-}
-
-.forecast-card__pager--stack .forecast-card__pagerlabel {
-  flex-wrap: nowrap;
-  white-space: nowrap;
-  max-width: 100%;
-  margin-left: 0;
-  gap: 0.28rem;
-  font-size: 0.78rem;
-}
-
-.forecast-card__pagertap {
-  display: block;
-  width: 100%;
-  text-align: center;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  color: var(--color-text-muted);
-  line-height: 1.2;
-  padding: 0 0.25rem;
-}
-
 .hourly-card__hinticon {
-  width: 18px;
-  height: 18px;
+  width: 13px;
+  height: 13px;
   flex-shrink: 0;
   color: var(--color-accent);
 }
@@ -2737,15 +2696,41 @@ html[data-theme="dark"] .hourly-now__stat--accent .hourly-now__stat-value {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.45rem;
-  padding: 0.6rem 0.7rem;
+  flex-wrap: wrap;
+  gap: 0.12rem 0.32rem;
+  padding: 0.4rem 0.5rem;
   border-top: 1px solid var(--color-card-border);
+  font-size: 0.72rem;
+  line-height: 1.25;
+  color: var(--color-text-muted);
+}
+
+.hourly-strip__pager {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  padding: 0.36rem 0.6rem 0.44rem;
+  gap: 0.28rem;
+}
+
+.hourly-strip__hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.12rem 0.35rem;
+}
+
+.forecast-card__pagerdots {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
 }
 
 .forecast-card__pagerdot {
   position: relative;
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   border: none;
   border-radius: 50%;
   padding: 0;
@@ -2759,8 +2744,8 @@ html[data-theme="dark"] .hourly-now__stat--accent .hourly-now__stat-value {
 
 .forecast-card__pagerdot::before {
   content: '';
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--color-card-border);
   transition: background 0.15s ease, transform 0.15s ease;
@@ -2772,7 +2757,7 @@ html[data-theme="dark"] .hourly-now__stat--accent .hourly-now__stat-value {
 
 .forecast-card__pagerdot.is-active::before {
   background: var(--color-accent);
-  transform: scale(1.3);
+  transform: scale(1.25);
 }
 
 .forecast-card__pagerdot:focus-visible {
@@ -2784,19 +2769,16 @@ html[data-theme="dark"] .hourly-now__stat--accent .hourly-now__stat-value {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  row-gap: 0.1rem;
-  margin-left: 0.2rem;
-  font-size: 0.95rem;
+  white-space: nowrap;
+  gap: 0.24rem;
+  font-size: inherit;
   font-weight: 600;
-  color: var(--color-text);
-  transition: transform 0.2s ease;
+  color: var(--color-text-muted);
 }
 
 .forecast-card__pagericon {
-  width: 18px;
-  height: 18px;
+  width: 13px;
+  height: 13px;
   flex-shrink: 0;
   color: var(--color-accent);
   transition: transform 0.25s ease;
@@ -2807,17 +2789,23 @@ html[data-theme="dark"] .hourly-now__stat--accent .hourly-now__stat-value {
 }
 
 .forecast-card__pagerlead {
-  font-size: 0.95rem;
   font-weight: 600;
-  color: var(--color-text);
+  color: var(--color-text-muted);
 }
 
 .forecast-card__pagerrange {
-  font-size: 0.95rem;
-  font-weight: 800;
-  color: var(--color-accent);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.forecast-card__pagersep {
+  opacity: 0.55;
+}
+
+.forecast-card__pagertap {
+  font-weight: 600;
+  color: var(--color-text-muted);
+  white-space: nowrap;
 }
 
 .forecast-card__row {

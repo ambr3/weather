@@ -500,7 +500,7 @@ const UI = {
       maxWind: maxWind ? `${Math.round(maxWind.v)} ${windUnit} at ${fmt(maxWind.k)}` : null,
       maxGust: maxGust ? `${Math.round(maxGust.v)} ${windUnit} at ${fmt(maxGust.k)}` : null,
       minWind: minWind ? `${Math.round(minWind.v)} ${windUnit} at ${fmt(minWind.k)}` : null,
-      prevailing: dom != null ? Utils.getWindDirection(dom) : null,
+      prevailing: dom != null ? Utils.getWindDirection(dom, true) : null,
     };
   },
 

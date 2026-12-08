@@ -247,9 +247,9 @@ Object.assign(UI, {
     const dirDeg = windDir != null && Number.isFinite(Number(windDir))
       ? Math.round(((Number(windDir) % 360) + 360) % 360)
       : null;
-    const fromDir = dirDeg != null ? Utils.getWindDirection(dirDeg) : null;
+    const fromDir = dirDeg != null ? Utils.getWindDirection(dirDeg, true) : null;
     const toDeg = dirDeg != null ? (dirDeg + 180) % 360 : null;
-    const toDir = toDeg != null ? Utils.getWindDirection(toDeg) : null;
+    const toDir = toDeg != null ? Utils.getWindDirection(toDeg, true) : null;
 
     const ticks = [];
     for (let d = 0; d < 360; d += 15) {

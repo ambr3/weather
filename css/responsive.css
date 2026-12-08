@@ -285,6 +285,10 @@
   #settingsMenuBtn span {
     display: none;
   }
+
+  .forecast-card__pager:not(.hourly-strip__pager) .forecast-card__pagersep {
+    display: none;
+  }
 }
 
 @media (max-width: 360px) {

@@ -358,10 +358,13 @@ const Utils = {
     return Number.isFinite(wall) ? wall - epoch : 0;
   },
 
-  getWindDirection(deg) {
+  getWindDirection(deg, detailed = false) {
     if (deg == null || deg === '' || typeof deg === 'boolean' || !Number.isFinite(Number(deg))) return '—';
-    const dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
-    return dirs[((Math.round(Number(deg) / 22.5) % 16) + 16) % 16];
+    const dirs = detailed
+      ? ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']
+      : ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+    const n = dirs.length;
+    return dirs[((Math.round(Number(deg) / (360 / n)) % n) + n) % n];
   },
 
   formatWind(speed, deg, unitCode) {
@@ -369,7 +372,7 @@ const Utils = {
     const unit = this.getWindUnit(unitCode);
     const rounded = Math.round(Number(speed));
     if (deg == null || deg === '' || typeof deg === 'boolean' || !Number.isFinite(Number(deg))) return `${rounded} ${unit}`;
-    return `${rounded} ${unit} ${this.getWindDirection(deg)} · ${Math.round(Number(deg))}°`;
+    return `${rounded} ${unit} ${this.getWindDirection(deg)}`;
   },
 
   getWindUnit(code) {
