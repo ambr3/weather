@@ -117,30 +117,24 @@ const UI = {
     return idx;
   },
 
-  _syncStatusBar() {
-    const bar = this.$('statusBar');
-    if (!bar) return;
-    const upd = this.$('lastUpdated');
-    const clk = this.$('placeClock');
-    const hasUpd = upd && !upd.classList.contains('hidden');
-    const hasClk = clk && !clk.classList.contains('hidden');
-    bar.classList.toggle('hidden', !(hasUpd || hasClk));
-  },
-
   _clearActivePlace() {
     this._activePlaceLabel = '';
     const searchSec = this.$('searchSection');
-    const clk = this.$('placeClock');
-    if (clk) {
-      clk.textContent = '';
-      clk.classList.add('hidden');
+    const meta = this.$('searchMeta');
+    const upd = this.$('lastUpdated');
+    if (upd) {
+      upd.textContent = '';
+      upd.classList.add('hidden');
     }
-    this._syncStatusBar();
+    if (meta) meta.classList.add('hidden');
+    const input = this.$('searchInput');
+    if (input && document.activeElement !== input) input.value = '';
     if (searchSec) searchSec.classList.remove('has-place');
   },
 
   _setActivePlace(cityName, country) {
     const searchSec = this.$('searchSection');
+    const meta = this.$('searchMeta');
     if (!cityName) {
       this._clearActivePlace();
       return;
@@ -148,21 +142,8 @@ const UI = {
     const placeLabel = country ? `${cityName}, ${country}` : cityName;
     this._activePlaceLabel = placeLabel;
     const input = this.$('searchInput');
-    if (input && document.activeElement !== input) {
-      input.value = placeLabel;
-    }
-    const clk = this.$('placeClock');
-    if (clk) {
-      const localClock = this._tz ? Utils.formatClock(new Date(), this._tz) : '';
-      if (localClock) {
-        clk.textContent = localClock;
-        clk.classList.remove('hidden');
-      } else {
-        clk.textContent = '';
-        clk.classList.add('hidden');
-      }
-    }
-    this._syncStatusBar();
+    if (input && document.activeElement !== input) input.value = placeLabel;
+    if (meta) meta.classList.remove('hidden');
     if (searchSec) searchSec.classList.add('has-place');
   },
 
@@ -243,8 +224,10 @@ const UI = {
     const el = this.$('lastUpdated');
     const current = this.$('currentUpdated');
     if (!Number.isFinite(ts)) {
-      if (el) el.classList.add('hidden');
-      this._syncStatusBar();
+      if (el) {
+        el.textContent = '';
+        el.classList.add('hidden');
+      }
       return;
     }
     this._dataUpdatedAt = ts;
@@ -261,7 +244,6 @@ const UI = {
       el.textContent = label;
       el.classList.remove('hidden');
     }
-    this._syncStatusBar();
     if (current) current.textContent = `Updated ${Utils.formatClock(d)}`;
   },
 
@@ -341,12 +323,6 @@ const UI = {
     if (!content || content.classList.contains('hidden')) return;
     if (Number.isFinite(this._dataUpdatedAt)) {
       this.setUpdatedAt(this._dataUpdatedAt);
-    }
-    const clockEl = this.$('placeClock');
-    if (clockEl && this._tz) {
-      clockEl.textContent = Utils.formatClock(new Date(), this._tz);
-      clockEl.classList.remove('hidden');
-      this._syncStatusBar();
     }
     if (!this._arc) return;
     const { tz, sunrise, sunset, moonrise, moonset, nextMoonrise, sunR, moonR, weatherCode } = this._arc;

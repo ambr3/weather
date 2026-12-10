@@ -18,7 +18,7 @@ Object.assign(UI, {
 
     const W = Math.max(320, container.clientWidth || 600);
     const H = 320;
-    const padR = 18, padT = 30, padB = 48;
+    const padR = 18, padT = 30, padB = 72;
     const ih = H - padT - padB;
     let padL = 58;
 
@@ -254,30 +254,28 @@ Object.assign(UI, {
 
     let xlabels = '';
     const drawnBoxes = [];
-    const measureW = (txt) => {
-      try { return this._getMeasureCtx().measureText(txt).width; } catch (e) { return txt.length * 10.5; }
-    };
-    const anchorFor = (px) => (px > W - 36 ? 'end' : (px < padL + 10 ? 'start' : 'middle'));
+    const xLabelSize = 12;
+    const xLabelY = H - 6;
     const tryAddXLabel = (px, txt) => {
       const text = String(txt || '');
       if (!text) return false;
-      const anchor = anchorFor(px);
-      const w = measureW(text);
-      const left = anchor === 'start' ? px : (anchor === 'end' ? px - w : px - w / 2);
-      const right = left + w;
-      const pad = 16;
+      // Vertical labels: collision is the narrow glyph width around each tick.
+      const halfW = xLabelSize * 0.55;
+      const left = px - halfW;
+      const right = px + halfW;
+      const pad = 3;
       if (drawnBoxes.some(([l, r]) => !(right + pad <= l || left >= r + pad))) return false;
       drawnBoxes.push([left, right]);
-      xlabels += `<text x="${px.toFixed(1)}" y="${H - 12}" text-anchor="${anchor}" font-size="18" font-weight="600" fill="currentColor" fill-opacity="0.9">${this._esc(text)}</text>`;
+      xlabels += `<text x="${px.toFixed(1)}" y="${xLabelY}" text-anchor="start" dominant-baseline="middle" transform="rotate(-90 ${px.toFixed(1)} ${xLabelY})" font-size="${xLabelSize}" font-weight="600" fill="currentColor" fill-opacity="0.9">${this._esc(text)}</text>`;
       return true;
     };
     if (isHourly) {
-      const minGap = 76;
-      const labelStep = [6, 8, 12, 24].find((s) => (iw * s) / Math.max(1, points - 1) >= minGap) || 24;
+      const minGap = 22;
+      const labelStep = [1, 2, 3, 4, 6, 8, 12].find((s) => (iw * s) / Math.max(1, points - 1) >= minGap) || 12;
       for (let i = 0; i < points; i += labelStep) {
         tryAddXLabel(pos(i), labels[i]);
       }
-      if (labelStep < 24) {
+      if (labelStep > 1) {
         let midnightIdx = -1;
         for (let i = 1; i < times1d.length; i++) {
           if (String(times1d[i] || '').slice(11, 13) === '00') { midnightIdx = i; break; }
@@ -287,7 +285,7 @@ Object.assign(UI, {
         }
       }
     } else {
-      const minGap = range === '14d' ? 104 : 68;
+      const minGap = 18;
       const denom = Math.max(1, points - 1);
       const labelStep = [1, 2, 3, 4, 5, 7].find((s) => (iw * s) / denom >= minGap) || 7;
       for (let i = 0; i < points; i += labelStep) {

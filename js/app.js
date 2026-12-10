@@ -38,7 +38,6 @@ const App = {
   _weatherSeq: 0,
   _searchSeq: 0,
   _suggestSeq: 0,
-  _locSeq: 0,
   _userBusy: 0,
   _blurTimer: null,
   _last: null,
@@ -138,10 +137,11 @@ const App = {
       if (this._blurTimer) { clearTimeout(this._blurTimer); this._blurTimer = null; }
       const input = this.$('searchInput');
       if (input && UI._activePlaceLabel && input.value === UI._activePlaceLabel) {
-        input.select();
+        input.value = '';
+        this.hideDropdown();
         return;
       }
-      const q = input.value.trim();
+      const q = input ? input.value.trim() : '';
       if (q.length >= 2 && this.dropdownResults.length) this.showDropdownList();
     });
 
@@ -191,8 +191,6 @@ const App = {
     UI.setChartMode(this.chartMode);
     UI.setChartRange(this.chartRange);
 
-    this.$('locationBtn').addEventListener('click', () => this.useLocation());
-
     this.$('helpToggle').addEventListener('click', () => {
       this.closeSettingsMenu();
       this.toggleInstructions(true);
@@ -209,7 +207,6 @@ const App = {
       this._weatherSeq += 1;
       this._searchSeq += 1;
       this._suggestSeq += 1;
-      this._locSeq += 1;
       this._userBusy += 1;
       const placeKeys = ['lastCity', 'lastCountry', 'lastLat', 'lastLon', 'lastPlaceAt'];
       placeKeys.forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} });
@@ -345,7 +342,7 @@ const App = {
       }
     }
 
-    // No silent default location — wait for search, locate, or a restored cache.
+    // No silent default place — wait for search or a restored cache.
     if (navigator.onLine && Number.isFinite(this.lastLat) && Number.isFinite(this.lastLon)) {
       this.startAutoRefresh();
       this.refreshSilently();
@@ -475,7 +472,7 @@ const App = {
     const lon = this.lastLon;
     const units = this.units;
     const windUnit = this.windUnit;
-    const city = this.lastCity || 'Current Location';
+    const city = this.lastCity || 'Saved place';
     const country = this.lastCountry || '';
     try {
       const [weather, aq] = await Promise.all([
@@ -643,7 +640,6 @@ const App = {
 
   async searchCity(city) {
     const searchId = ++this._searchSeq;
-    this._locSeq += 1; /* drop stale locate errors so they cannot wipe this search */
     this._userBusy += 1;
     UI.showLoading();
     try {
@@ -676,14 +672,14 @@ const App = {
       country = country || this._last.country || '';
     }
     if (Number.isFinite(lat) && Number.isFinite(lon)) {
-      const label = name || 'Current Location';
+      const label = name || 'Saved place';
       this.loadWeather(lat, lon, label, country, label, opts)
         .catch((e) => { console.debug('Background load failed:', e); });
     } else if (name) {
       this.searchCity(name)
         .catch((e) => { console.debug('Background load failed:', e); });
     } else {
-      UI.showError('Search for a city or use your location to refresh.');
+      UI.showError('Search for a city to refresh.');
     }
   },
 
@@ -691,7 +687,6 @@ const App = {
     lat = Math.round(lat * 100) / 100;
     lon = Math.round(lon * 100) / 100;
     this._userBusy++;
-    this._locSeq += 1; /* locate error must not wipe a newer successful load */
     const seq = ++this._weatherSeq;
     const reqUnits = this.units;
     const reqWind = this.windUnit;
@@ -801,53 +796,6 @@ const App = {
     } finally {
       this._userBusy = Math.max(0, this._userBusy - 1);
     }
-  },
-
-  async useLocation() {
-    if (!navigator.geolocation) {
-      UI.showError('Geolocation is not supported by your browser.');
-      return;
-    }
-    const locId = ++this._locSeq;
-    // Drop an in-flight city search so its first hit cannot replace this location.
-    this._searchSeq += 1;
-    this._suggestSeq += 1;
-    this._userBusy += 1;
-    this.hideDropdown();
-
-    let released = false;
-    const release = () => {
-      if (released) return;
-      released = true;
-      this._userBusy = Math.max(0, this._userBusy - 1);
-    };
-
-    UI.showLoading();
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        try {
-          const { latitude: lat, longitude: lon } = pos.coords;
-          if (locId !== this._locSeq) return;
-          await this.loadWeather(lat, lon, 'Current Location', '', 'Current Location');
-        } catch (err) {
-          if (locId === this._locSeq) UI.showError(err && err.message ? err.message : 'Something went wrong.');
-        } finally {
-          release();
-        }
-      },
-      (err) => {
-        release();
-        if (locId !== this._locSeq) return;
-        const timedOut = err && err.code === 3;
-        const denied = err && err.code === 1;
-        UI.showError(timedOut
-          ? 'Location request timed out. Please search for a city.'
-          : denied
-            ? 'Location access denied. Please search for a city.'
-            : 'Your location is unavailable. Please search for a city.');
-      },
-      { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }
-    );
   },
 
   $(id) {

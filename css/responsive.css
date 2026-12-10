@@ -27,6 +27,22 @@
     padding: 0 1rem;
   }
 
+  .search-meta {
+    max-width: 48%;
+    gap: 7px;
+    padding: 3px 2px;
+  }
+
+  .search-updated {
+    font-size: 0.6rem;
+    padding: 0.18rem 0.48rem;
+  }
+
+  .search-hint {
+    font-size: 0.55rem;
+    padding-bottom: 0.02rem;
+  }
+
   .weather-content {
     padding: 0 1rem max(2rem, calc(1.5rem + env(safe-area-inset-bottom)));
   }
@@ -288,6 +304,25 @@
 
   .forecast-card__pager:not(.hourly-strip__pager) .forecast-card__pagersep {
     display: none;
+  }
+
+  .search-meta {
+    max-width: 50%;
+    gap: 6px;
+  }
+
+  .search-updated {
+    font-size: 0.56rem;
+    padding: 0.16rem 0.42rem;
+  }
+
+  .search-hint {
+    font-size: 0.52rem;
+  }
+
+  .search-field {
+    padding: 0.36rem 0.45rem 0.36rem 0.85rem;
+    gap: 0.4rem;
   }
 }
 

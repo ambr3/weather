@@ -577,7 +577,7 @@ html[data-theme="dark"] .toolbar__dropdown {
   color: var(--color-text-muted);
 }
 
-/* Search bar (also displays the active town name) */
+/* Search bar — place in the field; update chip rides inside the same chrome */
 .search-section {
   max-width: 640px;
   margin: 0 auto 0.85rem;
@@ -591,7 +591,7 @@ html[data-theme="dark"] .toolbar__dropdown {
 
 .search-section.has-place {
   max-width: 900px;
-  margin-bottom: 0.65rem;
+  margin-bottom: 0.55rem;
 }
 
 .search-box {
@@ -608,22 +608,41 @@ html[data-theme="dark"] .toolbar__dropdown {
   min-width: 0;
 }
 
-.search-input {
+.search-field {
   flex: 1;
   min-width: 0;
-  padding: 0.82rem 1.15rem;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.4rem 0.55rem 0.4rem 1.05rem;
   border: 1px solid var(--card-border-hi, var(--color-card-border));
   border-radius: var(--radius);
   background: var(--card-glass, var(--shell-bg, var(--surface, var(--color-card))));
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
+  box-shadow: var(--card-rim, none), var(--shadow);
+  transition: border-color 0.25s ease, background-color 0.35s ease, box-shadow 0.25s ease;
+}
+
+.search-field:focus-within {
+  border-color: var(--color-accent);
+  background: var(--color-card);
+  box-shadow: 0 0 0 3px var(--accent-tint, rgba(0,0,0,0.1)), var(--shadow);
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.54rem 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--color-text);
   font-family: var(--font-heading);
   font-size: 1.05rem;
   font-weight: 600;
   outline: none;
-  box-shadow: var(--card-rim, none), var(--shadow);
-  transition: border-color 0.25s ease, background-color 0.35s ease, box-shadow 0.25s ease;
+  box-shadow: none;
   -webkit-appearance: none;
 }
 
@@ -634,9 +653,55 @@ html[data-theme="dark"] .toolbar__dropdown {
 }
 
 .search-input:focus {
-  border-color: var(--color-accent);
-  background: var(--color-card);
-  box-shadow: 0 0 0 3px var(--accent-tint, rgba(0,0,0,0.1)), var(--shadow);
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.search-meta {
+  flex: 0 1 auto;
+  max-width: 46%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 2px;
+  pointer-events: none;
+}
+
+.search-updated {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: var(--color-chip-bg);
+  border: 1px solid var(--color-card-border);
+  font-size: 0.64rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.search-hint {
+  padding: 0 0.2rem 0.04rem;
+  font-size: 0.58rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  opacity: 0.8;
+}
+
+.search-field:focus-within .search-hint {
+  opacity: 0.4;
 }
 
 /* Search Dropdown */
@@ -687,11 +752,11 @@ html[data-theme="dark"] .toolbar__dropdown {
   color: var(--color-text-muted);
 }
 
-.search-btn,
-.location-btn {
+.search-btn {
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 0 1.1rem;
   background: var(--shell-bg, var(--surface, var(--color-card)));
   border: 1px solid var(--color-card-border);
   color: var(--color-text);
@@ -701,16 +766,7 @@ html[data-theme="dark"] .toolbar__dropdown {
   transition: background-color 0.35s ease, transform 0.2s, box-shadow 0.25s ease, border-color 0.25s ease;
 }
 
-.search-btn {
-  padding: 0 1.1rem;
-}
-
-.location-btn {
-  padding: 0 0.85rem;
-}
-
-.search-btn:hover,
-.location-btn:hover {
+.search-btn:hover {
   background: var(--color-card-hover);
   transform: scale(1.03);
   box-shadow: 0 0 0 3px var(--accent-tint, rgba(0, 0, 0, 0.1)), var(--shadow);
@@ -849,51 +905,6 @@ html[data-theme="dark"] {
   opacity: 0;
   transform: translateY(10px);
   transition: opacity 0.4s ease, transform 0.4s ease;
-}
-
-.status-bar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 0 auto 0.85rem;
-}
-
-.status-bar__updated,
-.status-bar__clock {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.36rem;
-  padding: 0.26rem 0.72rem;
-  border-radius: 999px;
-  background: var(--card-glass, var(--color-chip-bg));
-  border: 1px solid var(--card-border-hi, var(--color-card-border));
-  font-size: 0.74rem;
-  color: var(--color-text-muted);
-  white-space: nowrap;
-}
-
-.status-bar__updated {
-  font-weight: 500;
-  letter-spacing: 0.03em;
-}
-
-.status-bar__clock {
-  font-family: var(--font-heading);
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--color-text);
-  font-variant-numeric: tabular-nums;
-}
-
-.status-bar__clock::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--warm);
-  box-shadow: 0 0 8px var(--warm-glow);
 }
 
 .weather-content--visible {
