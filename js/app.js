@@ -117,6 +117,7 @@ const App = {
 
     const debouncedSearch = Utils.debounce((q) => this.showDropdown(q), 280);
     this.$('searchInput').addEventListener('input', (e) => {
+      UI.syncSearchChrome();
       const q = e.target.value.trim();
       if (q.length < 2) { this.hideDropdown(); return; }
       debouncedSearch(q);
@@ -128,6 +129,7 @@ const App = {
       if (input && !input.value.trim() && UI._activePlaceLabel) {
         input.value = UI._activePlaceLabel;
       }
+      UI.syncSearchChrome();
       if (this._blurTimer) clearTimeout(this._blurTimer);
       this._blurTimer = setTimeout(() => {
         this.hideDropdown();
@@ -138,9 +140,11 @@ const App = {
       const input = this.$('searchInput');
       if (input && UI._activePlaceLabel && input.value === UI._activePlaceLabel) {
         input.value = '';
+        UI.syncSearchChrome();
         this.hideDropdown();
         return;
       }
+      UI.syncSearchChrome();
       const q = input ? input.value.trim() : '';
       if (q.length >= 2 && this.dropdownResults.length) this.showDropdownList();
     });

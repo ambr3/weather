@@ -241,9 +241,6 @@ Object.assign(UI, {
     if (windSec) windSec.classList.remove('hidden');
     section.classList.remove('hidden');
 
-    const cityName = UI._compassCityName ? this._esc(UI._compassCityName) : '';
-    const country = UI._compassCountry ? this._esc(UI._compassCountry) : '';
-
     const dirDeg = windDir != null && Number.isFinite(Number(windDir))
       ? Math.round(((Number(windDir) % 360) + 360) % 360)
       : null;
@@ -252,14 +249,20 @@ Object.assign(UI, {
     const toDir = toDeg != null ? Utils.getWindDirection(toDeg, true) : null;
 
     const ticks = [];
-    for (let d = 0; d < 360; d += 15) {
+    for (let d = 0; d < 360; d += 10) {
       const r = (d * Math.PI) / 180;
-      const major = d % 45 === 0;
-      const len = major ? 7 : 3;
+      const cardinal = d % 90 === 0;
+      const major = !cardinal && d % 45 === 0;
+      const mid = !cardinal && !major && d % 30 === 0;
+      const len = cardinal ? 8.5 : major ? 6.2 : mid ? 4.2 : 2.6;
+      const sw = cardinal ? 2.4 : major ? 1.8 : mid ? 1.25 : 0.95;
+      const op = cardinal ? 0.95 : major ? 0.72 : mid ? 0.48 : 0.28;
+      const stroke = cardinal ? 'var(--warm, #e08a3c)' : 'currentColor';
       ticks.push(
-        `<line x1="${(50 + Math.sin(r) * 42).toFixed(2)}" y1="${(50 - Math.cos(r) * 42).toFixed(2)}"` +
-        ` x2="${(50 + Math.sin(r) * (42 - len)).toFixed(2)}" y2="${(50 - Math.cos(r) * (42 - len)).toFixed(2)}"` +
-        ` stroke="currentColor" stroke-opacity="${major ? 0.85 : 0.45}" stroke-width="${major ? 2.2 : 1.1}"/>`
+        `<line class="weather-compass__tick${cardinal ? ' weather-compass__tick--cardinal' : ''}"` +
+        ` x1="${(50 + Math.sin(r) * 43.2).toFixed(2)}" y1="${(50 - Math.cos(r) * 43.2).toFixed(2)}"` +
+        ` x2="${(50 + Math.sin(r) * (43.2 - len)).toFixed(2)}" y2="${(50 - Math.cos(r) * (43.2 - len)).toFixed(2)}"` +
+        ` stroke="${stroke}" stroke-opacity="${op}" stroke-width="${sw}" stroke-linecap="round"/>`
       );
     }
 
@@ -267,19 +270,21 @@ Object.assign(UI, {
       const r = (d * Math.PI) / 180;
       const major = d % 90 === 0;
       const label = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][d / 45];
-      const x = 50 + Math.sin(r) * 29;
-      const y = 50 - Math.cos(r) * 29;
+      const x = 50 + Math.sin(r) * 28.2;
+      const y = 50 - Math.cos(r) * 28.2;
       const north = label === 'N';
-      return `<text x="${x.toFixed(2)}" y="${(y + 3.4).toFixed(2)}" text-anchor="middle"` +
-        ` font-size="${major ? 10 : 6.5}" font-weight="${major ? 800 : 600}"` +
-        ` fill="${north ? 'var(--color-accent)' : 'currentColor'}" opacity="${north ? 1 : (major ? 1 : 0.72)}">${label}</text>`;
+      return `<text class="weather-compass__label${north ? ' weather-compass__label--n' : major ? ' weather-compass__label--major' : ''}"` +
+        ` x="${x.toFixed(2)}" y="${(y + 3.2).toFixed(2)}" text-anchor="middle"` +
+        ` font-size="${north ? 11.5 : major ? 9.5 : 6.2}" font-weight="${north ? 800 : major ? 750 : 600}"` +
+        ` fill="${north ? 'var(--warm, #e08a3c)' : 'currentColor'}" opacity="${north ? 1 : (major ? 0.95 : 0.62)}">${label}</text>`;
     }).join('');
 
     const arrow = dirDeg != null
-      ? `<g class="weather-compass__needle" transform="rotate(${toDeg} 50 50)">
-           <line x1="50" y1="50" x2="50" y2="68" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.35"/>
-           <line x1="50" y1="50" x2="50" y2="20" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
-           <polygon points="50,6 56,20 44,20" fill="currentColor"/>
+      ? `<g class="weather-compass__needle" transform="rotate(${toDeg} 50 50)" filter="url(#compassNeedleGlow)">
+           <line x1="50" y1="50" x2="50" y2="70" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity="0.28"/>
+           <line x1="50" y1="52" x2="50" y2="22" stroke="var(--color-text, #fff)" stroke-width="3.6" stroke-linecap="round"/>
+           <polygon points="50,5.5 57.2,22.5 42.8,22.5" fill="var(--color-text, #fff)"/>
+           <polygon points="50,9.5 54.2,21.2 45.8,21.2" fill="#ffffff" opacity="0.35"/>
         </g>`
       : '';
 
@@ -295,21 +300,41 @@ Object.assign(UI, {
     container.innerHTML = `
       <div class="weather-compass">
         <div class="weather-compass__wind">
-          <span class="weather-compass__now-label">Wind now</span>
           <span class="weather-compass__wind-speed">${safeWind}</span>
           ${safeGust ? `<span class="weather-compass__gust">Gusts ${safeGust}</span>` : ''}
-          ${dirDeg != null ? `<span class="weather-compass__wind-dir">From ${this._esc(fromDir)}</span>` : ''}
         </div>
         <div class="weather-compass__rose">
           <svg viewBox="0 0 100 100" class="weather-compass__svg" role="img"
                aria-label="${dirDeg != null ? this._esc(`Wind from ${fromDir}, blowing toward ${toDir}`) : 'Wind direction not available'}">
-            <circle cx="50" cy="50" r="47" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.6"/>
-            <circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" stroke-opacity="0.12" stroke-width="1"/>
+            <defs>
+              <radialGradient id="compassFace" cx="50%" cy="42%" r="62%">
+                <stop offset="0%" stop-color="var(--warm, #e08a3c)" stop-opacity="var(--compass-face-warm, 0.18)"/>
+                <stop offset="42%" stop-color="var(--color-card-hover, #2a2a2a)" stop-opacity="0.55"/>
+                <stop offset="100%" stop-color="var(--color-card, #1a1a1a)" stop-opacity="0.95"/>
+              </radialGradient>
+              <radialGradient id="compassRim" cx="50%" cy="50%" r="50%">
+                <stop offset="78%" stop-color="var(--warm, #e08a3c)" stop-opacity="0"/>
+                <stop offset="92%" stop-color="var(--warm, #e08a3c)" stop-opacity="var(--compass-rim-warm, 0.45)"/>
+                <stop offset="100%" stop-color="var(--warm, #e08a3c)" stop-opacity="0.08"/>
+              </radialGradient>
+              <filter id="compassNeedleGlow" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="1.15" result="blur"/>
+                <feMerge>
+                  <feMergeNode in="blur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
+            </defs>
+            <circle cx="50" cy="50" r="48.2" fill="url(#compassFace)"/>
+            <circle cx="50" cy="50" r="48.2" fill="url(#compassRim)"/>
+            <circle cx="50" cy="50" r="47" fill="none" stroke="var(--warm-edge, rgba(224,138,60,0.45))" stroke-width="1.8"/>
+            <circle cx="50" cy="50" r="39.5" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
+            <circle cx="50" cy="50" r="22" fill="none" stroke="currentColor" stroke-opacity="0.08" stroke-width="0.9" stroke-dasharray="1.6 2.4"/>
             ${ticks}
             ${cardinals}
             ${arrow}
-            <circle cx="50" cy="50" r="4.6" fill="var(--color-card, currentColor)" stroke="var(--color-accent)" stroke-width="1.6"/>
-            <circle cx="50" cy="50" r="1.6" fill="var(--color-accent)"/>
+            <circle cx="50" cy="50" r="5.4" fill="var(--color-card, #1a1a1a)" stroke="var(--color-text, #fff)" stroke-width="2"/>
+            <circle cx="50" cy="50" r="2.2" fill="var(--color-text, #fff)"/>
           </svg>
         </div>
         ${safeToday ? `
@@ -320,10 +345,6 @@ Object.assign(UI, {
           ${safeToday.minWind ? `<span class="weather-compass__stat"><span class="weather-compass__stat-label">Calmest</span><span class="weather-compass__stat-value">${safeToday.minWind}</span></span>` : ''}
           ${safeToday.prevailing ? `<span class="weather-compass__stat"><span class="weather-compass__stat-label">Prevailing</span><span class="weather-compass__stat-value">From ${safeToday.prevailing}</span></span>` : ''}
         </div>` : ''}
-        <div class="weather-compass__location">
-          <div class="weather-compass__city">${cityName}${country ? `<span class="weather-compass__country">${country}</span>` : ''}</div>
-          ${Number.isFinite(Number(lat)) && Number.isFinite(Number(lon)) ? `<div class="weather-compass__coords">${Number(lat).toFixed(2)}&deg;, ${Number(lon).toFixed(2)}&deg;</div>` : ''}
-        </div>
       </div>
     `;
   },

@@ -130,6 +130,7 @@ const UI = {
     const input = this.$('searchInput');
     if (input && document.activeElement !== input) input.value = '';
     if (searchSec) searchSec.classList.remove('has-place');
+    this.syncSearchChrome();
   },
 
   _setActivePlace(cityName, country) {
@@ -145,6 +146,14 @@ const UI = {
     if (input && document.activeElement !== input) input.value = placeLabel;
     if (meta) meta.classList.remove('hidden');
     if (searchSec) searchSec.classList.add('has-place');
+    this.syncSearchChrome();
+  },
+
+  syncSearchChrome() {
+    const input = this.$('searchInput');
+    const field = input && input.closest('.search-field');
+    if (!field) return;
+    field.classList.toggle('is-blank', !input.value.trim());
   },
 
   showLoading() {
@@ -236,10 +245,10 @@ const UI = {
     const d = new Date(ts);
     const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     let label;
-    if (mins < 1) label = 'Updated just now';
-    else if (mins < 60) label = `Updated ${mins} min ago`;
-    else if (mins < 60 * 24) label = `Last refreshed at ${time}`;
-    else label = `Last refreshed ${d.toLocaleDateString([], { day: 'numeric', month: 'short' })} at ${time}`;
+    if (mins < 1) label = 'just now';
+    else if (mins < 60) label = `${mins} min ago`;
+    else if (mins < 60 * 24) label = time;
+    else label = d.toLocaleDateString([], { day: 'numeric', month: 'short' });
     if (el) {
       el.textContent = label;
       el.classList.remove('hidden');
@@ -294,9 +303,10 @@ const UI = {
     if (hemi) hemi.setAttribute('transform', isNight ? 'rotate(180 50 50)' : '');
     // Day: S toward Day mark (top), N toward Night (bottom), E=rise (left), W=set (right).
     // Night: same relative to paint after the 180° disc flip.
+    // Sit just outside the photo globe rim so NESW stay readable.
     const pos = isNight
-      ? { N: [50, 30.2], S: [50, 72.2], E: [70.8, 51.2], W: [29.2, 51.2] }
-      : { N: [50, 72.2], S: [50, 30.2], E: [29.2, 51.2], W: [70.8, 51.2] };
+      ? { N: [50, 24.5], S: [50, 77.5], E: [76.5, 51.2], W: [23.5, 51.2] }
+      : { N: [50, 77.5], S: [50, 24.5], E: [23.5, 51.2], W: [76.5, 51.2] };
     ['N', 'S', 'E', 'W'].forEach((k) => {
       const el = document.getElementById(`earthMark${k}`);
       if (!el) return;
@@ -307,7 +317,21 @@ const UI = {
 
   _setOrbPositions(sun, moon) {
     const parts = [];
-    if (sun) parts.push(`--sun-x:${sun.left}%`, `--sun-y:${sun.top}%`);
+    if (sun) {
+      const angle = Math.atan2(sun.left - 50, 50 - sun.top) * (180 / Math.PI);
+      const rad = (angle * Math.PI) / 180;
+      const lx = 50 + Math.sin(rad) * 38;
+      const ly = 50 - Math.cos(rad) * 38;
+      const lit = sun.below ? 0.22 : 1;
+      parts.push(
+        `--sun-x:${sun.left}%`,
+        `--sun-y:${sun.top}%`,
+        `--sun-angle:${angle.toFixed(2)}deg`,
+        `--sun-lx:${lx.toFixed(2)}%`,
+        `--sun-ly:${ly.toFixed(2)}%`,
+        `--sun-lit:${lit}`
+      );
+    }
     if (moon) parts.push(`--moon-x:${moon.left}%`, `--moon-y:${moon.top}%`);
     if (parts.length) Utils.dynCSS.set('orbs', `:root{${parts.join(';')}}`);
   },

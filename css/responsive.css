@@ -28,14 +28,12 @@
   }
 
   .search-meta {
-    max-width: 48%;
-    gap: 7px;
-    padding: 3px 2px;
+    max-width: 42%;
   }
 
   .search-updated {
-    font-size: 0.6rem;
-    padding: 0.18rem 0.48rem;
+    font-size: 0.68rem;
+    padding: 0;
   }
 
   .search-hint {
@@ -48,8 +46,8 @@
   }
 
   .hourly-now {
-    padding: 0.9rem 1rem 0.95rem;
-    gap: 0.7rem;
+    padding: 0.7rem 0.85rem 0.75rem;
+    gap: 0.5rem;
   }
 
   .hourly-now__temp {
@@ -78,11 +76,11 @@
   }
 
   .forecast-card__row-main {
-    padding: 0.75rem 0.9rem;
+    padding: 0.5rem 0.75rem;
   }
 
   .forecast-card__drawer-content {
-    padding: 0.68rem 0.9rem 0.85rem;
+    padding: 0.5rem 0.75rem 0.65rem;
   }
 
   .section-title {
@@ -137,8 +135,8 @@
   }
 
   .hourly-now {
-    padding: 0.85rem 0.85rem 0.9rem;
-    gap: 0.65rem;
+    padding: 0.65rem 0.75rem 0.7rem;
+    gap: 0.45rem;
   }
 
   .hourly-now__temp {
@@ -159,7 +157,7 @@
   }
 
   .hourly-now__stat {
-    padding: 0.42rem 0.56rem;
+    padding: 0.35rem 0.48rem;
   }
 
   .hourly-now__stat-value {
@@ -167,7 +165,7 @@
   }
 
   .earth-arc {
-    padding: 0.7rem 0.7rem 0.8rem;
+    padding: 0.5rem 0.6rem 0.55rem;
   }
 
   .earth-arc .current-weather__arc {
@@ -212,16 +210,16 @@
   }
 
   .detail-box {
-    padding: 1.2rem 1.3rem;
+    padding: 0.7rem 0.75rem;
   }
 
   .forecast-card__row-main {
-    padding: 0.65rem 0.7rem;
-    gap: 0.45rem;
+    padding: 0.45rem 0.65rem;
+    gap: 0.4rem;
   }
 
   .forecast-card__drawer-content {
-    padding: 0.62rem 0.7rem 0.8rem;
+    padding: 0.45rem 0.65rem 0.6rem;
   }
 
   .forecast-card__kv-v {
@@ -307,13 +305,12 @@
   }
 
   .search-meta {
-    max-width: 50%;
-    gap: 6px;
+    max-width: 46%;
   }
 
   .search-updated {
-    font-size: 0.56rem;
-    padding: 0.16rem 0.42rem;
+    font-size: 0.62rem;
+    padding: 0;
   }
 
   .search-hint {
@@ -328,12 +325,12 @@
 
 @media (max-width: 360px) {
   .forecast-card__row-main {
-    padding: 0.6rem 0.65rem;
-    gap: 0.35rem;
+    padding: 0.4rem 0.55rem;
+    gap: 0.32rem;
   }
 
   .forecast-card__drawer-content {
-    padding: 0.56rem 0.65rem 0.72rem;
+    padding: 0.4rem 0.55rem 0.55rem;
   }
 
   .forecast-card__day {

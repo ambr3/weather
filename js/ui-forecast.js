@@ -170,9 +170,6 @@ Object.assign(UI, {
       : (h.temperature_2m && h.temperature_2m[idx] != null ? Utils.formatTemp(h.temperature_2m[idx], units) : '—');
     const tempRaw = nowVals && nowVals.tempRaw != null ? nowVals.tempRaw : (h.temperature_2m && h.temperature_2m[idx]);
     const tempTone = tempRaw != null ? Utils.getTempTone(tempRaw, units) : null;
-    const dewPoint = nowVals && nowVals.dew != null
-      ? nowVals.dew
-      : (h.dew_point_2m && h.dew_point_2m[idx] != null ? Utils.formatTemp(h.dew_point_2m[idx], units) : null);
     const feels = nowVals && nowVals.feels != null
       ? nowVals.feels
       : (h.apparent_temperature && h.apparent_temperature[idx] != null ? Utils.formatTemp(h.apparent_temperature[idx], units) : null);
@@ -180,6 +177,9 @@ Object.assign(UI, {
     const feelsVal = feels != null
       ? (feelsRaw != null ? `<span class="temp-tone-${Utils.getTempTone(feelsRaw, units)}">${this._esc(feels)}</span>` : feels)
       : null;
+    const dewPoint = nowVals && nowVals.dew != null
+      ? nowVals.dew
+      : (h.dew_point_2m && h.dew_point_2m[idx] != null ? Utils.formatTemp(h.dew_point_2m[idx], units) : null);
     const pop = isNow && nowVals ? nowVals.pop : this._meaningfulHourPop(h, idx);
     const precip = nowVals && nowVals.precip != null ? nowVals.precip : (h.precipitation ? h.precipitation[idx] : 0);
     const snow = nowVals && nowVals.snow != null ? nowVals.snow : (h.snowfall ? h.snowfall[idx] : 0);

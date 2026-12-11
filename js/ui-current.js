@@ -69,16 +69,10 @@ Object.assign(UI, {
     const sunStatus = sunOrb ? (sunOrb.below ? 'Below horizon' : 'Above horizon') : null;
     const moonStatus = moonOrb ? (moonOrb.below ? 'Below horizon' : 'Above horizon') : null;
     const phaseLine = [phaseName, phaseIllum].filter(Boolean).join(' · ');
-    const sunSpan = (sunrise !== '—' && sunset !== '—')
-      ? `${sunrise} → ${sunset}`
-      : (sunrise !== '—' ? sunrise : (sunset !== '—' ? sunset : null));
-    const moonSpan = (moonrise !== '—' && moonset !== '—')
-      ? `${moonrise} → ${moonset}`
-      : (moonrise !== '—' ? moonrise : (moonset !== '—' ? moonset : null));
 
-    const row = (label, value, tone = '') => (
+    const row = (label, value) => (
       value
-        ? `<div class="earth-arc__row${tone ? ` earth-arc__row--${tone}` : ''}"><dt>${this._esc(label)}</dt><dd>${this._esc(value)}</dd></div>`
+        ? `<div class="earth-arc__row"><dt>${this._esc(label)}</dt><dd>${this._esc(value)}</dd></div>`
         : ''
     );
     const panel = (title, rowsHtml, tone = '') => {
@@ -90,8 +84,13 @@ Object.assign(UI, {
         </section>`;
     };
 
+    const sunRise = sunrise !== '—' ? sunrise : null;
+    const sunSet = sunset !== '—' ? sunset : null;
+    const moonRise = moonrise !== '—' ? moonrise : null;
+    const moonSet = moonset !== '—' ? moonset : null;
     const sunPanel = panel('Sun', [
-      row('Rise–set', sunSpan),
+      row('Rise', sunRise),
+      row('Set', sunSet),
       row('Now', sunStatus),
       row('Daylight', daylight),
       row('Sunshine', sunshine),
@@ -99,8 +98,9 @@ Object.assign(UI, {
       row('Solar', solarSum),
     ].join(''), 'sun');
     const moonPanel = panel('Moon', [
-      row('Phase', phaseLine, 'phase'),
-      row('Rise–set', moonSpan),
+      row('Phase', phaseLine),
+      row('Rise', moonRise),
+      row('Set', moonSet),
       row('Now', moonStatus),
     ].join(''), 'moon');
 
@@ -136,56 +136,22 @@ Object.assign(UI, {
       arcHost.innerHTML = `
       <div class="current-weather__arc" aria-hidden="true">
         <svg class="current-weather__arc-svg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
-          <defs>
-            <radialGradient id="earthDayGlow" cx="50%" cy="28%" r="75%">
-              <stop offset="0%" stop-color="#d4efff"/>
-              <stop offset="28%" stop-color="#5bb4ef"/>
-              <stop offset="65%" stop-color="#1a6fbf"/>
-              <stop offset="100%" stop-color="#0a3a6e"/>
-            </radialGradient>
-            <radialGradient id="earthNightGlow" cx="50%" cy="72%" r="75%">
-              <stop offset="0%" stop-color="#1a2744"/>
-              <stop offset="55%" stop-color="#0a101c"/>
-              <stop offset="100%" stop-color="#02050c"/>
-            </radialGradient>
-            <clipPath id="earthClip">
-              <circle cx="50" cy="50" r="26"/>
-            </clipPath>
-          </defs>
           <circle class="current-weather__orbit current-weather__orbit--sun" cx="50" cy="50" r="${SUN_R}" fill="none"/>
           <circle class="current-weather__orbit current-weather__orbit--moon" cx="50" cy="50" r="${MOON_R}" fill="none"/>
-          <g class="current-weather__earth" id="earthDisc">
-            <circle cx="50" cy="50" r="28.4" class="current-weather__earth-glow" fill="rgba(110,190,255,0.18)"/>
-            <circle cx="50" cy="50" r="27.2" class="current-weather__earth-atm"/>
-            <circle cx="50" cy="50" r="26.6" class="current-weather__earth-rim"/>
-            <!-- Day half on top by default; rotate 180° at night so dark (+stars) is on top. -->
-            <g id="earthHemispheres" clip-path="url(#earthClip)">
-              <circle cx="50" cy="50" r="26" fill="url(#earthNightGlow)"/>
-              <g id="earthStars" class="current-weather__earth-stars">
-                <circle cx="30" cy="62" r="0.42" fill="#fff" opacity="0.75"/>
-                <circle cx="38" cy="70" r="0.32" fill="#fff" opacity="0.55"/>
-                <circle cx="46" cy="58" r="0.28" fill="#fff" opacity="0.45"/>
-                <circle cx="54" cy="74" r="0.38" fill="#fff" opacity="0.7"/>
-                <circle cx="62" cy="64" r="0.3" fill="#fff" opacity="0.5"/>
-                <circle cx="70" cy="72" r="0.35" fill="#fff" opacity="0.65"/>
-                <circle cx="34" cy="78" r="0.25" fill="#fff" opacity="0.4"/>
-                <circle cx="58" cy="82" r="0.28" fill="#fff" opacity="0.48"/>
-                <circle cx="42" cy="86" r="0.22" fill="#fff" opacity="0.35"/>
-                <circle cx="66" cy="56" r="0.26" fill="#fff" opacity="0.42"/>
-              </g>
-              <g id="earthLitHalf">
-                <path d="M24,50 A26,26 0 0 1 76,50 Z" fill="url(#earthDayGlow)"/>
-                <path d="M24,50 A26,26 0 0 1 76,50 Z" fill="rgba(255,255,255,0.10)"/>
-              </g>
-            </g>
-            <circle cx="50" cy="50" r="26" class="current-weather__earth-edge" fill="none"/>
-            <!-- Compass on the disc; positions swap with night flip (text stays upright). -->
-            <text class="current-weather__compass" id="earthMarkN" x="50" y="72.2" text-anchor="middle" dominant-baseline="middle">N</text>
-            <text class="current-weather__compass" id="earthMarkS" x="50" y="30.2" text-anchor="middle" dominant-baseline="middle">S</text>
-            <text class="current-weather__compass" id="earthMarkE" x="29.2" y="51.2" text-anchor="middle" dominant-baseline="middle">E</text>
-            <text class="current-weather__compass" id="earthMarkW" x="70.8" y="51.2" text-anchor="middle" dominant-baseline="middle">W</text>
-          </g>
+          <line class="current-weather__horizon" x1="8" y1="50" x2="92" y2="50"/>
+          <text class="current-weather__compass" id="earthMarkN" x="50" y="77.5" text-anchor="middle" dominant-baseline="middle">N</text>
+          <text class="current-weather__compass" id="earthMarkS" x="50" y="24.5" text-anchor="middle" dominant-baseline="middle">S</text>
+          <text class="current-weather__compass" id="earthMarkE" x="23.5" y="51.2" text-anchor="middle" dominant-baseline="middle">E</text>
+          <text class="current-weather__compass" id="earthMarkW" x="76.5" y="51.2" text-anchor="middle" dominant-baseline="middle">W</text>
         </svg>
+        <div class="current-weather__underworld" aria-hidden="true"></div>
+        <div class="current-weather__globe-stack" id="earthDisc">
+          <img class="current-weather__globe current-weather__globe--night" src="./assets/icons/earth-globe-night.jpg" alt="" width="208" height="208" decoding="async">
+          <img class="current-weather__globe current-weather__globe--day" src="./assets/icons/earth-globe-day.jpg" alt="" width="208" height="208" decoding="async">
+          <span class="current-weather__globe-lit" aria-hidden="true"></span>
+          <span class="current-weather__globe-terminator" aria-hidden="true"></span>
+          <span class="current-weather__globe-bloom" aria-hidden="true"></span>
+        </div>
         <div class="current-weather__arc-orb current-weather__arc-sun${sunOrb && sunOrb.below ? ' is-below' : ''}${sunOrb ? '' : ' is-hidden'}">${WeatherIcons._sun()}</div>
         <div class="current-weather__arc-orb current-weather__arc-moon${moonOrb && moonOrb.below ? ' is-below' : ''}${moonOrb ? '' : ' is-hidden'}">${WeatherIcons._moon()}</div>
       </div>
