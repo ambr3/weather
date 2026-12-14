@@ -1129,10 +1129,8 @@ html[data-theme="dark"] {
   border-radius: 50%;
   overflow: hidden;
   isolation: isolate;
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--warm, #e08a3c) 28%, transparent),
-    0 0 26px -2px color-mix(in srgb, var(--warm, #e08a3c) calc(var(--sun-lit, 1) * 42%), transparent),
-    0 10px 22px -12px rgba(0, 0, 0, 0.7);
+  /* Ring only — soft glow + drop shadow smear past the disc. */
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--warm, #e08a3c) 40%, transparent);
   z-index: 2;
 }
 
@@ -1247,40 +1245,50 @@ html[data-theme="dark"] {
 }
 
 .current-weather__horizon {
-  stroke: color-mix(in srgb, var(--warm, #e08a3c) 55%, #fff);
-  stroke-width: 0.55;
+  stroke: #ffe0a8;
+  stroke-width: 0.95;
   stroke-linecap: round;
-  stroke-dasharray: 1.4 1.8;
-  opacity: 0.42;
+  stroke-dasharray: 2.2 1.4;
+  opacity: 0.95;
+  filter:
+    drop-shadow(0 0 0.7px rgba(0, 0, 0, 1))
+    drop-shadow(0 0 1.4px color-mix(in srgb, var(--warm, #e08a3c) 80%, transparent));
+}
+
+.current-weather__horizon-label {
+  font-family: var(--font-heading), system-ui, sans-serif;
+  font-size: 3.6px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  fill: #ffe0a8;
+  opacity: 0.95;
+  pointer-events: none;
+  paint-order: stroke fill;
+  stroke: rgba(0, 0, 0, 0.75);
+  stroke-width: 0.45px;
 }
 
 .current-weather__underworld {
-  position: absolute;
-  left: 4%;
-  right: 4%;
-  top: 50%;
-  bottom: 2%;
-  border-radius: 0 0 50% 50% / 0 0 28% 28%;
-  pointer-events: none;
-  z-index: 0;
-  background:
-    linear-gradient(
-      to bottom,
-      transparent 0%,
-      color-mix(in srgb, var(--color-card, #111) 18%, transparent) 22%,
-      color-mix(in srgb, #02050c 55%, transparent) 100%
-    );
-  opacity: 0.35;
-  transition: opacity 0.7s ease;
-}
-
-.earth-arc--night .current-weather__underworld {
-  opacity: 0.92;
+  display: none;
 }
 
 .earth-arc--night .current-weather__horizon {
-  opacity: 0.72;
-  stroke: color-mix(in srgb, var(--warm, #e08a3c) 70%, #fff);
+  opacity: 1;
+  stroke: #fff0c8;
+  filter:
+    drop-shadow(0 0 0.8px rgba(0, 0, 0, 1))
+    drop-shadow(0 0 1.6px color-mix(in srgb, var(--warm, #e08a3c) 90%, transparent));
+}
+
+.earth-arc--night .current-weather__horizon-label {
+  fill: #fff0c8;
+  stroke: rgba(0, 0, 0, 0.7);
+}
+
+html[data-theme="light"] .current-weather__horizon-label {
+  fill: #0a0a0a;
+  stroke: rgba(255, 255, 255, 0.9);
 }
 
 .current-weather__compass {
@@ -1364,22 +1372,10 @@ html[data-theme="dark"] {
 }
 
 .earth-arc--night .current-weather__globe-stack {
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--warm, #e08a3c) 22%, transparent),
-    0 0 18px -4px color-mix(in srgb, var(--warm, #e08a3c) 28%, transparent),
-    0 12px 24px -14px rgba(0, 0, 0, 0.85);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--warm, #e08a3c) 32%, transparent);
 }
 
 /* Light mode: no soft glow/bloom — those read as muddy blur on white cards. */
-html[data-theme="light"] .current-weather__underworld {
-  opacity: 0;
-  background: none;
-}
-
-html[data-theme="light"] .earth-arc--night .current-weather__underworld {
-  opacity: 0;
-}
-
 html[data-theme="light"] .current-weather__globe-stack,
 html[data-theme="light"] .earth-arc--night .current-weather__globe-stack {
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--warm, #c45e12) 55%, transparent);
@@ -1823,23 +1819,15 @@ html[data-theme="light"] .detail-gauge__dot {
   position: relative;
   width: min(248px, 70vw);
   max-width: 268px;
-  padding: 0.4rem;
+  padding: 0;
   border-radius: 50%;
-  background:
-    radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--warm, #e08a3c) 22%, transparent), transparent 58%),
-    radial-gradient(circle at 50% 50%, var(--color-card-hover), transparent 72%);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--warm, #e08a3c) 28%, transparent),
-    0 0 28px -4px var(--warm-glow, rgba(224, 138, 60, 0.4)),
-    0 14px 28px -18px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 color-mix(in srgb, var(--warm, #e08a3c) 18%, transparent);
+  background: none;
+  box-shadow: none;
 }
 
 html[data-theme="light"] .weather-compass__rose {
-  background: transparent;
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--warm, #c45e12) 12%, transparent),
-    0 6px 14px -12px rgba(0, 0, 0, 0.1);
+  background: none;
+  box-shadow: none;
 }
 
 html[data-theme="light"] .weather-compass__svg #compassFace stop:first-child {
@@ -1857,24 +1845,43 @@ html[data-theme="light"] .weather-compass__svg #compassFace stop:nth-child(3) {
   stop-color: #ffffff;
 }
 
-html[data-theme="light"] .weather-compass__svg #compassRim stop:nth-child(2) {
-  stop-opacity: var(--compass-rim-warm, 0.06);
-}
-
-html[data-theme="light"] .weather-compass__svg #compassRim stop:nth-child(3) {
-  stop-opacity: 0.02;
-}
-
 .weather-compass__svg {
   display: block;
   width: 100%;
   height: auto;
   color: var(--color-text-muted);
-  filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--color-text) 8%, transparent));
+}
+
+.weather-compass__label {
+  font-family: var(--font-heading), system-ui, sans-serif;
+  fill: currentColor;
+  opacity: 0.62;
+  pointer-events: none;
+  paint-order: stroke fill;
+  stroke: rgba(0, 0, 0, 0.55);
+  stroke-width: 0.35px;
+}
+
+.weather-compass__label--major {
+  fill: var(--color-text);
+  opacity: 0.95;
+}
+
+.weather-compass__label--n {
+  fill: var(--warm, #e08a3c);
+  opacity: 1;
+}
+
+.weather-compass__north {
+  fill: var(--warm, #e08a3c);
+}
+
+html[data-theme="light"] .weather-compass__label {
+  stroke: rgba(255, 255, 255, 0.85);
 }
 
 .weather-compass__needle {
-  color: var(--color-text);
+  color: var(--color-text-muted);
 }
 
 .weather-compass__location {

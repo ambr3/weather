@@ -138,7 +138,8 @@ Object.assign(UI, {
         <svg class="current-weather__arc-svg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
           <circle class="current-weather__orbit current-weather__orbit--sun" cx="50" cy="50" r="${SUN_R}" fill="none"/>
           <circle class="current-weather__orbit current-weather__orbit--moon" cx="50" cy="50" r="${MOON_R}" fill="none"/>
-          <line class="current-weather__horizon" x1="8" y1="50" x2="92" y2="50"/>
+          <line class="current-weather__horizon" x1="1" y1="50" x2="99" y2="50"/>
+          <text class="current-weather__horizon-label" x="50" y="47.2" text-anchor="middle" dominant-baseline="middle">Horizon</text>
           <text class="current-weather__compass" id="earthMarkN" x="50" y="77.5" text-anchor="middle" dominant-baseline="middle">N</text>
           <text class="current-weather__compass" id="earthMarkS" x="50" y="24.5" text-anchor="middle" dominant-baseline="middle">S</text>
           <text class="current-weather__compass" id="earthMarkE" x="23.5" y="51.2" text-anchor="middle" dominant-baseline="middle">E</text>
