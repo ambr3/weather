@@ -12,6 +12,7 @@
   --color-chip-bg: var(--surface-2, #f2f2f2);
   --font-body: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-heading: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --pill-on: #bdbdbd; /* selected pill: softer than pure white */
   --radius: 20px;
   --radius-sm: 14px;
 }
@@ -1696,12 +1697,12 @@ html[data-theme="light"] .current-weather__compass {
 
   .hourly-chart__mode.is-active:hover {
     color: #111;
-    background: #fff;
+    background: var(--pill-on);
   }
 
   .hourly-chart__range.is-active:hover {
-    color: var(--color-accent-text);
-    background: var(--color-accent);
+    color: #111;
+    background: var(--pill-on);
   }
 }
 
@@ -2178,8 +2179,8 @@ html[data-theme="light"] .weather-compass__label {
 }
 
 .hourly-chart__range.is-active {
-  color: var(--color-accent-text);
-  background: var(--color-accent);
+  color: #111;
+  background: var(--pill-on);
 }
 
 .hourly-chart__mode {
@@ -2214,7 +2215,7 @@ html[data-theme="light"] .weather-compass__label {
 
 .hourly-chart__mode.is-active {
   color: #111;
-  background: #fff;
+  background: var(--pill-on);
   border-color: transparent;
   box-shadow: none;
 }
@@ -2868,8 +2869,8 @@ html[data-theme="dark"] .hourly-now__icon {
 }
 
 .hourly-strip__tab.is-active {
-  background: var(--color-accent);
-  color: var(--color-accent-text);
+  background: var(--pill-on);
+  color: #111;
   box-shadow: none;
 }
 
