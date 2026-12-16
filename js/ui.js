@@ -387,6 +387,7 @@ const UI = {
           const detailEl = this.$('hourlyDetail');
           if (detailEl) {
             detailEl.dataset.sky = WeatherIcons.skyMood(weatherCode, isDay);
+            detailEl.toggleAttribute('data-night', !isDay);
           }
         }
         if (this._forecastDaily && this._forecastHourly) {

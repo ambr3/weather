@@ -148,11 +148,11 @@ Object.assign(UI, {
     });
   },
 
-  _hourlyStatCell(label, value, { html = false } = {}, accent = false) {
+  _hourlyStatCell(label, value, { html = false } = {}) {
     const safeLabel = this._esc(label);
     const raw = value == null || value === '' ? '—' : value;
     const safeValue = html ? String(raw) : this._esc(String(raw));
-    return `<div class="hourly-now__stat${accent ? ' hourly-now__stat--accent' : ''}"><span class="hourly-now__stat-label">${safeLabel}</span><span class="hourly-now__stat-value">${safeValue}</span></div>`;
+    return `<div class="hourly-now__stat"><span class="hourly-now__stat-label">${safeLabel}</span><span class="hourly-now__stat-value">${safeValue}</span></div>`;
   },
 
   _hourlyDetailHTML(modalIndex) {
@@ -193,6 +193,7 @@ Object.assign(UI, {
         : (h.is_day && h.is_day[idx] != null ? h.is_day[idx] : 1));
     const icon = WeatherIcons.get(iconCode, isDay);
     this._lastSkyMood = WeatherIcons.skyMood(iconCode, isDay);
+    this._lastNight = !isDay;
     const cond = Utils.getWeatherDescription(iconCode);
     const wind = nowVals && nowVals.wind != null ? nowVals.wind : (h.wind_speed_10m && h.wind_speed_10m[idx] != null ? Math.round(h.wind_speed_10m[idx]) : null);
     const windDir = nowVals && nowVals.windDir != null ? nowVals.windDir : (h.wind_direction_10m && h.wind_direction_10m[idx] != null ? Math.round(h.wind_direction_10m[idx]) : null);
@@ -240,8 +241,7 @@ Object.assign(UI, {
       : (Utils.formatPrecip(precip, units) || rainZero);
     const feelsHtml = feels != null && feelsRaw != null;
     const hasChance = pop != null && pop > 0;
-    const hasFall = isSnow || precip > 0;
-    const cell = (label, value, opts, accent) => this._hourlyStatCell(label, value, opts, accent);
+    const cell = (label, value, opts) => this._hourlyStatCell(label, value, opts);
     const subParts = [];
     if (feels != null) subParts.push(`Feels like ${feels}`);
     subParts.push(hasChance ? `${Math.round(pop)}% chance` : 'Dry');
@@ -267,8 +267,8 @@ Object.assign(UI, {
       </div>
       <div class="hourly-now__stats">
         ${cell('Feels like', feelsVal, { html: feelsHtml })}
-        ${cell('Chance', hasChance ? `${Math.round(pop)}%` : '0%', undefined, hasChance)}
-        ${cell(fallLabel, fallText, undefined, hasFall)}
+        ${cell('Chance', hasChance ? `${Math.round(pop)}%` : '0%')}
+        ${cell(fallLabel, fallText)}
         ${cell('Humidity', humidity)}
         ${cell('Wind', windVal)}
         ${cell('Gusts', gust != null ? `${gust} ${windUnit}` : null)}
@@ -288,6 +288,7 @@ Object.assign(UI, {
     if (detailEl) {
       detailEl.innerHTML = this._hourlyDetailHTML(clamped);
       detailEl.dataset.sky = this._lastSkyMood || 'day-clear';
+      detailEl.toggleAttribute('data-night', !!this._lastNight);
     }
     this._syncHourlySelection();
     if (scrollStrip) {
@@ -459,7 +460,7 @@ Object.assign(UI, {
 
     const detailHTML = this._hourlyDetailHTML(this._selectedHourIdx);
     const detailBand = `
-      <div class="hourly-now" id="hourlyDetail" data-sky="${this._esc(this._lastSkyMood || 'day-clear')}" aria-live="polite">
+      <div class="hourly-now" id="hourlyDetail" data-sky="${this._esc(this._lastSkyMood || 'day-clear')}"${this._lastNight ? ' data-night' : ''} aria-live="polite">
         ${detailHTML}
       </div>`;
 

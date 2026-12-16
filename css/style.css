@@ -547,6 +547,57 @@ html[data-theme="dark"] .toolbar__dropdown {
   color: var(--color-text-muted);
 }
 
+.instructions__sub {
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  margin: 1rem 0 0.2rem;
+}
+
+.legend {
+  list-style: none;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.legend__swatch {
+  flex: none;
+  width: 1.9rem;
+  height: 1.3rem;
+  border-radius: 7px;
+  background: currentColor;
+  border: 1px solid var(--color-card-border);
+}
+
+.legend__name {
+  font-weight: 700;
+  min-width: 6.2rem;
+}
+
+.legend__range {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.legend__swatch--clear-day { background: #f5a623; }
+.legend__swatch--clear-night { background: #4f6ee0; }
+.legend__swatch--cloud-day { background: #38bdf8; }
+.legend__swatch--cloud-night { background: #6078ba; }
+.legend__swatch--overcast { background: #6e8aaa; }
+.legend__swatch--fog { background: #8ca0b8; }
+.legend__swatch--rain { background: #0ea5e9; }
+.legend__swatch--snow { background: #7dd3fc; }
+.legend__swatch--thunder { background: linear-gradient(135deg, #6366f1 55%, #eab308 55%); }
+
 .instructions__actions {
   margin-top: 0.9rem;
   padding-top: 0.8rem;
@@ -2310,41 +2361,42 @@ html[data-theme="light"] .hourly-chart__scrub-bar {
   transition: background 0.35s ease;
 }
 
+/* Light mode: one deep glow from the top right. */
 .hourly-now[data-sky="day-clear"] {
-  --hero-glow: rgba(245, 166, 35, 0.20);
-  --hero-glow-2: rgba(56, 189, 248, 0.11);
+  --hero-glow: rgba(160, 100, 16, 0.42);
+  --hero-glow-2: transparent;
 }
 .hourly-now[data-sky="night-clear"] {
-  --hero-glow: rgba(79, 110, 224, 0.16);
-  --hero-glow-2: rgba(56, 189, 248, 0.08);
+  --hero-glow: rgba(42, 58, 150, 0.50);
+  --hero-glow-2: transparent;
 }
 .hourly-now[data-sky="day-clouds"] {
-  --hero-glow: rgba(56, 189, 248, 0.16);
-  --hero-glow-2: rgba(245, 180, 65, 0.10);
+  --hero-glow: rgba(16, 78, 158, 0.46);
+  --hero-glow-2: transparent;
 }
 .hourly-now[data-sky="night-clouds"] {
-  --hero-glow: rgba(96, 120, 186, 0.15);
-  --hero-glow-2: rgba(71, 85, 105, 0.08);
+  --hero-glow: rgba(36, 52, 118, 0.46);
+  --hero-glow-2: transparent;
 }
 .hourly-now[data-sky="overcast"] {
-  --hero-glow: rgba(110, 138, 170, 0.15);
-  --hero-glow-2: rgba(148, 163, 184, 0.08);
+  --hero-glow: rgba(62, 78, 102, 0.40);
+  --hero-glow-2: transparent;
 }
 .hourly-now[data-sky="fog"] {
-  --hero-glow: rgba(140, 160, 184, 0.16);
-  --hero-glow-2: rgba(148, 163, 184, 0.10);
+  --hero-glow: rgba(78, 90, 108, 0.38);
+  --hero-glow-2: transparent;
 }
 .hourly-now[data-sky="rain"] {
-  --hero-glow: rgba(14, 165, 233, 0.18);
-  --hero-glow-2: rgba(59, 130, 246, 0.10);
+  --hero-glow: rgba(14, 64, 148, 0.52);
+  --hero-glow-2: transparent;
 }
 .hourly-now[data-sky="snow"] {
-  --hero-glow: rgba(125, 211, 252, 0.20);
-  --hero-glow-2: rgba(186, 230, 253, 0.12);
+  --hero-glow: rgba(48, 92, 148, 0.44);
+  --hero-glow-2: transparent;
 }
 .hourly-now[data-sky="thunder"] {
-  --hero-glow: rgba(99, 102, 241, 0.16);
-  --hero-glow-2: rgba(234, 179, 8, 0.12);
+  --hero-glow: rgba(52, 48, 138, 0.48);
+  --hero-glow-2: transparent;
 }
 
 html[data-theme="dark"] .hourly-now[data-sky="day-clear"] {
@@ -2382,6 +2434,21 @@ html[data-theme="dark"] .hourly-now[data-sky="snow"] {
 html[data-theme="dark"] .hourly-now[data-sky="thunder"] {
   --hero-glow: rgba(129, 140, 248, 0.24);
   --hero-glow-2: rgba(250, 204, 21, 0.16);
+}
+
+/* Night in dark mode: black sky with stars under the weather glow */
+html[data-theme="dark"] .hourly-now[data-night] {
+  background:
+    radial-gradient(1px 1px at 22px 34px, rgba(255, 255, 255, 0.9), transparent 100%) 0 0 / 240px 200px repeat,
+    radial-gradient(1px 1px at 96px 120px, rgba(255, 255, 255, 0.7), transparent 100%) 0 0 / 240px 200px repeat,
+    radial-gradient(1.5px 1.5px at 170px 66px, rgba(255, 255, 255, 0.85), transparent 100%) 0 0 / 240px 200px repeat,
+    radial-gradient(1px 1px at 208px 168px, rgba(255, 255, 255, 0.6), transparent 100%) 0 0 / 240px 200px repeat,
+    radial-gradient(1px 1px at 48px 92px, rgba(255, 255, 255, 0.55), transparent 100%) 0 0 / 173px 157px repeat,
+    radial-gradient(1.5px 1.5px at 130px 30px, rgba(255, 255, 255, 0.8), transparent 100%) 0 0 / 173px 157px repeat,
+    radial-gradient(1px 1px at 82px 138px, rgba(255, 255, 255, 0.65), transparent 100%) 0 0 / 173px 157px repeat,
+    radial-gradient(68% 125% at 92% 0%, var(--hero-glow, transparent) 0%, transparent 72%),
+    radial-gradient(52% 95% at 12% 0%, var(--hero-glow-2, transparent) 0%, transparent 74%),
+    #070b14;
 }
 
 .hourly-now__top {
@@ -2625,19 +2692,6 @@ html[data-theme="dark"] .hourly-now__icon {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   min-width: 0;
   transition: border-color 0.16s ease, background 0.16s ease;
-}
-
-.hourly-now__stat--accent {
-  background: color-mix(in srgb, #38BDF8 10%, var(--color-chip-bg));
-  border-color: color-mix(in srgb, #38BDF8 36%, var(--color-card-border));
-}
-
-.hourly-now__stat--accent .hourly-now__stat-value {
-  color: #0284c7;
-}
-
-html[data-theme="dark"] .hourly-now__stat--accent .hourly-now__stat-value {
-  color: #7dd3fc;
 }
 
 .hourly-now__stat-label {

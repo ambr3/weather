@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light" data-bg="grid">
+<html lang="en" data-theme="dark" data-bg="grid">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="Seclusa Weather - No tracking, no ads, no cookies. Just weather.">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="theme-color" content="#0a0a0a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Seclusa Weather">
@@ -21,10 +21,10 @@
   <link rel="apple-touch-icon" href="assets/icons/pwa-192.png">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/pwa-192.png">
 
-  <script src="js/theme-boot.js?v=0.9.26"></script>
-  <link rel="stylesheet" href="seclusa-base.css?v=0.9.26">
-  <link rel="stylesheet" href="css/style.css?v=0.9.26">
-  <link rel="stylesheet" href="css/responsive.css?v=0.9.26">
+  <script src="js/theme-boot.js?v=0.9.27"></script>
+  <link rel="stylesheet" href="seclusa-base.css?v=0.9.27">
+  <link rel="stylesheet" href="css/style.css?v=0.9.27">
+  <link rel="stylesheet" href="css/responsive.css?v=0.9.27">
 </head>
 <body>
 
@@ -106,6 +106,32 @@
       <li><strong>Offline</strong> — with a saved forecast you can still open the app without a connection.</li>
       <li><strong>Install</strong> — tap the install banner on Android, or on iPhone use Share &rarr; "Add to Home Screen".</li>
     </ol>
+    <h3 class="instructions__sub">Temperature colours</h3>
+    <p class="instructions__note">The big temperature number changes colour as it gets warmer.</p>
+    <ul class="legend legend--temp">
+      <li><span class="legend__swatch temp-tone-t0"></span><span class="legend__name">Freezing</span><span class="legend__range">below -15&deg;C &middot; 5&deg;F</span></li>
+      <li><span class="legend__swatch temp-tone-t1"></span><span class="legend__name">Very cold</span><span class="legend__range">-15 to -5&deg;C &middot; 5 to 23&deg;F</span></li>
+      <li><span class="legend__swatch temp-tone-t2"></span><span class="legend__name">Cold</span><span class="legend__range">-5 to 3&deg;C &middot; 23 to 37&deg;F</span></li>
+      <li><span class="legend__swatch temp-tone-t3"></span><span class="legend__name">Cool</span><span class="legend__range">3 to 10&deg;C &middot; 37 to 50&deg;F</span></li>
+      <li><span class="legend__swatch temp-tone-t4"></span><span class="legend__name">Mild</span><span class="legend__range">10 to 16&deg;C &middot; 50 to 61&deg;F</span></li>
+      <li><span class="legend__swatch temp-tone-t5"></span><span class="legend__name">Warm</span><span class="legend__range">16 to 21&deg;C &middot; 61 to 70&deg;F</span></li>
+      <li><span class="legend__swatch temp-tone-t6"></span><span class="legend__name">Hot</span><span class="legend__range">21 to 27&deg;C &middot; 70 to 81&deg;F</span></li>
+      <li><span class="legend__swatch temp-tone-t7"></span><span class="legend__name">Very hot</span><span class="legend__range">27 to 33&deg;C &middot; 81 to 91&deg;F</span></li>
+      <li><span class="legend__swatch temp-tone-t8"></span><span class="legend__name">Extreme</span><span class="legend__range">above 33&deg;C &middot; 91&deg;F</span></li>
+    </ul>
+    <h3 class="instructions__sub">Glow behind the top card</h3>
+    <p class="instructions__note">The glow in the top corner is the weather for that hour. Dark mode adds stars at night. It is not the temperature.</p>
+    <ul class="legend legend--glow">
+      <li><span class="legend__swatch legend__swatch--clear-day"></span><span class="legend__name">Clear day</span></li>
+      <li><span class="legend__swatch legend__swatch--clear-night"></span><span class="legend__name">Clear night</span></li>
+      <li><span class="legend__swatch legend__swatch--cloud-day"></span><span class="legend__name">Cloudy day</span></li>
+      <li><span class="legend__swatch legend__swatch--cloud-night"></span><span class="legend__name">Cloudy night</span></li>
+      <li><span class="legend__swatch legend__swatch--overcast"></span><span class="legend__name">Overcast</span></li>
+      <li><span class="legend__swatch legend__swatch--fog"></span><span class="legend__name">Fog</span></li>
+      <li><span class="legend__swatch legend__swatch--rain"></span><span class="legend__name">Rain</span></li>
+      <li><span class="legend__swatch legend__swatch--snow"></span><span class="legend__name">Snow</span></li>
+      <li><span class="legend__swatch legend__swatch--thunder"></span><span class="legend__name">Thunder</span></li>
+    </ul>
     <div class="instructions__actions">
       <button class="instructions__action" id="clearDataBtn" type="button">Erase my data</button>
       <p class="instructions__note">Deletes the saved city, coordinates, settings, and every cached forecast from this device.</p>
@@ -231,7 +257,7 @@
 
   <footer class="footer">
     <p>
-      Seclusa Weather v0.9.26 &mdash; No tracking. No ads. No cookies.
+      Seclusa Weather v0.9.27 &mdash; No tracking. No ads. No cookies.
       <br>
       Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a> &mdash; <a href="https://open-meteo.com/en/licence" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.
       <br>
@@ -246,18 +272,18 @@
     <button class="install-dismiss" id="installDismiss" type="button" aria-label="Dismiss">&times;</button>
   </div>
 
-  <script src="js/config.js?v=0.9.26"></script>
-  <script src="js/store.js?v=0.9.26"></script>
-  <script src="js/theme.js?v=0.9.26"></script>
-  <script src="js/utils.js?v=0.9.26"></script>
-  <script src="js/icons.js?v=0.9.26"></script>
-  <script src="js/api.js?v=0.9.26"></script>
-  <script src="js/ui.js?v=0.9.26"></script>
-  <script src="js/ui-current.js?v=0.9.26"></script>
-  <script src="js/ui-details.js?v=0.9.26"></script>
-  <script src="js/ui-forecast.js?v=0.9.26"></script>
-  <script src="js/ui-modal.js?v=0.9.26"></script>
-  <script src="js/ui-chart.js?v=0.9.26"></script>
-  <script src="js/app.js?v=0.9.26"></script>
+  <script src="js/config.js?v=0.9.27"></script>
+  <script src="js/store.js?v=0.9.27"></script>
+  <script src="js/theme.js?v=0.9.27"></script>
+  <script src="js/utils.js?v=0.9.27"></script>
+  <script src="js/icons.js?v=0.9.27"></script>
+  <script src="js/api.js?v=0.9.27"></script>
+  <script src="js/ui.js?v=0.9.27"></script>
+  <script src="js/ui-current.js?v=0.9.27"></script>
+  <script src="js/ui-details.js?v=0.9.27"></script>
+  <script src="js/ui-forecast.js?v=0.9.27"></script>
+  <script src="js/ui-modal.js?v=0.9.27"></script>
+  <script src="js/ui-chart.js?v=0.9.27"></script>
+  <script src="js/app.js?v=0.9.27"></script>
 </body>
 </html>

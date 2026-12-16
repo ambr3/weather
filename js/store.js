@@ -30,8 +30,8 @@
   /*
    * The theme key is the one the shared template already uses, so the
    * pre-paint script (theme-boot.js) and this file agree on one value.
-   * "system" is deliberately not a value theme-boot.js honours: it falls
-   * through to the OS preference, which is exactly what "system" means.
+   * "system" is stored here, not on the shared key. With nothing saved, this
+   * app starts dark. System still follows the operating system.
    */
   var KEY_THEME = "ssc.pref_key_night_mode";
 
@@ -201,7 +201,11 @@
     } catch (err) {
       /* Fall through. */
     }
-    return getSettings().theme;
+    var stored = readJSON(KEY_SETTINGS, null);
+    if (isPlainObject(stored) && (stored.theme === "system" || stored.theme === "light" || stored.theme === "dark")) {
+      return stored.theme;
+    }
+    return "dark";
   }
 
   /**
