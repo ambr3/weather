@@ -1,7 +1,7 @@
 const CACHE_PREFIX = 'seclusaweather-';
-const VERSION = 'v0.9.28';
+const VERSION = 'v0.9.29';
 const CACHE_NAME = CACHE_PREFIX + VERSION;
-const ASSET_VER = '0.9.28';
+const ASSET_VER = '0.9.29';
 const NETWORK_TIMEOUT_MS = 8000;
 
 function withTimeout(promise, ms) {

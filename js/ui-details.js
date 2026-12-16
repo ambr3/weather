@@ -274,6 +274,11 @@ Object.assign(UI, {
       const x = 50 + Math.sin(r) * 30.4;
       const y = 50 - Math.cos(r) * 30.4;
       const north = label === 'N';
+      // Intercardinal label hidden when the needle runs straight through it.
+      if (!major && toDeg != null) {
+        const diff = Math.abs(((toDeg - d + 540) % 360) - 180);
+        if (diff <= 14) return '';
+      }
       return `<text class="weather-compass__label${north ? ' weather-compass__label--n' : major ? ' weather-compass__label--major' : ''}"` +
         ` x="${x.toFixed(2)}" y="${(y + (north ? 1.6 : 1.2)).toFixed(2)}" text-anchor="middle" dominant-baseline="middle"` +
         ` font-size="${north ? 8.4 : major ? 6.6 : 4.4}" font-weight="${north ? 800 : 700}">${label}</text>`;
@@ -281,10 +286,10 @@ Object.assign(UI, {
 
     const arrow = dirDeg != null
       ? `<g class="weather-compass__needle" transform="rotate(${toDeg} 50 50)">
-           <polygon points="50,51 47.4,74 52.6,74" fill="currentColor" opacity="0.38"/>
-           <polygon points="50,7.2 55.6,28 50,24.2 44.4,28" fill="var(--warm, #e08a3c)"/>
-           <line x1="50" y1="24" x2="50" y2="50" stroke="var(--color-text, #fff)" stroke-width="1.35" stroke-linecap="round"/>
-        </g>`
+           <polygon points="50,53 48.2,66 51.8,66" fill="currentColor" opacity="0.32"/>
+           <line x1="50" y1="24" x2="50" y2="50" stroke="var(--color-text, #fff)" stroke-width="1.5" stroke-linecap="round"/>
+           <polygon class="weather-compass__head" points="50,6.5 56.2,27.5 50,23.6 43.8,27.5" fill="var(--warm, #e08a3c)"/>
+         </g>`
       : '';
 
     const safeWind = this._esc(windLabel || 'Wind —');
@@ -306,20 +311,31 @@ Object.assign(UI, {
           <svg viewBox="0 0 100 100" class="weather-compass__svg" role="img"
                aria-label="${dirDeg != null ? this._esc(`Wind from ${fromDir}, blowing toward ${toDir}`) : 'Wind direction not available'}">
             <defs>
-              <radialGradient id="compassFace" cx="50%" cy="36%" r="70%">
-                <stop offset="0%" stop-color="var(--warm, #e08a3c)" stop-opacity="var(--compass-face-warm, 0.07)"/>
-                <stop offset="46%" stop-color="var(--color-card-hover, #2a2a2a)" stop-opacity="0.35"/>
-                <stop offset="100%" stop-color="var(--color-card, #1a1a1a)" stop-opacity="1"/>
+              <radialGradient id="compassFace" cx="50%" cy="34%" r="72%">
+                <stop offset="0%" stop-color="#2e2e2e"/>
+                <stop offset="55%" stop-color="#1d1d1d"/>
+                <stop offset="100%" stop-color="#0d0d0d"/>
+              </radialGradient>
+              <linearGradient id="compassBezel" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#4a4a4a"/>
+                <stop offset="45%" stop-color="#1a1a1a"/>
+                <stop offset="100%" stop-color="#050505"/>
+              </linearGradient>
+              <radialGradient id="compassShade" cx="50%" cy="50%" r="50%">
+                <stop offset="78%" stop-color="#000" stop-opacity="0"/>
+                <stop offset="100%" stop-color="#000" stop-opacity="0.55"/>
               </radialGradient>
             </defs>
-            <circle cx="50" cy="50" r="48.6" fill="url(#compassFace)"/>
-            <circle cx="50" cy="50" r="48.2" fill="none" stroke="var(--warm, #e08a3c)" stroke-width="0.7" stroke-opacity="0.85"/>
-            <circle cx="50" cy="50" r="46.4" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="0.35"/>
+            <circle cx="50" cy="50" r="49.7" fill="url(#compassBezel)"/>
+            <circle cx="50" cy="50" r="48.4" fill="url(#compassFace)"/>
+            <circle cx="50" cy="50" r="48.4" fill="url(#compassShade)"/>
+            <circle class="weather-compass__ring" cx="50" cy="50" r="48.4" fill="none" stroke="var(--warm, #e08a3c)" stroke-width="0.8" stroke-opacity="0.9"/>
+            <circle cx="50" cy="50" r="46.2" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="0.35"/>
             <circle cx="50" cy="50" r="18" fill="none" stroke="currentColor" stroke-opacity="0.2" stroke-width="0.4" stroke-dasharray="1.1 1.7"/>
             <polygon class="weather-compass__north" points="50,1.6 52.1,5.4 47.9,5.4"/>
             ${ticks}
-            ${cardinals}
             ${arrow}
+            ${cardinals}
             <circle cx="50" cy="50" r="3.6" fill="var(--color-card, #1a1a1a)" stroke="var(--warm, #e08a3c)" stroke-width="0.85"/>
             <circle cx="50" cy="50" r="1.35" fill="var(--warm, #e08a3c)"/>
           </svg>

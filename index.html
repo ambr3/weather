@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="Seclusa Weather - No tracking, no ads, no cookies. Just weather.">
-  <meta name="color-scheme" content="light dark">
+  <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0a0a0a">
   <meta name="theme-color" content="#0a0a0a">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -21,17 +21,23 @@
   <link rel="apple-touch-icon" href="assets/icons/pwa-192.png">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/pwa-192.png">
 
-  <script src="js/theme-boot.js?v=0.9.28"></script>
-  <link rel="stylesheet" href="seclusa-base.css?v=0.9.28">
-  <link rel="stylesheet" href="css/style.css?v=0.9.28">
-  <link rel="stylesheet" href="css/responsive.css?v=0.9.28">
+  <script src="js/theme-boot.js?v=0.9.29"></script>
+  <link rel="stylesheet" href="seclusa-base.css?v=0.9.29">
+  <link rel="stylesheet" href="css/style.css?v=0.9.29">
+  <link rel="stylesheet" href="css/responsive.css?v=0.9.29">
 </head>
 <body>
 
   <div id="splash" class="splash" aria-hidden="true">
+    <div class="splash__glow"></div>
     <div class="splash__inner">
-      <div class="splash__logo">
-        <img src="assets/icons/pwa-192.png" width="88" height="88" alt="" aria-hidden="true">
+      <div class="splash__mark">
+        <span class="splash__pulse"></span>
+        <span class="splash__pulse splash__pulse--late"></span>
+        <div class="splash__orbit"><span class="splash__orb"></span></div>
+        <div class="splash__logo">
+          <img src="assets/icons/pwa-192.png" width="88" height="88" alt="" aria-hidden="true">
+        </div>
       </div>
       <h1 class="splash__title">Seclusa<span>Weather</span></h1>
       <p class="splash__motto">Latin for &ldquo;private, set apart, secluded&rdquo;</p>
@@ -223,7 +229,7 @@
 
   <footer class="footer">
     <p>
-      Seclusa Weather v0.9.28 &mdash; No tracking. No ads. No cookies.
+      Seclusa Weather v0.9.29 &mdash; No tracking. No ads. No cookies.
       <br>
       Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a> &mdash; <a href="https://open-meteo.com/en/licence" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.
       <br>
@@ -238,18 +244,18 @@
     <button class="install-dismiss" id="installDismiss" type="button" aria-label="Dismiss">&times;</button>
   </div>
 
-  <script src="js/config.js?v=0.9.28"></script>
-  <script src="js/store.js?v=0.9.28"></script>
-  <script src="js/theme.js?v=0.9.28"></script>
-  <script src="js/utils.js?v=0.9.28"></script>
-  <script src="js/icons.js?v=0.9.28"></script>
-  <script src="js/api.js?v=0.9.28"></script>
-  <script src="js/ui.js?v=0.9.28"></script>
-  <script src="js/ui-current.js?v=0.9.28"></script>
-  <script src="js/ui-details.js?v=0.9.28"></script>
-  <script src="js/ui-forecast.js?v=0.9.28"></script>
-  <script src="js/ui-modal.js?v=0.9.28"></script>
-  <script src="js/ui-chart.js?v=0.9.28"></script>
-  <script src="js/app.js?v=0.9.28"></script>
+  <script src="js/config.js?v=0.9.29"></script>
+  <script src="js/store.js?v=0.9.29"></script>
+  <script src="js/theme.js?v=0.9.29"></script>
+  <script src="js/utils.js?v=0.9.29"></script>
+  <script src="js/icons.js?v=0.9.29"></script>
+  <script src="js/api.js?v=0.9.29"></script>
+  <script src="js/ui.js?v=0.9.29"></script>
+  <script src="js/ui-current.js?v=0.9.29"></script>
+  <script src="js/ui-details.js?v=0.9.29"></script>
+  <script src="js/ui-forecast.js?v=0.9.29"></script>
+  <script src="js/ui-modal.js?v=0.9.29"></script>
+  <script src="js/ui-chart.js?v=0.9.29"></script>
+  <script src="js/app.js?v=0.9.29"></script>
 </body>
 </html>

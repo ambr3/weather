@@ -165,11 +165,11 @@
   }
 
   .earth-arc {
-    padding: 0.5rem 0.6rem 0.55rem;
+    padding: 0.3rem 0.4rem 0.55rem;
   }
 
   .earth-arc .current-weather__arc {
-    width: min(100%, 220px);
+    width: 100%;
   }
 
   .conditions-grid {

@@ -373,9 +373,16 @@ const App = {
 
   dismissSplash() {
     const el = this.$('splash');
-    if (!el || el.classList.contains('is-leaving')) return;
-    el.classList.add('is-leaving');
-    setTimeout(() => { el.classList.add('hidden'); }, 520);
+    if (!el || el.classList.contains('is-leaving') || this._splashLeaving) return;
+    // Let the intro animation play out, even when the forecast is ready at once.
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const MIN_SHOW_MS = reduce ? 0 : 1800;
+    const wait = Math.max(0, MIN_SHOW_MS - Math.round(performance.now()));
+    this._splashLeaving = true;
+    setTimeout(() => {
+      el.classList.add('is-leaving');
+      setTimeout(() => { el.classList.add('hidden'); }, 520);
+    }, wait);
   },
 
   startAutoRefresh() {
