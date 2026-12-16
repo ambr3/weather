@@ -103,6 +103,8 @@ Object.assign(UI, {
     const overnight = !!(outlook && outlook.overnight);
     let winPrecip = 0;
     let winSnow = 0;
+    let winWind = null;
+    const winDirs = [];
     if (hourly && hourly.time) {
       for (let k = 0; k < hourly.time.length; k++) {
         const stamp = hourly.time[k];
@@ -114,6 +116,25 @@ Object.assign(UI, {
         const s = hourly.snowfall && hourly.snowfall[k];
         if (p != null && Number.isFinite(Number(p))) winPrecip += Number(p);
         if (s != null && Number.isFinite(Number(s))) winSnow += Number(s);
+        const w = hourly.wind_speed_10m && hourly.wind_speed_10m[k];
+        if (w != null && Number.isFinite(Number(w)) && (winWind == null || Number(w) > winWind)) winWind = Number(w);
+        const wd = hourly.wind_direction_10m && hourly.wind_direction_10m[k];
+        if (wd != null && Number.isFinite(Number(wd))) winDirs.push(Number(wd));
+      }
+    }
+
+    // Arrow points where the wind is going (Open-Meteo gives the direction it comes from).
+    const fromDeg = winDirs.length ? this._dominantDir(winDirs) : null;
+    let windVal = '—';
+    if (winWind != null) {
+      const speed = `${Math.round(winWind)} ${Utils.getWindUnit(UI.windUnit)}`;
+      if (fromDeg != null) {
+        const toDeg = (fromDeg + 180) % 360;
+        const label = `from ${Utils.getWindDirection(fromDeg, true)}`;
+        const toLabel = Utils.getWindDirection(toDeg);
+        windVal = `${this._esc(speed)} ${this._esc(toLabel)} <svg class="wind-arrow" viewBox="0 0 24 24" role="img" aria-label="${label}" focusable="false"><title>${label}</title><g transform="rotate(${toDeg} 12 12)" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4M6 10l6-6 6 6"/></g></svg>`;
+      } else {
+        windVal = this._esc(speed);
       }
     }
 
@@ -143,6 +164,10 @@ Object.assign(UI, {
           <div class="forecast-card__kv">
             <span class="forecast-card__kv-k">UV high</span>
             <span class="forecast-card__kv-v">${uvVal}</span>
+          </div>
+          <div class="forecast-card__kv">
+            <span class="forecast-card__kv-k">Wind</span>
+            <span class="forecast-card__kv-v">${windVal}</span>
           </div>
         </div>
         <div class="forecast-card__drawer-sun">
