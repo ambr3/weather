@@ -47,11 +47,11 @@ Object.assign(UI, {
             <div class="forecast-card__row-temps">
               <div class="forecast-card__temp-col">
                 <span class="forecast-card__high">${max === '—' ? '—' : `${max}°`}</span>
-                <span class="forecast-card__temp-tag">Day</span>
+                <span class="forecast-card__temp-tag">${pair.nightWindow ? 'Day' : 'High'}</span>
               </div>
               <div class="forecast-card__temp-col">
                 <span class="forecast-card__low">${min === '—' ? '—' : `${min}°`}</span>
-                <span class="forecast-card__temp-tag">Night</span>
+                <span class="forecast-card__temp-tag">${pair.nightWindow ? 'Night' : 'Low'}</span>
               </div>
             </div>
           </div>

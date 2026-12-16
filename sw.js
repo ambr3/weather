@@ -1,7 +1,7 @@
 const CACHE_PREFIX = 'seclusaweather-';
-const VERSION = 'v0.9.27';
+const VERSION = 'v0.9.28';
 const CACHE_NAME = CACHE_PREFIX + VERSION;
-const ASSET_VER = '0.9.27';
+const ASSET_VER = '0.9.28';
 const NETWORK_TIMEOUT_MS = 8000;
 
 function withTimeout(promise, ms) {
@@ -49,13 +49,7 @@ const STATIC_ASSETS = [
   './manifest.json',
   './assets/icons/pwa-192.png',
   './assets/icons/earth-globe-night.jpg',
-  './assets/icons/earth-globe-day.jpg',
-  './assets/fonts/dm-sans-latin-400-normal.woff2',
-  './assets/fonts/dm-sans-latin-600-normal.woff2',
-  './assets/fonts/dm-sans-latin-700-normal.woff2',
-  './assets/fonts/sora-latin-600-normal.woff2',
-  './assets/fonts/sora-latin-700-normal.woff2',
-  './assets/fonts/sora-latin-800-normal.woff2'
+  './assets/icons/earth-globe-day.jpg'
 ];
 
 const OPEN_METEO_ORIGINS = new Set([

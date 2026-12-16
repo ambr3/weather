@@ -91,7 +91,7 @@ Object.assign(UI, {
           if (dew.length && cur.dew_point_2m != null) dew[0] = cur.dew_point_2m;
         }
         cfg = {
-          values: vals, suffix: '°', tempGrad: true,
+          values: vals, suffix: '°', color: '#fff',
           second: dew,
           scrubPrimary: (v) => `${Math.round(v)}${suffixTemp}`,
           scrubSecondary: (v) => `Dew ${Math.round(v)}${suffixTemp}`,
@@ -183,7 +183,7 @@ Object.assign(UI, {
           lows.push(pair.low);
         }
         cfg = {
-          values: highs, suffix: '°', tempGrad: true,
+          values: highs, suffix: '°', color: '#fff',
           second: lows,
           scrubPrimary: (v) => `High ${Math.round(v)}${suffixTemp}`,
           scrubSecondary: (v) => `Low ${Math.round(v)}${suffixTemp}`,

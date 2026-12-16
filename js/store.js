@@ -15,8 +15,9 @@
  *
  * The namespaced keys below are the ones the app owns. "Clear all data" in the
  * app's settings removes exactly these, and nothing else. Place coordinates
- * stay on their own keys (lastCity, lastLat, lastLon, lastPlaceAt, weatherCache)
- * so place data can expire or be erased without wiping theme/units.
+ * live on seclusa.weather.lastCity / lastLat / lastLon / lastPlaceAt so a
+ * saved place can expire without wiping units. Old bare copies are removed
+ * on the next read.
  */
 
 (function () {
@@ -28,13 +29,9 @@
   var LEGACY_SHARED_SETTINGS = "seclusa.settings";
 
   /*
-   * The theme key is the one the shared template already uses, so the
-   * pre-paint script (theme-boot.js) and this file agree on one value.
-   * "system" is stored here, not on the shared key. With nothing saved, this
-   * app starts dark. System still follows the operating system.
+   * Weather does not read or write the shared theme key. The app is always
+   * dark, and other Seclusa apps keep whatever they saved there.
    */
-  var KEY_THEME = "ssc.pref_key_night_mode";
-
   /* Flat keys used before prefs lived in seclusa.settings — migrated once. */
   var LEGACY_PREF_KEYS = [
     "units",
@@ -195,16 +192,6 @@
   }
 
   function getTheme() {
-    try {
-      var v = window.localStorage.getItem(KEY_THEME);
-      if (v === "light" || v === "dark") return v;
-    } catch (err) {
-      /* Fall through. */
-    }
-    var stored = readJSON(KEY_SETTINGS, null);
-    if (isPlainObject(stored) && (stored.theme === "system" || stored.theme === "light" || stored.theme === "dark")) {
-      return stored.theme;
-    }
     return "dark";
   }
 
@@ -215,17 +202,8 @@
    * "dark" for that script to act on it; when the choice is "system" we store
    * that separately and clear the pre-paint key, so the script follows the OS.
    */
-  function setTheme(theme) {
-    var value = theme === "light" || theme === "dark" ? theme : "system";
-    setSettings({ theme: value });
-    try {
-      if (value === "system") window.localStorage.removeItem(KEY_THEME);
-      else window.localStorage.setItem(KEY_THEME, value);
-    } catch (err) {
-      if (value === "system") removeRaw(KEY_THEME);
-      else writeRaw(KEY_THEME, value);
-    }
-    return value;
+  function setTheme() {
+    return "dark";
   }
 
   // -------------------------------------------------------------------- data
@@ -263,7 +241,6 @@
   function clearAll() {
     removeRaw(KEY_DATA);
     removeRaw(KEY_SETTINGS);
-    removeRaw(KEY_THEME);
     for (var i = 0; i < LEGACY_PREF_KEYS.length; i++) removeRaw(LEGACY_PREF_KEYS[i]);
     removeRaw("rememberPlace");
     removeRaw("weatherCache");

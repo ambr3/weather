@@ -130,7 +130,7 @@ Object.assign(UI, {
       const speed = `${Math.round(winWind)} ${Utils.getWindUnit(UI.windUnit)}`;
       if (fromDeg != null) {
         const toDeg = (fromDeg + 180) % 360;
-        const label = `from ${Utils.getWindDirection(fromDeg, true)}`;
+        const label = this._esc(`from ${Utils.getWindDirection(fromDeg, true)}`);
         const toLabel = Utils.getWindDirection(toDeg);
         windVal = `${this._esc(speed)} ${this._esc(toLabel)} <svg class="wind-arrow" viewBox="0 0 24 24" role="img" aria-label="${label}" focusable="false"><title>${label}</title><g transform="rotate(${toDeg} 12 12)" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4M6 10l6-6 6 6"/></g></svg>`;
       } else {

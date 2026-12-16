@@ -61,11 +61,7 @@ const App = {
     this.lastLat = NaN;
     this.lastLon = NaN;
     try {
-      localStorage.removeItem('lastCity');
-      localStorage.removeItem('lastCountry');
-      localStorage.removeItem('lastLat');
-      localStorage.removeItem('lastLon');
-      localStorage.removeItem('lastPlaceAt');
+      Utils.clearPlaceKeys();
       localStorage.removeItem('weatherCache');
     } catch (e) { /* ignore */ }
     try {
@@ -212,8 +208,7 @@ const App = {
       this._searchSeq += 1;
       this._suggestSeq += 1;
       this._userBusy += 1;
-      const placeKeys = ['lastCity', 'lastCountry', 'lastLat', 'lastLon', 'lastPlaceAt'];
-      placeKeys.forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} });
+      try { Utils.clearPlaceKeys(); } catch (e) {}
       try { if (window.Store && window.Store.clearAll) window.Store.clearAll(); } catch (e) {}
       this._last = null;
       this.lastCity = null;
@@ -251,8 +246,13 @@ const App = {
               .map((k) => window.caches.delete(k))
           );
           if ('serviceWorker' in navigator) {
+            const appScope = new URL('./', window.location.href).href;
             const regs = await navigator.serviceWorker.getRegistrations();
-            await Promise.all(regs.map((r) => r.unregister().catch(() => {})));
+            await Promise.all(
+              regs
+                .filter((r) => r.scope === appScope)
+                .map((r) => r.unregister().catch(() => {}))
+            );
           }
         } catch (e) {
           this._userBusy = Math.max(0, this._userBusy - 1);
@@ -504,27 +504,27 @@ const App = {
   },
 
   applyUnitChange(fromUnits, toUnits, fromWind, toWind) {
+    if (this._last && this._last.weather) {
+      this._last.weather = Utils.convertWeatherUnits(this._last.weather, fromUnits, toUnits, fromWind, toWind);
+      this._last.units = toUnits;
+      this.rerenderLocal();
+      const cached = Utils.loadWeatherCache() || {};
+      Utils.saveWeatherCache({
+        ...cached,
+        savedAt: cached.savedAt || Date.now(),
+        units: toUnits,
+        windUnit: toWind,
+        name: this._last.name || this.lastCity,
+        country: this._last.country || this.lastCountry || '',
+        lat: this._last.lat,
+        lon: this._last.lon,
+        weather: this._last.weather,
+        aq: this._last.aq || null,
+      });
+    }
     if (navigator.onLine && Number.isFinite(this.lastLat) && Number.isFinite(this.lastLon)) {
       this.reloadCurrent({ soft: true });
-      return;
     }
-    if (!this._last || !this._last.weather) return;
-    this._last.weather = Utils.convertWeatherUnits(this._last.weather, fromUnits, toUnits, fromWind, toWind);
-    this._last.units = toUnits;
-    this.rerenderLocal();
-    const cached = Utils.loadWeatherCache() || {};
-    Utils.saveWeatherCache({
-      ...cached,
-      savedAt: cached.savedAt || Date.now(),
-      units: toUnits,
-      windUnit: toWind,
-      name: this._last.name || this.lastCity,
-      country: this._last.country || this.lastCountry || '',
-      lat: this._last.lat,
-      lon: this._last.lon,
-      weather: this._last.weather,
-      aq: this._last.aq || null,
-    });
   },
 
   async showDropdown(query) {

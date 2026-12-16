@@ -210,7 +210,7 @@ const UI = {
     if (arcSec) arcSec.classList.add('hidden');
     if (arc) arc.innerHTML = '';
     const el = this.$('errorMessage');
-    el.textContent = 'Search for a city or use your location to see the forecast.';
+    el.textContent = 'Search for a city to see the forecast.';
     el.classList.add('error-message--quiet');
     el.setAttribute('role', 'status');
     el.classList.remove('hidden');

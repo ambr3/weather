@@ -120,6 +120,7 @@ const Utils = {
     const lowOk = low != null && nightCovered;
     // Commit as a pair only — never mix calendar min with daytime max.
     if (highOk && lowOk) {
+      out.nightWindow = true;
       out.high = high;
       out.low = low;
       if (feelsHigh != null) out.feelsHigh = feelsHigh;
@@ -711,6 +712,11 @@ const Utils = {
   },
 
   PREF_KEYS: ['units', 'windUnit', 'visUnit', 'pressUnit', 'chartMode', 'chartRange'],
+  PLACE_KEYS: ['lastCity', 'lastCountry', 'lastLat', 'lastLon', 'lastPlaceAt'],
+
+  placeStorageKey(key) {
+    return 'seclusa.weather.' + key;
+  },
 
   safeGet(key, fallback) {
     if (this.PREF_KEYS.includes(key) && window.Store && window.Store.getSettings) {
@@ -722,6 +728,17 @@ const Utils = {
       }
     }
     try {
+      if (this.PLACE_KEYS.includes(key)) {
+        const namespaced = localStorage.getItem(this.placeStorageKey(key));
+        if (namespaced != null) return namespaced;
+        const legacy = localStorage.getItem(key);
+        if (legacy != null) {
+          localStorage.setItem(this.placeStorageKey(key), legacy);
+          localStorage.removeItem(key);
+          return legacy;
+        }
+        return fallback;
+      }
       const v = localStorage.getItem(key);
       return v == null ? fallback : v;
     } catch {
@@ -741,9 +758,22 @@ const Utils = {
       }
     }
     try {
+      if (this.PLACE_KEYS.includes(key)) {
+        localStorage.setItem(this.placeStorageKey(key), value);
+        localStorage.removeItem(key);
+        return;
+      }
       localStorage.setItem(key, value);
     } catch {
       // storage full or unavailable — best effort
+    }
+  },
+
+  clearPlaceKeys() {
+    const keys = this.PLACE_KEYS;
+    for (let i = 0; i < keys.length; i++) {
+      try { localStorage.removeItem(this.placeStorageKey(keys[i])); } catch (e) { /* ignore */ }
+      try { localStorage.removeItem(keys[i]); } catch (e) { /* ignore */ }
     }
   },
 
