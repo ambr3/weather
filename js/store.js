@@ -16,8 +16,8 @@
  * The namespaced keys below are the ones the app owns. "Clear all data" in the
  * app's settings removes exactly these, and nothing else. Place coordinates
  * live on seclusa.weather.lastCity / lastLat / lastLon / lastPlaceAt so a
- * saved place can expire without wiping units. Old bare copies are removed
- * on the next read.
+ * saved place can expire without wiping units. Old shared copies are never
+ * modified; a Weather erasure marker prevents importing them again.
  */
 
 (function () {
@@ -25,6 +25,7 @@
 
   var KEY_DATA = "seclusa.weather.data";
   var KEY_SETTINGS = "seclusa.weather.settings";
+  var ERASE_KEY = "seclusa.weather.erased";
   var LEGACY_SHARED_DATA = "seclusa.data";
   var LEGACY_SHARED_SETTINGS = "seclusa.settings";
 
@@ -52,7 +53,7 @@
     try {
       // Touching localStorage at all is enough to throw in blocked modes.
       var ls = window.localStorage;
-      var probe = "__seclusa_probe__";
+      var probe = "seclusa.weather.storageProbe";
       ls.setItem(probe, "1");
       ls.removeItem(probe);
       return ls;
@@ -65,8 +66,8 @@
 
   function readRaw(key) {
     try {
-      if (store) return store.getItem(key);
-      return key in memory ? memory[key] : null;
+      if (key in memory) return memory[key];
+      return store ? store.getItem(key) : null;
     } catch (err) {
       return key in memory ? memory[key] : null;
     }
@@ -76,6 +77,7 @@
     try {
       if (store) {
         store.setItem(key, value);
+        delete memory[key];
         return true;
       }
     } catch (err) {
@@ -98,11 +100,11 @@
     return !!v && typeof v === "object" && !Array.isArray(v);
   }
 
-  function readJSON(key, fallback) {
+  function readJSON(key, fallback, legacy) {
     var raw = readRaw(key);
     if (raw === null || raw === "") return fallback;
     if (raw.length > 512 * 1024) {
-      removeRaw(key);
+      if (!legacy) removeRaw(key);
       return fallback;
     }
     try {
@@ -111,7 +113,7 @@
     } catch (err) {
       // Corrupt data must not take the app down. The bad value is dropped so
       // the next write replaces it with something readable.
-      removeRaw(key);
+      if (!legacy) removeRaw(key);
       return fallback;
     }
   }
@@ -126,41 +128,38 @@
 
   // ---------------------------------------------------------------- settings
 
+  function eraseRevision() {
+    return readRaw(ERASE_KEY);
+  }
+
   function migrateLegacyPrefs(stored) {
-    var changed = false;
     for (var i = 0; i < LEGACY_PREF_KEYS.length; i++) {
       var key = LEGACY_PREF_KEYS[i];
       if (stored[key] != null && stored[key] !== "") continue;
       var legacy = readRaw(key);
       if (legacy == null || legacy === "") continue;
       stored[key] = legacy;
-      removeRaw(key);
-      changed = true;
     }
-    return changed;
   }
 
   function getSettings() {
     var rawExisting = readRaw(KEY_SETTINGS);
     var stored = readJSON(KEY_SETTINGS, {});
     if (!isPlainObject(stored)) stored = {};
-    var changed = false;
-    if (rawExisting === null) {
+    if (rawExisting === null && !eraseRevision()) {
       // Non-destructive one-time copy from legacy shared key (leave shared key intact for sibling apps).
-      var shared = readJSON(LEGACY_SHARED_SETTINGS, null);
+      var shared = readJSON(LEGACY_SHARED_SETTINGS, null, true);
       if (isPlainObject(shared)) {
-        var allowed = ["theme"].concat(LEGACY_PREF_KEYS);
-        for (var j = 0; j < allowed.length; j++) {
-          var ak = allowed[j];
+        for (var j = 0; j < LEGACY_PREF_KEYS.length; j++) {
+          var ak = LEGACY_PREF_KEYS[j];
           if (shared[ak] != null && shared[ak] !== "") {
             stored[ak] = shared[ak];
-            changed = true;
           }
         }
       }
+      migrateLegacyPrefs(stored);
+      writeJSON(KEY_SETTINGS, stored);
     }
-    if (migrateLegacyPrefs(stored)) changed = true;
-    if (changed) writeJSON(KEY_SETTINGS, stored);
 
     var units = stored.units === "imperial" || stored.units === "metric" ? stored.units : null;
     var wind = ["kmh", "mph", "kn", "ms"].indexOf(stored.windUnit) >= 0 ? stored.windUnit : null;
@@ -176,7 +175,9 @@
       visUnit: vis,
       pressUnit: press,
       chartMode: chart,
-      chartRange: chartRange
+      chartRange: chartRange,
+      autoRefresh: stored.autoRefresh === "true",
+      installDismissed: stored.installDismissed === "true"
     };
   }
 
@@ -195,13 +196,6 @@
     return "dark";
   }
 
-  /**
-   * Writes the theme in two places on purpose.
-   *
-   * The key the template's pre-paint script reads has to hold "light" or
-   * "dark" for that script to act on it; when the choice is "system" we store
-   * that separately and clear the pre-paint key, so the script follows the OS.
-   */
   function setTheme() {
     return "dark";
   }
@@ -212,12 +206,15 @@
     var rawExisting = readRaw(KEY_DATA);
     var value = readJSON(KEY_DATA, {});
     if (!isPlainObject(value)) value = {};
-    if (rawExisting === null) {
-      var shared = readJSON(LEGACY_SHARED_DATA, null);
-      if (isPlainObject(shared) && shared.weatherCache != null) {
+    if (rawExisting === null && !eraseRevision()) {
+      var shared = readJSON(LEGACY_SHARED_DATA, null, true);
+      if (isPlainObject(shared) && isPlainObject(shared.weatherCache)) {
         value.weatherCache = shared.weatherCache;
-        writeJSON(KEY_DATA, value);
+      } else {
+        var oldCache = readJSON("weatherCache", null, true);
+        if (isPlainObject(oldCache)) value.weatherCache = oldCache;
       }
+      writeJSON(KEY_DATA, value);
     }
     return value;
   }
@@ -237,13 +234,11 @@
     setData(next);
   }
 
-  /** Removes everything the app owns via Store keys, and nothing else. */
+  /** Removes the Weather snapshot and preferences, and blocks legacy imports. */
   function clearAll() {
     removeRaw(KEY_DATA);
     removeRaw(KEY_SETTINGS);
-    for (var i = 0; i < LEGACY_PREF_KEYS.length; i++) removeRaw(LEGACY_PREF_KEYS[i]);
-    removeRaw("rememberPlace");
-    removeRaw("weatherCache");
+    writeRaw(ERASE_KEY, String(Math.max(Date.now(), Number(eraseRevision()) + 1 || 0)));
   }
 
   window.Store = {
@@ -253,6 +248,9 @@
     setSettings: setSettings,
     getTheme: getTheme,
     setTheme: setTheme,
-    clearAll: clearAll
+    clearAll: clearAll,
+    eraseRevision: eraseRevision,
+    eraseKey: ERASE_KEY,
+    settingsKey: KEY_SETTINGS
   };
 })();

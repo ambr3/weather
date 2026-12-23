@@ -41,13 +41,14 @@ Object.assign(UI, {
     const c = data.current;
     const d = data.daily || {};
     const todayKey = this._todayDateKey();
-    const todayIdx = (d.time && d.time.length) ? Math.max(0, d.time.indexOf(todayKey)) : 0;
+    const todayIdx = Array.isArray(d.time) ? d.time.indexOf(todayKey) : -1;
 
-    const precipNow = Utils.formatPrecip(c.precipitation, units) || (units === 'imperial' ? '0 in' : '0 mm');
+    const precipNow = c.precipitation === 0 ? (units === 'imperial' ? '0 in' : '0 mm')
+      : (Utils.formatPrecip(c.precipitation, units) || '—');
     const outlook = (d.time && d.time[todayIdx]) ? this.dayOutlook(d.time[todayIdx], d, data.hourly) : null;
     const popToday = outlook ? outlook.pop : null;
     const precipSub = [];
-    if (popToday != null) precipSub.push(`${popToday}% chance today`);
+    if (popToday != null) precipSub.push(`${popToday}% chance ${outlook.overnight ? 'tonight' : 'today'}`);
     const shown = outlook && outlook.shown;
     if (shown && shown.word === 'snow' && shown.snow > 0) {
       const snowLabel = Utils.formatSnow(shown.snow, units);
@@ -90,7 +91,7 @@ Object.assign(UI, {
       ? Utils.formatPressure(pressureMsl, UI.pressUnit)
       : (pressure != null ? Utils.formatPressure(pressure, UI.pressUnit) : '—');
     const conditions = [
-      { label: 'Precip', icon: this._metricIcon('precip'), value: precipNow, sub: precipSub.length ? precipSub.join(' · ') : 'Dry today' },
+      { label: 'Precip', icon: this._metricIcon('precip'), value: precipNow, sub: precipSub.length ? precipSub.join(' · ') : 'Forecast chance unavailable' },
       { label: 'Humidity', icon: this._metricIcon('humidity'), value: humidity != null ? `${humidity}%` : '—', gauge: humGauge, sub: `Dew point ${dewPoint}` },
       { label: 'UV today', icon: this._metricIcon('uv'), value: uv != null ? `<span class="uv-badge tone-${uvInfo.tone}">${Math.round(uv)}</span>` : '—', gauge: uvGauge, sub: uv != null ? `Day's high · ${uvInfo.label}${uvClear != null ? ` · clear sky ${Math.round(uvClear)}` : ''}` : 'Not available' },
       { label: 'Visibility', icon: this._metricIcon('visibility'), value: Utils.formatVisibility(c.visibility, UI.visUnit), sub: 'Current visibility' },
@@ -100,12 +101,12 @@ Object.assign(UI, {
     const cape = c.cape != null && Number.isFinite(Number(c.cape)) ? Math.round(Number(c.cape)) : null;
     if (cape != null) {
       let capeInfo;
-      if (cape < 300) capeInfo = { label: 'None', tone: 'good', desc: 'Stable air, no thunderstorms' };
-      else if (cape < 1000) capeInfo = { label: 'Low', tone: 'good', desc: 'Weak thunderstorm potential' };
-      else if (cape < 2000) capeInfo = { label: 'Moderate', tone: 'moderate', desc: 'Thunderstorms possible' };
-      else if (cape < 3000) capeInfo = { label: 'High', tone: 'high', desc: 'Strong storms likely' };
-      else capeInfo = { label: 'Extreme', tone: 'extreme', desc: 'Severe storms expected' };
-      conditions.push({ label: 'Thunderstorm risk', icon: this._metricIcon('bolt'), value: `<span class="tone-${capeInfo.tone}">${capeInfo.label}</span>`, sub: capeInfo.desc });
+      if (cape < 300) capeInfo = { label: 'Very low', tone: 'good' };
+      else if (cape < 1000) capeInfo = { label: 'Low', tone: 'good' };
+      else if (cape < 2000) capeInfo = { label: 'Moderate', tone: 'moderate' };
+      else if (cape < 3000) capeInfo = { label: 'High', tone: 'high' };
+      else capeInfo = { label: 'Very high', tone: 'extreme' };
+      conditions.push({ label: 'Atmospheric instability', icon: this._metricIcon('bolt'), value: `<span class="tone-${capeInfo.tone}">${capeInfo.label}</span>`, sub: `CAPE ${cape} J/kg · not a storm warning` });
     }
 
     const aqC = aq && aq.current;

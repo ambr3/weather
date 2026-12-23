@@ -181,8 +181,8 @@ Object.assign(UI, {
       ? nowVals.dew
       : (h.dew_point_2m && h.dew_point_2m[idx] != null ? Utils.formatTemp(h.dew_point_2m[idx], units) : null);
     const pop = isNow && nowVals ? nowVals.pop : this._meaningfulHourPop(h, idx);
-    const precip = nowVals && nowVals.precip != null ? nowVals.precip : (h.precipitation ? h.precipitation[idx] : 0);
-    const snow = nowVals && nowVals.snow != null ? nowVals.snow : (h.snowfall ? h.snowfall[idx] : 0);
+    const precip = nowVals && nowVals.precip != null ? nowVals.precip : (h.precipitation && h.precipitation[idx] != null ? h.precipitation[idx] : null);
+    const snow = nowVals && nowVals.snow != null ? nowVals.snow : (h.snowfall && h.snowfall[idx] != null ? h.snowfall[idx] : null);
     const rawCode = nowVals && nowVals.code != null ? nowVals.code : (h.weather_code ? h.weather_code[idx] : null);
     const cloudNow = nowVals && nowVals.cloudCover != null ? nowVals.cloudCover : (h.cloud_cover ? h.cloud_cover[idx] : null);
     const iconCode = WeatherIcons.hourIcon(rawCode, pop, precip, snow, cloudNow);
@@ -207,7 +207,7 @@ Object.assign(UI, {
     const windUnit = Utils.getWindUnit(UI.windUnit);
     const windVal = Utils.formatWind(wind, windDir, UI.windUnit);
 
-    const updatedClock = Utils.formatClock(new Date(Number.isFinite(this._dataUpdatedAt) ? this._dataUpdatedAt : Date.now()));
+    const updatedClock = Utils.formatClock(new Date(Number.isFinite(this._dataUpdatedAt) ? this._dataUpdatedAt : Date.now()), this._tz);
     let headingLabel = 'Now';
     if (!isNow) {
       const clock = Utils.formatTime(time, this._tz);
@@ -237,8 +237,8 @@ Object.assign(UI, {
     const isSnow = snow > 0 && (WeatherIcons._group(iconCode) === 'snow' || !(precip > 0));
     const fallLabel = isSnow ? 'Snowfall' : 'Rainfall';
     const fallText = isSnow
-      ? (Utils.formatSnow(snow, units) || snowZero)
-      : (Utils.formatPrecip(precip, units) || rainZero);
+      ? (snow == null ? '—' : (Utils.formatSnow(snow, units) || snowZero))
+      : (precip == null ? '—' : (Utils.formatPrecip(precip, units) || rainZero));
     const feelsHtml = feels != null && feelsRaw != null;
     const hasChance = pop != null && pop > 0;
     const cell = (label, value, opts) => this._hourlyStatCell(label, value, opts);
@@ -391,8 +391,8 @@ Object.assign(UI, {
       let temp = tempRaw != null ? `${Math.round(tempRaw)}°` : '—';
       const timeLabel = isNow ? 'Now' : Utils.formatHourShort(time, this._tz);
       let pop = isNow ? null : this._meaningfulHourPop(hourly, idx);
-      let precipNow = hourly.precipitation && hourly.precipitation[idx] != null ? hourly.precipitation[idx] : 0;
-      let snowNow = hourly.snowfall && hourly.snowfall[idx] != null ? hourly.snowfall[idx] : 0;
+      let precipNow = hourly.precipitation && hourly.precipitation[idx] != null ? hourly.precipitation[idx] : null;
+      let snowNow = hourly.snowfall && hourly.snowfall[idx] != null ? hourly.snowfall[idx] : null;
       if (nowVals) {
         pop = nowVals.pop;
         if (nowVals.tempRaw != null) {

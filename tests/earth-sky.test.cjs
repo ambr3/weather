@@ -1,0 +1,112 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+
+const source = (name) => fs.readFileSync(path.join(__dirname, '../js', name), 'utf8');
+const { EarthSky: sky, EarthGlobe: globe } = vm.runInNewContext(
+  `${source('earth-sky.js')}\n${source('earth-globe.js')}\n({ EarthSky, EarthGlobe })`
+);
+
+// JPL Horizons DE441, Earth topocentric WGS84 observer at altitude 0,
+// airless apparent azimuth/elevation (quantity 4), illumination (quantity 10).
+const references = [
+  ['London', '2026-12-23T07:54Z', 51.5074, -0.1278, [126.298632, -2.155754], [317.509489, -0.716279], 98.98785],
+  ['Sydney', '2026-06-21T02:00Z', -33.8688, 151.2093, [359.152118, 32.686708], [81.940329, 6.281732], 41.91777],
+  ['Quito', '2026-03-20T17:20Z', -0.1807, -78.4678, [54.295648, 89.617742], [56.995981, 67.010086], 3.86193],
+  ['Kiritimati', '2026-09-23T10:35Z', 1.87, -157.43, [62.215672, -86.357994], [245.182643, 46.454794], 88.40433],
+  ['Tromsø', '2026-12-23T10:35Z', 69.65, 18.96, [178.119216, -3.091876], [7.031279, 6.422257], 99.31914],
+  ['McMurdo', '2026-12-23T10:35Z', -77.85, 166.67, [212.121191, 13.248662], [22.452848, -17.434040], 99.21024],
+];
+const vector = (az, el) => [Math.cos(el) * Math.sin(az), Math.cos(el) * Math.cos(az), Math.sin(el)];
+for (const [site, iso, lat, lon, sunRef, moonRef, phaseRef] of references) {
+  test(`Sun, Moon and lunar illumination agree with JPL Horizons: ${site}`, () => {
+    const result = sky.at(Date.parse(iso), lat, lon);
+    for (const [body, [az, el]] of [['sun', sunRef], ['moon', moonRef]]) {
+      const actual = vector(result[body].azimuth, result[body].altitude);
+      const reference = vector(az * sky.RAD, el * sky.RAD);
+      const separation = 2 * Math.asin(Math.hypot(...actual.map((component, i) => component - reference[i])) / 2);
+      assert.ok(separation < 0.02 * sky.RAD, `${site} ${body}: ${separation / sky.RAD}°`);
+    }
+    assert.ok(Math.abs(100 * result.moonIllumination - phaseRef) < 0.03);
+  });
+}
+
+test('Tromsø and McMurdo have opposite polar seasons, with no fabricated rise or set', () => {
+  for (const [lat, lon, tz, summerMonth] of [
+    [69.65, 18.96, 'Europe/Oslo', '06'], [-77.85, 166.67, 'Antarctica/McMurdo', '12'],
+  ]) {
+    const calendar = sky.calendar(tz);
+    for (const month of ['06', '12']) {
+      const [start, end] = calendar.bounds(`2026-${month}-23`);
+      const events = sky.events(start, end, (ms) => sky.at(ms, lat, lon).sun.horizon);
+      const summer = month === summerMonth;
+      assert.equal(events.allDay, summer ? 'above' : 'below');
+      assert.equal(events.seconds, summer ? (end - start) / 1000 : 0);
+      assert.equal(events.rises.length + events.sets.length, 0);
+    }
+  }
+});
+
+test('London’s Moon is up just before it sets and has a later rise that day', () => {
+  const [start, end] = sky.calendar('Europe/London').bounds('2026-12-23');
+  const horizon = (ms) => sky.at(ms, 51.5074, -0.1278).moon.horizon;
+  const { rises, sets } = sky.events(start, end, horizon);
+  assert.equal(sets.length, 1);
+  assert.equal(rises.length, 1);
+  assert.ok(sets[0] < rises[0]);
+  assert.ok(horizon(Date.parse('2026-12-23T07:54Z')) > 0);
+  assert.ok(horizon(Date.parse('2026-12-23T07:57Z')) < 0);
+  assert.ok(Math.abs(sets[0] - Date.parse('2026-12-23T07:55Z')) < 60000);
+});
+
+test('Local date boundaries handle the date line, DST and half-hour transitions', () => {
+  const hours = (tz, day) => {
+    const [start, end] = sky.calendar(tz).bounds(day);
+    return (end - start) / 3600000;
+  };
+  assert.equal(hours('Europe/London', '2026-03-29'), 23);
+  assert.equal(hours('Europe/London', '2026-10-25'), 25);
+  assert.equal(hours('Australia/Lord_Howe', '2026-10-04'), 23.5);
+  assert.equal(hours('America/Santiago', '2026-09-06'), 23);
+  const when = Date.parse('2026-12-23T10:35Z');
+  assert.equal(sky.calendar('Pacific/Kiritimati').key(when), '2026-12-24');
+  assert.equal(sky.calendar('Pacific/Honolulu').key(when), '2026-12-23');
+});
+
+test('Grazing events between samples are found, including a pass over midnight', () => {
+  const min = 60000, day = 24 * 60 * min;
+  const horizon = (center) => (t) => 1 - ((t - center) / (20 * 1000)) ** 2;
+  const middle = sky.events(0, day, horizon(4 * min));
+  assert.equal(middle.rises.length, 1);
+  assert.equal(middle.sets.length, 1);
+  assert.ok(Math.abs(middle.seconds - 40) < 1);
+  const split = sky.events(0, day, horizon(-5000));
+  assert.equal(split.rises.length, 0);
+  assert.equal(split.sets.length, 1);
+  assert.ok(Math.abs(split.seconds - 15) < 1);
+});
+
+test('Ring positions fade head-on rather than jumping across the globe', () => {
+  const basis = globe.basis(0, 0);
+  assert.equal(globe.ringPosition(basis, [1, 0.001, 0], 42).opacity, 0);
+  assert.equal(globe.ringPosition(basis, [1, -0.001, 0], 42).opacity, 0);
+  assert.equal(globe.ringPosition(basis, [-1, 0, 0], 42).opacity, 0);
+  assert.equal(globe.ringPosition(basis, [0, 1, 0], 42).x, 92);
+  assert.equal(globe.ringPosition(basis, [0, -1, 0], 42).x, 8);
+});
+
+test('Poles and the antimeridian work without silently accepting missing coordinates', () => {
+  for (const coord of [[90, 180], [-90, -180], [0, 0]]) assert.ok(sky.hasLocation(...coord));
+  for (const coord of [[null, 0], [91, 0], [0, 181], [0, NaN]]) assert.equal(sky.hasLocation(...coord), false);
+  const ms = Date.parse('2026-09-23T00:00Z');
+  for (const lat of [-90, -45, 0, 45, 90]) {
+    const a = sky.at(ms, lat, -180), b = sky.at(ms, lat, 180);
+    for (const body of ['sun', 'moon']) {
+      assert.ok(Number.isFinite(a[body].altitude));
+      assert.ok(Math.abs(a[body].altitude - b[body].altitude) < 1e-12);
+      assert.ok(Math.abs(Math.hypot(...a[body].direction) - 1) < 1e-12);
+    }
+  }
+});

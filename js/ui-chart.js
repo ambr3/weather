@@ -126,10 +126,7 @@ Object.assign(UI, {
         const hasHourlyProb = !!(hourly && Array.isArray(hourly.precipitation_probability));
         const hasDailyProb = !!(dailyData.precipitation_probability_max && dailyData.precipitation_probability_max.length);
         if (!hasHourlyProb && !hasDailyProb) { empty(); return; }
-        const pops = dates.map((date) => {
-          const p = this.meaningfulDayPop(date, dailyData, hourly);
-          return p != null && Number.isFinite(Number(p)) ? Number(p) : 0;
-        });
+        const pops = dates.map((date) => this.meaningfulDayPop(date, dailyData, hourly));
         cfg = {
           min: 0, max: 100, suffix: '%',
           values: pops,

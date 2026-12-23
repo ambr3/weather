@@ -267,10 +267,9 @@ const Utils = {
   // Daily maximum fills in only when that day has no hourly stamps.
   // Stamps with a null or zero chance do not fall through to the daily maximum.
   resolveDayPop(span, dailyMax) {
-    if (span && span.max != null && span.max > 0) return Math.round(span.max);
-    if (span && span.hasHours) return null;
-    if (dailyMax == null || !(Number(dailyMax) > 0)) return null;
-    return Math.round(Number(dailyMax));
+    const value = span && span.hasHours ? span.max : dailyMax;
+    if (value == null || value === '' || !Number.isFinite(Number(value))) return null;
+    return Math.round(Math.max(0, Math.min(100, Number(value))));
   },
 
   formatTime(isoString, tz) {
@@ -318,7 +317,8 @@ const Utils = {
   parseLocal(iso, tz) {
     if (iso instanceof Date) return iso;
     const s = String(iso || '');
-    const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(s);
+    if (/Z$|[+-]\d\d:\d\d$/.test(s)) return new Date(s);
+    const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?$/.exec(s);
     if (!m) return new Date(NaN);
     const year = Number(m[1]);
     const month = Number(m[2]);
@@ -327,7 +327,6 @@ const Utils = {
     const minute = m[5] != null ? Number(m[5]) : 0;
     const second = m[6] != null ? Number(m[6]) : 0;
     if (!tz) return new Date(year, month - 1, day, hour, minute, second);
-    if (/Z$|[+-]\d\d:\d\d$/.test(s)) return new Date(s);
     const asUTC = Date.UTC(year, month - 1, day, hour, minute, second);
     let guess = asUTC;
     try {
@@ -711,7 +710,7 @@ const Utils = {
     };
   },
 
-  PREF_KEYS: ['units', 'windUnit', 'visUnit', 'pressUnit', 'chartMode', 'chartRange'],
+  PREF_KEYS: ['units', 'windUnit', 'visUnit', 'pressUnit', 'chartMode', 'chartRange', 'autoRefresh', 'installDismissed'],
   PLACE_KEYS: ['lastCity', 'lastCountry', 'lastLat', 'lastLon', 'lastPlaceAt'],
 
   placeStorageKey(key) {
@@ -724,23 +723,22 @@ const Utils = {
         const s = window.Store.getSettings();
         if (s && s[key] != null && s[key] !== '') return s[key];
       } catch {
-        /* fall through to flat key */
+        /* fall through to the namespaced key */
       }
     }
     try {
-      if (this.PLACE_KEYS.includes(key)) {
-        const namespaced = localStorage.getItem(this.placeStorageKey(key));
-        if (namespaced != null) return namespaced;
+      const namespaced = localStorage.getItem(this.placeStorageKey(key));
+      if (namespaced != null) return namespaced;
+      if (this.PLACE_KEYS.includes(key) && !window.Store?.eraseRevision()
+        && localStorage.getItem(this.placeStorageKey('lastPlaceAt')) !== '0') {
         const legacy = localStorage.getItem(key);
         if (legacy != null) {
           localStorage.setItem(this.placeStorageKey(key), legacy);
-          localStorage.removeItem(key);
           return legacy;
         }
         return fallback;
       }
-      const v = localStorage.getItem(key);
-      return v == null ? fallback : v;
+      return fallback;
     } catch {
       return fallback;
     }
@@ -754,26 +752,26 @@ const Utils = {
         window.Store.setSettings(patch);
         return;
       } catch {
-        /* fall through to flat key */
+        /* fall through to the namespaced key */
       }
     }
     try {
-      if (this.PLACE_KEYS.includes(key)) {
-        localStorage.setItem(this.placeStorageKey(key), value);
-        localStorage.removeItem(key);
-        return;
-      }
-      localStorage.setItem(key, value);
+      localStorage.setItem(this.placeStorageKey(key), value);
     } catch {
       // storage full or unavailable — best effort
     }
   },
 
-  clearPlaceKeys() {
-    const keys = this.PLACE_KEYS;
-    for (let i = 0; i < keys.length; i++) {
-      try { localStorage.removeItem(this.placeStorageKey(keys[i])); } catch (e) { /* ignore */ }
-      try { localStorage.removeItem(keys[i]); } catch (e) { /* ignore */ }
+  clearPlaceKeys(expired = false) {
+    for (const key of this.PLACE_KEYS) {
+      try { localStorage.removeItem(this.placeStorageKey(key)); } catch { /* ignore */ }
+    }
+    if (expired) this.safeSet('lastPlaceAt', 0);
+  },
+
+  clearPrefFallbacks() {
+    for (const key of this.PREF_KEYS) {
+      try { localStorage.removeItem(this.placeStorageKey(key)); } catch { /* ignore */ }
     }
   },
 
@@ -782,9 +780,20 @@ const Utils = {
   // Drop stale snapshots so coords + payloads do not linger indefinitely.
   WEATHER_CACHE_TTL_MS: 3 * 24 * 60 * 60 * 1000,
 
+  validForecast(w) {
+    const record = (v) => v && typeof v === 'object' && !Array.isArray(v);
+    const hasTimes = (obj, cap, pattern) => record(obj) && Array.isArray(obj.time)
+      && obj.time.length > 0 && obj.time.length <= cap
+      && obj.time.every((t) => typeof t === 'string' && pattern.test(t) && Number.isFinite(Date.parse(t)));
+    return record(w) && record(w.current)
+      && hasTimes(w.hourly, 14 * 25, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/)
+      && hasTimes(w.daily, 14, /^\d{4}-\d{2}-\d{2}$/)
+      && (w.hourly.weather_code == null || Array.isArray(w.hourly.weather_code));
+  },
+
   _validateWeatherCache(data) {
     if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
-    if (!data.weather || typeof data.weather !== 'object' || Array.isArray(data.weather)) return null;
+    if (!this.validForecast(data.weather)) return null;
     if (data.lat != null) {
       const la = Number(data.lat);
       if (!Number.isFinite(la) || la < -90 || la > 90) return null;
@@ -799,11 +808,6 @@ const Utils = {
     if (data.windUnit != null && ['kmh', 'mph', 'kn', 'ms'].indexOf(data.windUnit) < 0) return null;
     const savedAt = Number(data.savedAt);
     if (!Number.isFinite(savedAt) || savedAt <= 0 || savedAt > Date.now() + 300000 || Date.now() - savedAt > this.WEATHER_CACHE_TTL_MS) return null;
-    const w = data.weather;
-    if (!w.current || typeof w.current !== 'object' || Array.isArray(w.current)) return null;
-    if (!w.hourly || !Array.isArray(w.hourly.time) || !w.hourly.time.every((t) => typeof t === 'string')) return null;
-    if (w.hourly.weather_code != null && !Array.isArray(w.hourly.weather_code)) return null;
-    if (!w.daily || !Array.isArray(w.daily.time) || !w.daily.time.every((t) => typeof t === 'string')) return null;
     if (data.aq != null && (typeof data.aq !== 'object' || Array.isArray(data.aq))) return null;
     return data;
   },
@@ -812,7 +816,7 @@ const Utils = {
     try {
       if (window.Store && window.Store.patchData) window.Store.patchData({ weatherCache: undefined });
     } catch (e) { /* ignore */ }
-    try { localStorage.removeItem('weatherCache'); } catch (e) { /* ignore */ }
+    try { localStorage.removeItem(this.placeStorageKey('weatherCache')); } catch { /* ignore */ }
   },
 
   saveWeatherCache(entry) {
@@ -821,10 +825,9 @@ const Utils = {
       if (raw.length > this.WEATHER_CACHE_MAX_BYTES) return;
       if (window.Store && window.Store.patchData) {
         window.Store.patchData({ weatherCache: entry });
-        try { localStorage.removeItem('weatherCache'); } catch (e) { /* ignore */ }
         return;
       }
-      localStorage.setItem('weatherCache', raw);
+      localStorage.setItem(this.placeStorageKey('weatherCache'), raw);
     } catch (err) {
       // storage full or unavailable — cache is best-effort
     }
@@ -836,21 +839,16 @@ const Utils = {
       if (window.Store && window.Store.getData) {
         const bag = window.Store.getData();
         if (bag && bag.weatherCache) data = bag.weatherCache;
-      }
-      if (!data) {
-        const raw = localStorage.getItem('weatherCache');
+      } else {
+        const raw = localStorage.getItem(this.placeStorageKey('weatherCache'));
         if (!raw) return null;
         if (raw.length > this.WEATHER_CACHE_MAX_BYTES) {
           this._dropWeatherCache();
           return null;
         }
         data = JSON.parse(raw);
-        // Promote legacy flat key into Store when available.
-        if (data && window.Store && window.Store.patchData) {
-          window.Store.patchData({ weatherCache: data });
-          try { localStorage.removeItem('weatherCache'); } catch (e) { /* ignore */ }
-        }
       }
+      if (!data) return null;
       const ok = this._validateWeatherCache(data);
       if (!ok) {
         this._dropWeatherCache();

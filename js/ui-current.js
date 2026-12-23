@@ -1,8 +1,7 @@
 Object.assign(UI, {
-  renderCurrentWeather(data, units) {
+  renderCurrentWeather(data, units, lat, lon) {
     if (!data || !data.current) return;
     const c = data.current;
-    const d = data.daily || {};
     const nowStartIdx = this._hourlyStartIdx(data.hourly);
     const nowObs = this._nowFromCurrent(c, data.hourly, units);
     const nowPop = nowObs ? nowObs.pop : this._meaningfulNowPop(c, data.hourly, nowStartIdx);
@@ -14,96 +13,29 @@ Object.assign(UI, {
       nowObs ? nowObs.cloudCover : c.cloud_cover
     );
 
-    const todayKey = this._todayDateKey();
-    const ti = (d.time && d.time.length) ? Math.max(0, d.time.indexOf(todayKey)) : 0;
-
-    const sunrise = d.sunrise && d.sunrise[ti] ? Utils.formatTimeCompact(d.sunrise[ti], this._tz) : '—';
-    const sunset = d.sunset && d.sunset[ti] ? Utils.formatTimeCompact(d.sunset[ti], this._tz) : '—';
-    const moonrise = d.moonrise && d.moonrise[ti] ? Utils.formatTimeCompact(d.moonrise[ti], this._tz) : '—';
-    const moonset = d.moonset && d.moonset[ti] ? Utils.formatTimeCompact(d.moonset[ti], this._tz) : '—';
-    const phase = d.moon_phase && d.moon_phase[ti] != null ? d.moon_phase[ti] : null;
-    const phaseName = phase != null ? Utils.getMoonPhaseName(phase) : '';
-    const phaseIllum = phase != null ? `${Utils.getMoonIllumination(phase)}% lit` : '';
-
+    const now = Date.now();
+    const located = typeof EarthSky !== 'undefined' && EarthSky.hasLocation(lat, lon);
     const SUN_R = 42;
     const MOON_R = 36;
-    const sunOrb = this._orbitFor(d.sunrise && d.sunrise[ti], d.sunset && d.sunset[ti], this._tz, SUN_R);
-    let moonRiseIso = d.moonrise && d.moonrise[ti] ? d.moonrise[ti] : null;
-    let moonSetIso = d.moonset && d.moonset[ti] ? d.moonset[ti] : null;
-    let nextMoonRiseIso = d.moonrise && d.moonrise[ti + 1] ? d.moonrise[ti + 1] : null;
-    let moonOrb = this._orbitFor(moonRiseIso, moonSetIso, this._tz, MOON_R, nextMoonRiseIso);
-    // Open-Meteo sometimes omits both of today's limbs; fall back to tomorrow's rise.
-    if (!moonOrb && nextMoonRiseIso) {
-      moonRiseIso = nextMoonRiseIso;
-      moonSetIso = null;
-      nextMoonRiseIso = null;
-      moonOrb = this._orbitFor(moonRiseIso, moonSetIso, this._tz, MOON_R, nextMoonRiseIso);
-    }
-    // Night mode follows the sun horizon, not the stale API is_day snapshot.
-    const sunUp = sunOrb ? !sunOrb.below : null;
-    const isDay = sunUp == null ? (c.is_day === 0 ? 0 : 1) : (sunUp ? 1 : 0);
+    const sky = located ? EarthSky.at(now, lat, lon) : null;
+    const isDay = sky ? Number(sky.sun.horizon >= 0) : (c.is_day === 0 ? 0 : 1);
     this._arc = {
-      tz: this._tz,
-      sunrise: d.sunrise && d.sunrise[ti],
-      sunset: d.sunset && d.sunset[ti],
-      moonrise: moonRiseIso,
-      moonset: moonSetIso,
-      nextMoonrise: nextMoonRiseIso,
+      lat, lon, located,
+      tz: this._tz || 'UTC',
+      calendar: located ? EarthSky.calendar(this._tz || 'UTC') : null,
+      basis: located && typeof EarthGlobe !== 'undefined' ? EarthGlobe.basis(lat, lon) : null,
+      daily: data.daily || {},
+      dayKey: null,
       sunR: SUN_R,
       moonR: MOON_R,
       weatherCode: iconCode,
       isDay,
     };
-
     this._nowSummary = { isDay };
 
-    const daylight = d.daylight_duration && d.daylight_duration[ti] != null
-      ? Utils.formatDuration(d.daylight_duration[ti]) : null;
-    const sunshine = d.sunshine_duration && d.sunshine_duration[ti] != null
-      ? Utils.formatDuration(d.sunshine_duration[ti]) : null;
-    const uvRaw = d.uv_index_max && d.uv_index_max[ti] != null ? d.uv_index_max[ti] : null;
-    const uvInfo = uvRaw != null ? Utils.getUVLevel(uvRaw) : null;
-    const uvLabel = uvRaw != null ? `${Math.round(uvRaw)}${uvInfo ? ` · ${uvInfo.label}` : ''}` : null;
-    const solarSum = d.shortwave_radiation_sum && d.shortwave_radiation_sum[ti] != null
-      ? `${Math.round(d.shortwave_radiation_sum[ti] * 10) / 10} MJ/m²` : null;
-    const sunStatus = sunOrb ? (sunOrb.below ? 'Below horizon' : 'Above horizon') : null;
-    const moonStatus = moonOrb ? (moonOrb.below ? 'Below horizon' : 'Above horizon') : null;
-    const phaseLine = [phaseName, phaseIllum].filter(Boolean).join(' · ');
-
-    const row = (label, value) => (
-      value
-        ? `<div class="earth-arc__row"><dt>${this._esc(label)}</dt><dd>${this._esc(value)}</dd></div>`
-        : ''
-    );
-    const panel = (title, rowsHtml, tone = '') => {
-      if (!rowsHtml) return '';
-      return `
-        <section class="earth-arc__panel${tone ? ` earth-arc__panel--${tone}` : ''}">
-          <h3 class="earth-arc__group-title">${this._esc(title)}</h3>
-          <dl class="earth-arc__list">${rowsHtml}</dl>
-        </section>`;
-    };
-
-    const sunRise = sunrise !== '—' ? sunrise : null;
-    const sunSet = sunset !== '—' ? sunset : null;
-    const moonRise = moonrise !== '—' ? moonrise : null;
-    const moonSet = moonset !== '—' ? moonset : null;
-    const sunPanel = panel('Sun', [
-      row('Rise', sunRise),
-      row('Set', sunSet),
-      row('Now', sunStatus),
-      row('Daylight', daylight),
-      row('Sunshine', sunshine),
-      row('UV high', uvLabel),
-      row('Solar', solarSum),
-    ].join(''), 'sun');
-    const moonPanel = panel('Moon', [
-      row('Phase', phaseLine),
-      row('Rise', moonRise),
-      row('Set', moonSet),
-      row('Now', moonStatus),
-    ].join(''), 'moon');
-
+    const row = (label, value, field) => value
+      ? `<div class="earth-arc__row"><dt>${this._esc(label)}</dt><dd${field ? ` data-earth-field="${field}"` : ''}>${this._esc(value)}</dd></div>`
+      : '';
     const clockChanges = Utils.getClockChanges(this._tz);
     let clocksBar = '';
     if (clockChanges) {
@@ -134,39 +66,113 @@ Object.assign(UI, {
     if (arcHost) {
       if (arcSec) arcSec.classList.remove('hidden');
       arcHost.innerHTML = `
-      <div class="current-weather__arc" aria-hidden="true">
+      ${located && this._arc.basis ? `<div class="current-weather__arc" aria-hidden="true">
         <svg class="current-weather__arc-svg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
           <circle class="current-weather__orbit current-weather__orbit--sun" cx="50" cy="50" r="${SUN_R}" fill="none"/>
           <circle class="current-weather__orbit current-weather__orbit--moon" cx="50" cy="50" r="${MOON_R}" fill="none"/>
-          <line class="current-weather__horizon" x1="1" y1="50" x2="99" y2="50"/>
-          <text class="current-weather__horizon-label" x="50" y="47.2" text-anchor="middle" dominant-baseline="middle">Horizon</text>
-          <text class="current-weather__compass" id="earthMarkN" x="50" y="77.5" text-anchor="middle" dominant-baseline="middle">N</text>
-          <text class="current-weather__compass" id="earthMarkS" x="50" y="24.5" text-anchor="middle" dominant-baseline="middle">S</text>
-          <text class="current-weather__compass" id="earthMarkE" x="23.5" y="51.2" text-anchor="middle" dominant-baseline="middle">E</text>
-          <text class="current-weather__compass" id="earthMarkW" x="76.5" y="51.2" text-anchor="middle" dominant-baseline="middle">W</text>
+          <text class="current-weather__compass" x="50" y="24.5" text-anchor="middle" dominant-baseline="middle">N</text>
+          <text class="current-weather__compass" x="50" y="77.5" text-anchor="middle" dominant-baseline="middle">S</text>
+          <text class="current-weather__compass" x="76.5" y="51.2" text-anchor="middle" dominant-baseline="middle">E</text>
+          <text class="current-weather__compass" x="23.5" y="51.2" text-anchor="middle" dominant-baseline="middle">W</text>
         </svg>
-        <div class="current-weather__underworld" aria-hidden="true"></div>
-        <div class="current-weather__globe-stack" id="earthDisc">
-          <img class="current-weather__globe current-weather__globe--night" src="./assets/icons/earth-globe-night.jpg" alt="" width="208" height="208" decoding="async">
-          <img class="current-weather__globe current-weather__globe--day" src="./assets/icons/earth-globe-day.jpg" alt="" width="208" height="208" decoding="async">
-          <span class="current-weather__globe-lit" aria-hidden="true"></span>
-          <span class="current-weather__globe-terminator" aria-hidden="true"></span>
-          <span class="current-weather__globe-bloom" aria-hidden="true"></span>
+        <div class="current-weather__globe-stack">
+          <canvas class="current-weather__globe-canvas" id="earthCanvas" width="240" height="240" aria-hidden="true"></canvas>
         </div>
-        <div class="current-weather__arc-orb current-weather__arc-sun${sunOrb && sunOrb.below ? ' is-below' : ''}${sunOrb ? '' : ' is-hidden'}">${WeatherIcons._sun()}</div>
-        <div class="current-weather__arc-orb current-weather__arc-moon${moonOrb && moonOrb.below ? ' is-below' : ''}${moonOrb ? '' : ' is-hidden'}">${WeatherIcons._moon()}</div>
+        <div class="current-weather__arc-orb current-weather__arc-sun is-hidden">${WeatherIcons._sun()}</div>
+        <div class="current-weather__arc-orb current-weather__arc-moon is-hidden">
+          <svg viewBox="0 0 100 100" focusable="false">
+            <circle class="earth-arc__moon-disc" cx="50" cy="50" r="34"/>
+            <path class="earth-arc__moon-light"/>
+          </svg>
+        </div>
       </div>
-      ${(sunPanel || moonPanel || clocksBar) ? `
+      <p class="earth-arc__caption earth-arc__asset-note" data-earth-image-note></p>
+      <p class="earth-arc__caption">Seen from space &middot; <span class="earth-arc__key earth-arc__key--you"></span> Selected place &middot; <span class="earth-arc__key earth-arc__key--sun"></span> Sun overhead<br>Dim icons are below the local horizon.</p>`
+        : `<p class="earth-arc__caption">${located ? 'Earth image unavailable' : 'Search for a place to show its globe and sky.'}</p>`}
+      ${located && !this._tz ? '<p class="earth-arc__caption">Times shown in UTC</p>' : ''}
       <div class="earth-arc__facts">
-        <div class="earth-arc__panels">
-          ${sunPanel}${moonPanel}
-        </div>
+        ${located ? '<div class="earth-arc__panels" data-earth-facts></div>' : ''}
         ${clocksBar}
-      </div>` : ''}`;
+      </div>`;
     }
 
-    this._syncEarthOrientation(isDay === 0);
-    this._setOrbPositions(sunOrb, moonOrb);
-    this.startLiveClock();
+    this.startLiveClock(now, sky);
+  },
+
+  _renderEarthFacts(arc, key, host) {
+    const { daily, tz, calendar, lat, lon } = arc;
+    const [start, end] = calendar.bounds(key);
+    const samples = new Map();
+    const at = (ms, body) => {
+      if (!samples.has(ms)) samples.set(ms, EarthSky.at(ms, lat, lon));
+      return samples.get(ms)[body].horizon;
+    };
+    const sun = EarthSky.events(start, end, (ms) => at(ms, 'sun'));
+    const moon = EarthSky.events(start, end, (ms) => at(ms, 'moon'));
+    const times = (values) => values.length ? values.map((ms) => (
+      Utils.formatTimeCompact(new Date(Math.min(end - 1, Math.round(ms / 60000) * 60000)), tz)
+    )).join(' · ') : 'None today';
+    const crossings = ({ allDay, rises, sets }) => allDay
+      ? row('Today', allDay === 'above' ? 'Above horizon all day' : 'Below horizon all day')
+      : row('Rise', times(rises)) + row('Set', times(sets));
+    const row = (label, value, field) => value
+      ? `<div class="earth-arc__row"><dt>${label}</dt><dd${field ? ` data-earth-field="${field}"` : ''}>${this._esc(value)}</dd></div>`
+      : '';
+    const panel = (name, body) => `<section class="earth-arc__panel earth-arc__panel--${name.toLowerCase()}">
+      <h3 class="earth-arc__group-title">${name}</h3><dl class="earth-arc__list">${body}</dl></section>`;
+    const i = Array.isArray(daily.time) ? daily.time.indexOf(key) : -1;
+    const sunshine = daily.sunshine_duration?.[i];
+    const uv = daily.uv_index_max?.[i];
+    const solar = daily.shortwave_radiation_sum?.[i];
+    const uvLevel = Number.isFinite(uv) ? Utils.getUVLevel(uv) : null;
+    const daylight = sun.allDay === 'above' ? 'All day' : Utils.formatDuration(sun.seconds);
+    host.innerHTML = panel('Sun', crossings(sun) + row('Now', '—', 'sun')
+      + row('Daylight', daylight)
+      + row('Sunshine', Number.isFinite(sunshine) ? Utils.formatDuration(sunshine) : null)
+      + row('UV high', Number.isFinite(uv) ? `${Math.round(uv)}${uvLevel ? ` · ${uvLevel.label}` : ''}` : null)
+      + row('Solar', Number.isFinite(solar) ? `${Math.round(solar * 10) / 10} MJ/m²` : null))
+      + panel('Moon', row('Phase', '—', 'phase') + crossings(moon) + row('Now', '—', 'moon'));
+  },
+
+  _updateEarthCard(arc, sky, now) {
+    const host = this.$('earthArc');
+    const section = this.$('earthArcSection');
+    if (section) section.classList.toggle('earth-arc--night', sky ? sky.sun.horizon < 0 : arc.isDay === 0);
+    if (!host || !sky) return;
+    const key = arc.calendar.key(now);
+    if (arc.dayKey !== key) {
+      const facts = host.querySelector('[data-earth-facts]');
+      if (facts) this._renderEarthFacts(arc, key, facts);
+      arc.dayKey = key;
+    }
+    const set = (field, text) => {
+      const el = host.querySelector(`[data-earth-field="${field}"]`);
+      if (el && el.textContent !== text) el.textContent = text;
+    };
+    set('sun', sky.sun.horizon >= 0 ? 'Above horizon' : 'Below horizon');
+    set('moon', sky.moon.horizon >= 0 ? 'Above horizon' : 'Below horizon');
+    const percent = Math.max(0, Math.min(100, Math.round(sky.moonIllumination * 100)));
+    set('phase', `${Utils.getMoonPhaseName(sky.cycle)} · ${percent}% lit`);
+    if (!arc.basis) return;
+
+    const vars = [];
+    for (const [body, radius] of [['sun', arc.sunR], ['moon', arc.moonR]]) {
+      const el = host.querySelector(`.current-weather__arc-${body}`);
+      if (!el) continue;
+      const { x, y, opacity } = EarthGlobe.ringPosition(arc.basis, sky[body].direction, radius);
+      const below = sky[body].horizon < 0;
+      el.classList.toggle('is-hidden', opacity === 0);
+      el.classList.toggle('is-below', below);
+      vars.push(`--${body}-x:${x.toFixed(3)}%`, `--${body}-y:${y.toFixed(3)}%`, `--${body}-fade:${opacity.toFixed(3)}`);
+    }
+    if (vars.length) Utils.dynCSS.set('orbs', `#earthArc{${vars.join(';')}}`);
+    const lit = host.querySelector('.earth-arc__moon-light');
+    if (lit) {
+      const f = sky.moonIllumination;
+      const w = Math.max(0.001, 34 * Math.abs(2 * f - 1));
+      lit.setAttribute('d', `M50 16 A34 34 0 0 1 50 84 A${w.toFixed(3)} 34 0 0 ${f >= 0.5 ? 1 : 0} 50 16 Z`);
+      lit.setAttribute('transform', `rotate(${EarthGlobe.moonLightAngle(arc.basis, sky.moon.direction, sky.sunFromMoon).toFixed(2)} 50 50)`);
+    }
+    EarthGlobe.render(this.$('earthCanvas'), arc.basis, sky.sun.direction, host.querySelector('[data-earth-image-note]'));
   },
 });

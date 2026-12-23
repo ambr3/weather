@@ -33,75 +33,6 @@ const UI = {
     return this._measureCtx;
   },
 
-  // Full-orbit around Earth. Rise = left, day = top, set = right, night = bottom.
-  // Night only flips the disc paint (dark on top) — orb path direction stays the same.
-  // Open-Meteo often nulls moonrise (rose yesterday) or moonset (sets tomorrow);
-  // synthesise the missing limb so the orb still shows.
-  _orbitFor(rise, set, tz, radius, nextRise) {
-    if (!rise && !set) return null;
-    const MEAN_UP_MS = 12.42 * 60 * 60 * 1000;
-    const MEAN_CYCLE_MS = 24.84 * 60 * 60 * 1000;
-
-    let r = rise ? Utils.parseLocal(rise, tz).getTime() : NaN;
-    let s = set ? Utils.parseLocal(set, tz).getTime() : NaN;
-    if (rise && isNaN(r)) return null;
-    if (set && isNaN(s)) return null;
-
-    if (!rise && set) r = s - MEAN_UP_MS;
-    else if (rise && !set) s = r + MEAN_UP_MS;
-
-    if (s <= r) {
-      // Set falls on the next local day — advance by one local day so DST
-      // transitions don't skew the path (offset delta between the two days).
-      const offNow = Utils.tzOffsetMs(tz, s);
-      const offNext = Utils.tzOffsetMs(tz, s + 24 * 60 * 60 * 1000);
-      s += 24 * 60 * 60 * 1000 + (offNow - offNext);
-    }
-    const dayDur = s - r;
-    if (dayDur > 26 * 60 * 60 * 1000 || dayDur <= 0) return null;
-
-    let nextR = nextRise ? Utils.parseLocal(nextRise, tz).getTime() : NaN;
-    if (!Number.isFinite(nextR) || nextR <= s) {
-      if (rise) {
-        const offRise = Utils.tzOffsetMs(tz, r);
-        const offNext = Utils.tzOffsetMs(tz, r + 24 * 60 * 60 * 1000);
-        nextR = r + 24 * 60 * 60 * 1000 + (offRise - offNext);
-      } else {
-        nextR = r + MEAN_CYCLE_MS;
-      }
-    }
-    if (nextR <= s) nextR = s + Math.max(1, MEAN_CYCLE_MS - dayDur);
-
-    const nightDur = Math.max(1, nextR - s);
-    const cycle = nextR - r;
-
-    let now = Date.now();
-    if (now < r) now += Math.ceil((r - now) / cycle) * cycle;
-    if (now >= nextR) now -= Math.floor((now - r) / cycle) * cycle;
-
-    let angle;
-    let below;
-    if (now <= s) {
-      const f = Math.max(0, Math.min(1, (now - r) / dayDur));
-      angle = Math.PI * (1 - f);
-      below = false;
-    } else {
-      const f = Math.max(0, Math.min(1, (now - s) / nightDur));
-      angle = -Math.PI * f;
-      below = true;
-    }
-
-    const cx = 50;
-    const cy = 50;
-    const rad = radius != null ? radius : 40;
-    return {
-      left: +(cx + rad * Math.cos(angle)).toFixed(2),
-      top: +(cy - rad * Math.sin(angle)).toFixed(2),
-      below,
-    };
-  },
-
-
   // Hour that contains now (last stamp at or before now). The strip starts
   // here, so Now is this hour rather than the next one.
   _hourlyStartIdx(hourly) {
@@ -178,6 +109,7 @@ const UI = {
     }
     this._arc = null;
     this._tz = null;
+    this._forecastClock = null;
   },
 
   showError(msg) {
@@ -243,7 +175,7 @@ const UI = {
     const diffMs = Date.now() - ts;
     const mins = Math.floor(diffMs / (60 * 1000));
     const d = new Date(ts);
-    const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const time = Utils.formatClock(d, this._tz);
     let label;
     if (mins < 1) label = 'just now';
     else if (mins < 60) label = `${mins} min ago`;
@@ -253,7 +185,7 @@ const UI = {
       el.textContent = label;
       el.classList.remove('hidden');
     }
-    if (current) current.textContent = `Updated ${Utils.formatClock(d)}`;
+    if (current) current.textContent = `Updated ${Utils.formatClock(d, this._tz)}`;
   },
 
   // Values for the "Now" tile. Icon and chance are this hour, same as the
@@ -266,7 +198,7 @@ const UI = {
       if (cur[curKey] != null && Number.isFinite(Number(cur[curKey]))) return Number(cur[curKey]);
       if (hourly && hourly[hourKey] && startIdx != null && hourly[hourKey][startIdx] != null
         && Number.isFinite(Number(hourly[hourKey][startIdx]))) return Number(hourly[hourKey][startIdx]);
-      return 0;
+      return null;
     };
     return {
       pop,
@@ -293,87 +225,34 @@ const UI = {
     };
   },
 
-  // Night: rotate disc paint so dark (+stars) is on top. Orbit marks and orb
-  // coords stay fixed (day top / night bottom) so sun & moon keep the same path.
-  // Compass letters stay upright but swap places with the paint (N↔S, E↔W).
-  _syncEarthOrientation(isNight) {
-    const host = this.$('earthArcSection') || this.$('earthArc');
-    if (host) host.classList.toggle('earth-arc--night', !!isNight);
-    const hemi = document.getElementById('earthHemispheres');
-    if (hemi) hemi.setAttribute('transform', isNight ? 'rotate(180 50 50)' : '');
-    // Day: S toward Day mark (top), N toward Night (bottom), E=rise (left), W=set (right).
-    // Night: same relative to paint after the 180° disc flip.
-    // Sit just outside the photo globe rim so NESW stay readable.
-    const pos = isNight
-      ? { N: [50, 24.5], S: [50, 77.5], E: [76.5, 51.2], W: [23.5, 51.2] }
-      : { N: [50, 77.5], S: [50, 24.5], E: [23.5, 51.2], W: [76.5, 51.2] };
-    ['N', 'S', 'E', 'W'].forEach((k) => {
-      const el = document.getElementById(`earthMark${k}`);
-      if (!el) return;
-      el.setAttribute('x', String(pos[k][0]));
-      el.setAttribute('y', String(pos[k][1]));
-    });
-  },
-
-  _setOrbPositions(sun, moon) {
-    const parts = [];
-    if (sun) {
-      const angle = Math.atan2(sun.left - 50, 50 - sun.top) * (180 / Math.PI);
-      const rad = (angle * Math.PI) / 180;
-      const lx = 50 + Math.sin(rad) * 38;
-      const ly = 50 - Math.cos(rad) * 38;
-      const lit = sun.below ? 0.22 : 1;
-      parts.push(
-        `--sun-x:${sun.left}%`,
-        `--sun-y:${sun.top}%`,
-        `--sun-angle:${angle.toFixed(2)}deg`,
-        `--sun-lx:${lx.toFixed(2)}%`,
-        `--sun-ly:${ly.toFixed(2)}%`,
-        `--sun-lit:${lit}`
-      );
-    }
-    if (moon) parts.push(`--moon-x:${moon.left}%`, `--moon-y:${moon.top}%`);
-    if (parts.length) Utils.dynCSS.set('orbs', `:root{${parts.join(';')}}`);
-  },
-
-  startLiveClock() {
+  startLiveClock(now, sky) {
     if (this._liveClockTimer) clearInterval(this._liveClockTimer);
-    this.updateLiveClock();
-    this._liveClockTimer = setInterval(() => this.updateLiveClock(), 60000);
+    this.updateLiveClock(now, sky);
+    this._liveClockTimer = setInterval(() => { if (!document.hidden) this.updateLiveClock(); }, 60000);
   },
 
-  updateLiveClock() {
+  updateLiveClock(now = Date.now(), initialSky = null) {
     const content = this.$('weatherContent');
     if (!content || content.classList.contains('hidden')) return;
     if (Number.isFinite(this._dataUpdatedAt)) {
       this.setUpdatedAt(this._dataUpdatedAt);
     }
+    if (!initialSky && this._forecastClock && this._forecastDaily) {
+      const state = this._forecastClockKey(this._forecastDaily, now);
+      if (state !== this._forecastClock) {
+        this._forecastClock = state;
+        this.renderForecast(this._forecastDaily, this._forecastUnits, this._forecastHourly);
+        this.renderDetailBoxes(this._lastWeather, this._lastAQ, this._lastUnits);
+        this.renderHourlyChart(this._forecastHourly, this._forecastUnits, this._forecastDaily);
+      }
+    }
     if (!this._arc) return;
-    const { tz, sunrise, sunset, moonrise, moonset, nextMoonrise, sunR, moonR, weatherCode } = this._arc;
-    const sun = this._orbitFor(sunrise, sunset, tz, sunR);
-    const moon = this._orbitFor(moonrise, moonset, tz, moonR, nextMoonrise);
-    const sunEl = document.querySelector('.current-weather__arc-sun');
-    const moonEl = document.querySelector('.current-weather__arc-moon');
-    if (sunEl && sun) {
-      sunEl.classList.remove('is-hidden');
-      sunEl.classList.toggle('is-below', !!sun.below);
-    } else if (sunEl) {
-      sunEl.classList.add('is-hidden');
-    }
-    if (moonEl && moon) {
-      moonEl.classList.remove('is-hidden');
-      moonEl.classList.toggle('is-below', !!moon.below);
-    } else if (moonEl) {
-      moonEl.classList.add('is-hidden');
-    }
-    this._setOrbPositions(sun, moon);
-    // Mirror renderCurrentWeather: when sun times are missing, keep API is_day
-    // instead of treating a null orbit as daytime.
-    const isNight = sun ? !!sun.below : this._arc.isDay === 0;
-    this._syncEarthOrientation(isNight);
+    const { lat, lon, located, weatherCode } = this._arc;
+    const sky = initialSky || (located ? EarthSky.at(now, lat, lon) : null);
+    this._updateEarthCard(this._arc, sky, now);
     // Swap the icon to its night version when the sun crosses the horizon.
-    if (sun && weatherCode != null) {
-      const isDay = sun.below ? 0 : 1;
+    if (sky && weatherCode != null) {
+      const isDay = Number(sky.sun.horizon >= 0);
       if (this._arc.isDay !== isDay) {
         this._arc.isDay = isDay;
         if (this._nowSummary) this._nowSummary.isDay = isDay;
@@ -390,11 +269,15 @@ const UI = {
             detailEl.toggleAttribute('data-night', !isDay);
           }
         }
-        if (this._forecastDaily && this._forecastHourly) {
-          this.renderForecast(this._forecastDaily, this._forecastUnits, this._forecastHourly);
-        }
       }
     }
+  },
+
+  _forecastClockKey(daily, now) {
+    const date = this._todayDateKey(now);
+    const i = Array.isArray(daily?.time) ? daily.time.indexOf(date) : -1;
+    const overnight = i >= 0 && Utils.isAfterSunset(date, now, this._tz, daily.sunset?.[i]);
+    return `${date}|${overnight}`;
   },
 
   _validTz(tz) {
@@ -421,15 +304,18 @@ const UI = {
     this.hideLoading();
     this.hideError();
     this._tz = this._validTz(weatherData.timezone);
+    this._forecastClock = null;
+    this._forecastDaily = null;
     this._current = weatherData.current || null;
     this._setActivePlace(cityName, country);
     this.$('weatherContent').classList.remove('hidden');
     this.$('weatherContent').classList.add('weather-content--visible');
-    this.renderCurrentWeather(weatherData, units);
+    this.renderCurrentWeather(weatherData, units, lat, lon);
     this.renderForecast(weatherData.daily, units, weatherData.hourly);
     this.renderHourly(weatherData.hourly, units);
     this.renderHourlyChart(weatherData.hourly, units, weatherData.daily);
     this.renderDetailBoxes(weatherData, aqData, units);
+    this._forecastClock = this._forecastClockKey(weatherData.daily, Date.now());
     const windUnit = Utils.getWindUnit(this.windUnit);
     const cur = weatherData.current;
     const windSpeed = cur && cur.wind_speed_10m != null ? Math.round(cur.wind_speed_10m) : null;
@@ -450,17 +336,8 @@ const UI = {
     }
   },
 
-  _todayDateKey() {
-    try {
-      const dtf = new Intl.DateTimeFormat('en-CA', {
-        timeZone: this._tz, year: 'numeric', month: '2-digit', day: '2-digit',
-      });
-      return dtf.format(new Date());
-    } catch {
-      const now = new Date();
-      const pad = (n) => String(n).padStart(2, '0');
-      return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-    }
+  _todayDateKey(now = Date.now()) {
+    return Utils.hourKey(now, this._tz).slice(0, 10);
   },
 
   _dominantDir(dirs) {

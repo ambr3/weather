@@ -12,13 +12,18 @@ const API = {
     return Math.round(Number(v) * 100) / 100;
   },
 
-  async fetchJSON(url) {
+  async fetchJSON(url, signal) {
     const controller = new AbortController();
+    const abort = () => controller.abort();
+    if (signal?.aborted) abort();
+    else signal?.addEventListener('abort', abort, { once: true });
     const timer = setTimeout(() => controller.abort(), 15000);
     try {
       const res = await fetch(url, {
         signal: controller.signal,
+        cache: 'no-store',
         credentials: 'omit',
+        redirect: 'error',
         referrerPolicy: 'no-referrer',
       });
       if (!res.ok) {
@@ -33,16 +38,17 @@ const API = {
       throw e;
     } finally {
       clearTimeout(timer);
+      signal?.removeEventListener('abort', abort);
     }
   },
 
-  async searchCities(query) {
+  async searchCities(query, signal) {
     const q = String(query || '').trim().slice(0, 80);
     if (q.length < 2) return [];
     const url = `${CONFIG.GEOCODING_BASE}/v1/search?name=${encodeURIComponent(q)}&count=8&language=en&format=json`;
-    const data = await this.fetchJSON(url);
+    const data = await this.fetchJSON(url, signal);
     if (!data || !Array.isArray(data.results)) return [];
-    return data.results.map(r => ({
+    return data.results.filter(r => r && typeof r === 'object').slice(0, 8).map(r => ({
       lat: r.latitude,
       lon: r.longitude,
       name: String(r.name || '').slice(0, 80),
@@ -51,7 +57,7 @@ const API = {
     })).filter((r) => this._validCoords(r.lat, r.lon) && r.name);
   },
 
-  async getWeather(lat, lon, units, windUnit) {
+  async getWeather(lat, lon, units, windUnit, signal) {
     if (!this._validCoords(lat, lon)) throw new Error('Invalid location coordinates.');
     const la = this._roundCoord(lat);
     const lo = this._roundCoord(lon);
@@ -65,17 +71,21 @@ const API = {
       `longitude=${lo}`,
       `current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day,surface_pressure,pressure_msl,cloud_cover,precipitation,snowfall,visibility,dew_point_2m,cape`,
       `hourly=temperature_2m,apparent_temperature,dew_point_2m,weather_code,precipitation_probability,precipitation,snowfall,wind_speed_10m,wind_direction_10m,wind_gusts_10m,relative_humidity_2m,cloud_cover,visibility,pressure_msl,shortwave_radiation,is_day`,
-      `daily=temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,sunrise,sunset,moonrise,moonset,moon_phase,precipitation_probability_max,uv_index_max,uv_index_clear_sky_max,sunshine_duration,daylight_duration,shortwave_radiation_sum`,
+      `daily=temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,sunrise,sunset,precipitation_probability_max,uv_index_max,uv_index_clear_sky_max,sunshine_duration,daylight_duration,shortwave_radiation_sum`,
       `temperature_unit=${tempUnit}`,
       `wind_speed_unit=${wind}`,
       `precipitation_unit=${precipUnit}`,
       `forecast_days=${days}`,
       `timezone=auto`,
     ];
-    return this.fetchJSON(`${CONFIG.WEATHER_BASE}/v1/forecast?${params.join('&')}`);
+    const weather = await this.fetchJSON(`${CONFIG.WEATHER_BASE}/v1/forecast?${params.join('&')}`, signal);
+    if (!Utils.validForecast(weather)) {
+      throw new Error('Weather data is incomplete. Try again.');
+    }
+    return weather;
   },
 
-  async getAirQuality(lat, lon) {
+  async getAirQuality(lat, lon, signal) {
     if (!this._validCoords(lat, lon)) throw new Error('Invalid location coordinates.');
     const la = this._roundCoord(lat);
     const lo = this._roundCoord(lon);
@@ -85,7 +95,7 @@ const API = {
       `current=european_aqi,us_aqi,pm10,pm2_5,nitrogen_dioxide,sulphur_dioxide,ozone,carbon_monoxide,alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen`,
       `timezone=auto`,
     ];
-    return this.fetchJSON(`${CONFIG.AIR_QUALITY_BASE}/v1/air-quality?${params.join('&')}`);
+    return this.fetchJSON(`${CONFIG.AIR_QUALITY_BASE}/v1/air-quality?${params.join('&')}`, signal);
   },
 
 };

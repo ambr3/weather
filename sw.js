@@ -1,16 +1,7 @@
 const CACHE_PREFIX = 'seclusaweather-';
-const VERSION = 'v0.9.30';
+const VERSION = 'v0.9.31';
 const CACHE_NAME = CACHE_PREFIX + VERSION;
-const ASSET_VER = '0.9.30';
-const NETWORK_TIMEOUT_MS = 8000;
-
-function withTimeout(promise, ms) {
-  let timer;
-  const timeout = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error('network timeout')), ms);
-  });
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
-}
+const ASSET_VER = '0.9.31';
 
 function ownCache() {
   return caches.open(CACHE_NAME);
@@ -24,10 +15,11 @@ function ownMatch(request) {
   return ownCache().then((cache) => cache.match(key));
 }
 
-const STATIC_ASSETS = [
+const CORE_ASSETS = [
   './',
   './index.html',
   './offline.html',
+  `./js/offline.js?v=${ASSET_VER}`,
   `./seclusa-base.css?v=${ASSET_VER}`,
   `./css/style.css?v=${ASSET_VER}`,
   `./css/responsive.css?v=${ASSET_VER}`,
@@ -38,6 +30,8 @@ const STATIC_ASSETS = [
   `./js/utils.js?v=${ASSET_VER}`,
   `./js/icons.js?v=${ASSET_VER}`,
   `./js/api.js?v=${ASSET_VER}`,
+  `./js/earth-sky.js?v=${ASSET_VER}`,
+  `./js/earth-globe.js?v=${ASSET_VER}`,
   `./js/ui.js?v=${ASSET_VER}`,
   `./js/ui-current.js?v=${ASSET_VER}`,
   `./js/ui-details.js?v=${ASSET_VER}`,
@@ -45,50 +39,33 @@ const STATIC_ASSETS = [
   `./js/ui-modal.js?v=${ASSET_VER}`,
   `./js/ui-chart.js?v=${ASSET_VER}`,
   `./js/app.js?v=${ASSET_VER}`,
-  `./js/offline.js?v=${ASSET_VER}`,
-  './manifest.json',
-  './assets/icons/pwa-192.png',
-  './assets/icons/earth-globe-night.jpg',
-  './assets/icons/earth-globe-day.jpg'
 ];
 
-const OPEN_METEO_ORIGINS = new Set([
-  'https://api.open-meteo.com',
-  'https://air-quality-api.open-meteo.com',
-  'https://geocoding-api.open-meteo.com',
-]);
+const OPTIONAL_ASSETS = [
+  './manifest.json',
+  './assets/icons/pwa-192.png',
+  './assets/icons/pwa-512.png',
+  './assets/icons/pwa-maskable-192.png',
+  './assets/icons/pwa-maskable-512.png',
+  './assets/icons/earth-map-night.jpg',
+  './assets/icons/earth-map-day.jpg'
+];
 
-function isOpenMeteoRequest(url) {
-  try {
-    const u = new URL(url);
-    return u.protocol === 'https:' && OPEN_METEO_ORIGINS.has(u.origin);
-  } catch {
-    return false;
-  }
-}
+const scopedUrl = (path) => new URL(path, self.registration.scope);
+const NAV_PATHS = new Set(['./', './index.html', './offline.html'].map((path) => scopedUrl(path).pathname));
+const CACHED_URLS = new Set([...CORE_ASSETS, ...OPTIONAL_ASSETS].map((path) => scopedUrl(path).href));
+const installRequest = (path) => new Request(scopedUrl(path), { cache: 'reload', redirect: 'error' });
 
 function inScope(u) {
   const scope = (self.registration && self.registration.scope) || new URL('./', self.location.href).href;
   return u.origin === self.location.origin && u.href.startsWith(scope);
 }
 
-function isCacheableResponse(response, requireHtml) {
-  if (!response || !response.ok || response.status !== 200) return false;
-  if (response.type !== 'basic' || response.redirected) return false;
-  if (requireHtml) {
-    const ct = (response.headers && response.headers.get('content-type')) || '';
-    if (ct && !ct.toLowerCase().includes('text/html')) return false;
-  }
-  return true;
-}
-
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
-      const results = await Promise.allSettled(STATIC_ASSETS.map((url) => cache.add(url)));
-      const core = STATIC_ASSETS.slice(0, 21);
-      const failedCore = results.some((r, i) => r.status === 'rejected' && core.includes(STATIC_ASSETS[i]));
-      if (failedCore) throw new Error('core precache failed');
+      await cache.addAll(CORE_ASSETS.map(installRequest));
+      await Promise.allSettled(OPTIONAL_ASSETS.map((path) => cache.add(installRequest(path))));
     }).then(() => self.skipWaiting())
   );
 });
@@ -112,11 +89,6 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = request.url;
 
-  // Never intercept Open-Meteo. Re-fetching inside the SW is subject to the
-  // SW script's CSP and was synthesizing fake offline API responses on the
-  // hosted site, which broke search and refresh.
-  if (isOpenMeteoRequest(url)) return;
-
   let parsedUrl;
   try {
     parsedUrl = new URL(url);
@@ -126,60 +98,27 @@ self.addEventListener('fetch', (event) => {
   if (!inScope(parsedUrl)) return;
 
   if (request.mode === 'navigate') {
+    if (!NAV_PATHS.has(parsedUrl.pathname)) return;
     event.respondWith((async () => {
-      const cached = await ownMatch(request).catch(() => null);
-      const pending = fetch(request);
-      const store = (response) => {
-        if (!isCacheableResponse(response, true)) return Promise.resolve();
-        try {
-          const u = new URL(request.url);
-          if (!inScope(u) || u.search || u.hash || u.pathname.endsWith('/offline.html')) return Promise.resolve();
-          const clone = response.clone();
-          const job = caches.open(CACHE_NAME).then((cache) => cache.put(request, clone)).catch(() => {});
-          try { event.waitUntil(job); } catch { /* response already sent */ }
-          return job;
-        } catch {
-          return Promise.resolve();
-        }
-      };
+      parsedUrl.search = '';
+      parsedUrl.hash = '';
+      const cached = await ownMatch(parsedUrl.href).catch(() => null);
+      if (cached) return cached;
       try {
-        const response = await withTimeout(pending, NETWORK_TIMEOUT_MS);
-        await store(response);
-        return response;
+        return await fetch(request);
       } catch {
-        if (cached) {
-          pending.then(store).catch(() => {});
-          return cached;
-        }
-        // Same fetch, still in flight. A slow first load must not become
-        // offline.html while the network has not actually failed.
-        try {
-          const response = await pending;
-          store(response);
-          return response;
-        } catch {
-          return (await ownMatch('./offline.html').catch(() => null)) || Response.error();
-        }
+        return (await ownMatch('./offline.html').catch(() => null)) || Response.error();
       }
     })());
     return;
   }
 
-  // Network-first for app shell assets so Refresh / new deploys are not stuck
-  // on a stale cache-first hit. Offline falls back to the app's own cache only.
-  event.respondWith(
-    withTimeout(fetch(request), NETWORK_TIMEOUT_MS)
-      .then((response) => {
-        try {
-          const u = new URL(request.url);
-          const stampOnly = u.search === '' || u.search === `?v=${ASSET_VER}`;
-          if (isCacheableResponse(response, false) && inScope(u) && stampOnly) {
-            const clone = response.clone();
-            event.waitUntil(ownCache().then((cache) => cache.put(request, clone)).catch(() => {}));
-          }
-        } catch { /* ignore bad URLs */ }
-        return response;
-      })
-      .catch(() => ownMatch(request).then((cached) => cached || Response.error()))
-  );
+  // The installed worker serves one complete shell. New files are picked up
+  // by a worker update, never by overwriting pieces of the running shell.
+  if (!CACHED_URLS.has(parsedUrl.href)) return;
+  event.respondWith((async () => {
+    const cached = await ownMatch(request).catch(() => null);
+    if (cached) return cached;
+    return fetch(request);
+  })());
 });
