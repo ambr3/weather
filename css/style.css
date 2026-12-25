@@ -1112,6 +1112,18 @@ html[data-theme="dark"] {
   opacity: 0.75;
 }
 
+.earth-arc__sky {
+  margin: 0.05rem 0;
+  text-align: center;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.earth-arc__sky + .earth-arc__caption {
+  margin-top: 0.45rem;
+}
+
 .earth-arc__asset-note:empty {
   display: none;
 }
@@ -1133,6 +1145,11 @@ html[data-theme="dark"] {
 .earth-arc__key--sun {
   background: #ffd93d;
   box-shadow: 0 0 5px 1px rgba(255, 190, 70, 0.8);
+}
+
+.earth-arc__key--moon {
+  background: #c5d4ea;
+  box-shadow: 0 0 0 1.5px rgba(10, 10, 10, 0.6);
 }
 
 .earth-arc__facts {
@@ -1268,14 +1285,11 @@ html[data-theme="dark"] {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 54%;
-  height: 54%;
+  width: 74%;
+  height: 74%;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  overflow: hidden;
-  isolation: isolate;
-  /* Ring only — soft glow + drop shadow smear past the disc. */
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--warm, #e08a3c) 40%, transparent);
+  overflow: visible;
   z-index: 2;
 }
 
@@ -1287,24 +1301,6 @@ html[data-theme="dark"] {
   display: block;
   border-radius: 50%;
   z-index: 1;
-}
-
-.current-weather__orbit {
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-}
-
-.current-weather__orbit--sun {
-  stroke-width: 0.9;
-  stroke-dasharray: 1.8 2.4;
-  opacity: 0.38;
-}
-
-.current-weather__orbit--moon {
-  stroke-width: 0.7;
-  stroke-dasharray: 1.2 2.8;
-  opacity: 0.22;
 }
 
 .current-weather__compass {
@@ -1328,8 +1324,8 @@ html[data-theme="dark"] {
 .current-weather__arc-orb {
   --orb-horizon-opacity: 1;
   position: absolute;
-  width: 36px;
-  height: 36px;
+  width: 15%;
+  height: 15%;
   left: var(--orb-x, 50%);
   top: var(--orb-y, 50%);
   transform: translate(-50%, -50%);
@@ -1352,6 +1348,8 @@ html[data-theme="dark"] {
   --orb-x: var(--sun-x, 50%);
   --orb-y: var(--sun-y, 50%);
   --orb-fade: var(--sun-fade, 0);
+  width: 17%;
+  height: 17%;
   color: #FFD93D;
   z-index: 4;
   filter: drop-shadow(0 0 8px rgba(255, 200, 80, 0.55));
@@ -1361,42 +1359,44 @@ html[data-theme="dark"] {
   --orb-x: var(--moon-x, 50%);
   --orb-y: var(--moon-y, 50%);
   --orb-fade: var(--moon-fade, 0);
+  width: 13%;
+  height: 13%;
   z-index: 4;
-  filter: drop-shadow(0 0 6px rgba(200, 220, 255, 0.45));
+  filter: drop-shadow(0 0 3px rgba(220, 220, 210, 0.35));
 }
 
 .earth-arc__moon-disc {
-  fill: #394354;
-  stroke: #98a7be;
-  stroke-width: 2;
+  fill: #2a2c30;
 }
 
 .earth-arc__moon-light {
-  fill: #f5efd7;
+  fill: #d9d4c8;
 }
 
-/* Below horizon: tuck behind the globe, deeper fade, keep a soft under-glow. */
+.earth-arc__moon-maria {
+  fill: #8f8a80;
+  opacity: 0.55;
+}
+
+.earth-arc__moon-crater {
+  fill: none;
+  stroke: #b7b1a6;
+  stroke-width: 1.1;
+  opacity: 0.7;
+}
+
+/* Below the local horizon: dim, still on its path. */
 .current-weather__arc-orb.is-below {
-  --orb-horizon-opacity: 0.32;
-  z-index: 1;
-  filter: saturate(0.55) brightness(0.72);
+  --orb-horizon-opacity: 0.5;
+  filter: saturate(0.7) brightness(0.82);
 }
 
 .current-weather__arc-sun.is-below {
-  --orb-horizon-opacity: 0.25;
+  --orb-horizon-opacity: 0.45;
   filter:
     saturate(0.45)
     brightness(0.65)
     drop-shadow(0 0 10px color-mix(in srgb, var(--warm, #e08a3c) 35%, transparent));
-}
-
-.earth-arc--night .current-weather__globe-stack {
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--warm, #e08a3c) 32%, transparent);
-}
-
-html[data-theme="light"] .current-weather__globe-stack,
-html[data-theme="light"] .earth-arc--night .current-weather__globe-stack {
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--warm, #c45e12) 55%, transparent);
 }
 
 html[data-theme="light"] .current-weather__arc {

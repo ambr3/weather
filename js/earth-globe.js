@@ -1,5 +1,5 @@
 const EarthGlobe = {
-  _size: 240,
+  _size: 360,
   _dayData: null,
   _nightData: null,
   _texW: 0,
@@ -42,7 +42,7 @@ const EarthGlobe = {
       this._loading = false;
       const p = this._pending;
       this._pending = null;
-      if (p?.canvas.isConnected) this.render(p.canvas, p.basis, p.sun, p.message);
+      if (p?.canvas.isConnected) this.render(p.canvas, p.basis, p.sun, p.message, p.moon);
     });
   },
 
@@ -103,14 +103,39 @@ const EarthGlobe = {
     };
   },
 
-  ringPosition(b, [x, y, z], radius) {
-    const dx = x * b.ex + y * b.ey + z * b.ez;
-    const dy = x * b.nx + y * b.ny + z * b.nz;
-    const length = Math.hypot(dx, dy);
-    // Head-on (or exactly behind Earth) there is no meaningful ring bearing.
-    // Fade before the bearing is ill-conditioned; the globe lighting still updates.
-    if (length <= 0.12) return { x: 50, y: 50, opacity: 0 };
-    return { x: 50 + dx / length * radius, y: 50 - dy / length * radius, opacity: Math.min(1, (length - 0.12) / 0.16) };
+  // Where a body sits on its own path across the visible face, as a % of the globe.
+  // On the far side the nearest point of that path is on the rim, so the icon
+  // rests on the globe edge and reports behind: true.
+  pathPosition(b, [x, y, z]) {
+    const dec = Math.asin(Math.max(-1, Math.min(1, z)));
+    const lon = Math.atan2(y, x);
+    const point = (l) => {
+      const px = Math.cos(dec) * Math.cos(l);
+      const py = Math.cos(dec) * Math.sin(l);
+      const pz = Math.sin(dec);
+      return {
+        vz: px * b.vx + py * b.vy + pz * b.vz,
+        vx: px * b.ex + py * b.ey + pz * b.ez,
+        vy: px * b.nx + py * b.ny + pz * b.nz,
+      };
+    };
+    // Canvas radius is 0.49 of the half-size; percentages are of the full globe box.
+    const toScreen = (p) => ({ x: 50 + p.vx * 49, y: 50 - p.vy * 49 });
+    const here = point(lon);
+    if (here.vz >= 0) return { ...toScreen(here), behind: false };
+    let best = null;
+    for (let k = -180; k < 180; k += 1) {
+      const l = b.lon0 + (k * Math.PI) / 180;
+      const p = point(l);
+      if (p.vz < 0) continue;
+      const px = Math.cos(dec) * Math.cos(l);
+      const py = Math.cos(dec) * Math.sin(l);
+      const pz = Math.sin(dec);
+      const near = px * x + py * y + pz * z;
+      if (!best || near > best.near) best = { ...p, near };
+    }
+    if (!best) return { x: 50, y: 50, behind: true };
+    return { ...toScreen(best), behind: true };
   },
 
   moonLightAngle(b, [x, y, z], light) {
@@ -157,11 +182,11 @@ const EarthGlobe = {
     return this._surfaceCache;
   },
 
-  render(canvas, b, sun, message) {
+  render(canvas, b, sun, message, moon) {
     if (!canvas || !b || !sun) return;
     if (!this._dayData || !this._nightData) {
       if (this._loading || Date.now() >= this._retryAt) {
-        this._pending = { canvas, basis: b, sun, message };
+        this._pending = { canvas, basis: b, sun, message, moon };
         this._loadTextures();
       }
     }
@@ -245,40 +270,12 @@ const EarthGlobe = {
 
     ctx.putImageData(img, 0, 0);
 
-    // Faint curved equator on the visible hemisphere
     ctx.save();
     ctx.beginPath();
     ctx.arc(m.cx, m.cy, m.R - 0.5, 0, Math.PI * 2);
     ctx.clip();
 
-    ctx.beginPath();
-    let started = false;
-    for (let k = -90; k <= 90; k += 2) {
-      const lon = b.lon0 + (k * Math.PI) / 180;
-      const ex = Math.cos(lon);
-      const ey = Math.sin(lon);
-      const vz = ex * b.vx + ey * b.vy;
-      if (vz < 0) {
-        started = false;
-        continue;
-      }
-      const vx = ex * b.ex + ey * b.ey;
-      const vy = ex * b.nx + ey * b.ny;
-      const sx = m.cx + vx * m.R;
-      const sy = m.cy - vy * m.R;
-      if (!started) {
-        ctx.moveTo(sx, sy);
-        started = true;
-      } else {
-        ctx.lineTo(sx, sy);
-      }
-    }
-    ctx.setLineDash([4, 4]);
-    ctx.lineWidth = 1.1;
-    ctx.strokeStyle = 'rgba(255, 224, 168, 0.48)';
-    ctx.stroke();
-
-    // Sun's own path: the line of latitude it passes overhead today
+    // Each body's own path: the line of latitude it passes overhead today
     const project = (latR, lonR) => {
       const px = Math.cos(latR) * Math.cos(lonR);
       const py = Math.cos(latR) * Math.sin(lonR);
@@ -290,40 +287,26 @@ const EarthGlobe = {
         y: m.cy - (px * b.nx + py * b.ny + pz * b.nz) * m.R,
       };
     };
-    ctx.beginPath();
-    started = false;
-    const dec = Math.asin(Math.max(-1, Math.min(1, sz)));
-    for (let k = -180; k <= 180; k += 2) {
-      const p = project(dec, b.lon0 + (k * Math.PI) / 180);
-      if (!p) { started = false; continue; }
-      if (!started) { ctx.moveTo(p.x, p.y); started = true; } else { ctx.lineTo(p.x, p.y); }
-    }
-    ctx.setLineDash([]);
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(10, 10, 10, 0.35)';
-    ctx.stroke();
-    ctx.setLineDash([3, 3]);
-    ctx.lineWidth = 1.6;
-    ctx.strokeStyle = 'rgba(255, 200, 90, 0.95)';
-    ctx.stroke();
-
-    // Where the Sun is directly overhead right now
-    const sub = project(dec, Math.atan2(sy, sx));
-    if (sub) {
+    const drawPath = (dir, colour) => {
+      const dec = Math.asin(Math.max(-1, Math.min(1, dir[2])));
+      ctx.beginPath();
+      let open = false;
+      for (let k = -180; k <= 180; k += 2) {
+        const p = project(dec, b.lon0 + (k * Math.PI) / 180);
+        if (!p) { open = false; continue; }
+        if (!open) { ctx.moveTo(p.x, p.y); open = true; } else { ctx.lineTo(p.x, p.y); }
+      }
       ctx.setLineDash([]);
-      const glow = ctx.createRadialGradient(sub.x, sub.y, 0, sub.x, sub.y, 11);
-      glow.addColorStop(0, 'rgba(255, 230, 150, 0.95)');
-      glow.addColorStop(0.4, 'rgba(255, 190, 70, 0.55)');
-      glow.addColorStop(1, 'rgba(255, 160, 40, 0)');
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(sub.x, sub.y, 11, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(sub.x, sub.y, 3, 0, Math.PI * 2);
-      ctx.fillStyle = '#ffd93d';
-      ctx.fill();
-    }
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(10, 10, 10, 0.35)';
+      ctx.stroke();
+      ctx.setLineDash([3, 3]);
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = colour;
+      ctx.stroke();
+    };
+    drawPath(sun, 'rgba(255, 200, 90, 0.95)');
+    if (moon) drawPath(moon, 'rgba(197, 212, 234, 0.9)');
 
     // Selected place
     const here = project(b.placeLat, b.lon0);

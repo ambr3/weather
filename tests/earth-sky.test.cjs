@@ -88,13 +88,44 @@ test('Grazing events between samples are found, including a pass over midnight',
   assert.ok(Math.abs(split.seconds - 15) < 1);
 });
 
-test('Ring positions fade head-on rather than jumping across the globe', () => {
+test('Sun and Moon sit on their paths on the visible face, or on the rim when behind', () => {
   const basis = globe.basis(0, 0);
-  assert.equal(globe.ringPosition(basis, [1, 0.001, 0], 42).opacity, 0);
-  assert.equal(globe.ringPosition(basis, [1, -0.001, 0], 42).opacity, 0);
-  assert.equal(globe.ringPosition(basis, [-1, 0, 0], 42).opacity, 0);
-  assert.equal(globe.ringPosition(basis, [0, 1, 0], 42).x, 92);
-  assert.equal(globe.ringPosition(basis, [0, -1, 0], 42).x, 8);
+  const front = globe.pathPosition(basis, [1, 0, 0]);
+  assert.equal(front.behind, false);
+  assert.ok(Math.abs(front.x - 50) < 1e-9 && Math.abs(front.y - 50) < 1e-9);
+  const east = globe.pathPosition(basis, [0, 1, 0]);
+  assert.equal(east.behind, false);
+  assert.ok(Math.abs(east.x - 99) < 1e-6 && Math.abs(east.y - 50) < 1e-6);
+  const west = globe.pathPosition(basis, [0, -1, 0]);
+  assert.equal(west.behind, false);
+  assert.ok(Math.abs(west.x - 1) < 1e-6);
+  const back = globe.pathPosition(basis, [-1, 0, 0]);
+  assert.equal(back.behind, true);
+  assert.ok(Math.hypot(back.x - 50, back.y - 50) > 40);
+  const eastBehind = [Math.cos(100 * Math.PI / 180), Math.sin(100 * Math.PI / 180), 0];
+  const westBehind = [Math.cos(-100 * Math.PI / 180), Math.sin(-100 * Math.PI / 180), 0];
+  assert.ok(globe.pathPosition(basis, eastBehind).x > 90);
+  assert.ok(globe.pathPosition(basis, westBehind).x < 10);
+});
+
+test('A Moon just above the horizon stays on the east side and is not treated as set', () => {
+  const when = Date.parse('2026-12-25T18:58:00Z');
+  const skyNow = sky.at(when, 51.51, -0.13);
+  assert.ok(skyNow.moon.horizon > 0);
+  assert.ok(skyNow.moon.azimuth > Math.PI / 4 && skyNow.moon.azimuth < Math.PI / 2);
+  const moon = globe.pathPosition(globe.basis(51.51, -0.13), skyNow.moon.direction);
+  assert.ok(moon.x > 55);
+  const sun = globe.pathPosition(globe.basis(51.51, -0.13), skyNow.sun.direction);
+  assert.ok(skyNow.sun.horizon < 0);
+  assert.ok(sun.x < 45);
+});
+
+test('The Sun path follows the seasons: north in June, south in December, on the equator at the equinox', () => {
+  const lat = (iso) => Math.asin(sky.at(Date.parse(iso), 0, 0).sun.direction[2]) * 180 / Math.PI;
+  assert.ok(lat('2026-06-21T12:00:00Z') > 23);
+  assert.ok(lat('2026-12-21T12:00:00Z') < -23);
+  assert.ok(Math.abs(lat('2026-03-20T12:00:00Z')) < 1);
+  assert.ok(Math.abs(lat('2026-09-23T12:00:00Z')) < 1);
 });
 
 test('Poles and the antimeridian work without silently accepting missing coordinates', () => {

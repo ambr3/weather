@@ -15,8 +15,6 @@ Object.assign(UI, {
 
     const now = Date.now();
     const located = typeof EarthSky !== 'undefined' && EarthSky.hasLocation(lat, lon);
-    const SUN_R = 42;
-    const MOON_R = 36;
     const sky = located ? EarthSky.at(now, lat, lon) : null;
     const isDay = sky ? Number(sky.sun.horizon >= 0) : (c.is_day === 0 ? 0 : 1);
     this._arc = {
@@ -26,8 +24,6 @@ Object.assign(UI, {
       basis: located && typeof EarthGlobe !== 'undefined' ? EarthGlobe.basis(lat, lon) : null,
       daily: data.daily || {},
       dayKey: null,
-      sunR: SUN_R,
-      moonR: MOON_R,
       weatherCode: iconCode,
       isDay,
     };
@@ -68,26 +64,39 @@ Object.assign(UI, {
       arcHost.innerHTML = `
       ${located && this._arc.basis ? `<div class="current-weather__arc" aria-hidden="true">
         <svg class="current-weather__arc-svg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
-          <circle class="current-weather__orbit current-weather__orbit--sun" cx="50" cy="50" r="${SUN_R}" fill="none"/>
-          <circle class="current-weather__orbit current-weather__orbit--moon" cx="50" cy="50" r="${MOON_R}" fill="none"/>
-          <text class="current-weather__compass" x="50" y="24.5" text-anchor="middle" dominant-baseline="middle">N</text>
-          <text class="current-weather__compass" x="50" y="77.5" text-anchor="middle" dominant-baseline="middle">S</text>
-          <text class="current-weather__compass" x="76.5" y="51.2" text-anchor="middle" dominant-baseline="middle">E</text>
-          <text class="current-weather__compass" x="23.5" y="51.2" text-anchor="middle" dominant-baseline="middle">W</text>
+          <text class="current-weather__compass" x="50" y="7.2" text-anchor="middle" dominant-baseline="middle">N</text>
+          <text class="current-weather__compass" x="50" y="93.2" text-anchor="middle" dominant-baseline="middle">S</text>
+          <text class="current-weather__compass" x="93.2" y="51.2" text-anchor="middle" dominant-baseline="middle">E</text>
+          <text class="current-weather__compass" x="6.8" y="51.2" text-anchor="middle" dominant-baseline="middle">W</text>
         </svg>
         <div class="current-weather__globe-stack">
-          <canvas class="current-weather__globe-canvas" id="earthCanvas" width="240" height="240" aria-hidden="true"></canvas>
-        </div>
-        <div class="current-weather__arc-orb current-weather__arc-sun is-hidden">${WeatherIcons._sun()}</div>
-        <div class="current-weather__arc-orb current-weather__arc-moon is-hidden">
-          <svg viewBox="0 0 100 100" focusable="false">
-            <circle class="earth-arc__moon-disc" cx="50" cy="50" r="34"/>
-            <path class="earth-arc__moon-light"/>
-          </svg>
+          <canvas class="current-weather__globe-canvas" id="earthCanvas" width="360" height="360" aria-hidden="true"></canvas>
+          <div class="current-weather__arc-orb current-weather__arc-sun is-hidden">${WeatherIcons._sun()}</div>
+          <div class="current-weather__arc-orb current-weather__arc-moon is-hidden">
+            <svg viewBox="0 0 100 100" focusable="false">
+              <defs>
+                <clipPath id="earthMoonClip"><circle cx="50" cy="50" r="34"/></clipPath>
+                <clipPath id="earthMoonLit"><path class="earth-arc__moon-light-clip"/></clipPath>
+              </defs>
+              <circle class="earth-arc__moon-disc" cx="50" cy="50" r="34"/>
+              <g clip-path="url(#earthMoonClip)">
+                <path class="earth-arc__moon-light"/>
+                <g clip-path="url(#earthMoonLit)">
+                  <ellipse class="earth-arc__moon-maria" cx="40" cy="42" rx="11" ry="8"/>
+                  <ellipse class="earth-arc__moon-maria" cx="58" cy="38" rx="8" ry="6"/>
+                  <ellipse class="earth-arc__moon-maria" cx="46" cy="60" rx="9" ry="7"/>
+                  <circle class="earth-arc__moon-crater" cx="62" cy="58" r="4.2"/>
+                  <circle class="earth-arc__moon-crater" cx="36" cy="54" r="2.6"/>
+                </g>
+              </g>
+            </svg>
+          </div>
         </div>
       </div>
       <p class="earth-arc__caption earth-arc__asset-note" data-earth-image-note></p>
-      <p class="earth-arc__caption">Seen from space &middot; <span class="earth-arc__key earth-arc__key--you"></span> Selected place &middot; <span class="earth-arc__key earth-arc__key--sun"></span> Sun overhead<br>Dim icons are below the local horizon.</p>`
+      <p class="earth-arc__sky">Angle <span data-earth-field="sun-angle">—</span></p>
+      <p class="earth-arc__sky">Earth tilt 23°</p>
+      <p class="earth-arc__caption">Seen from space &middot; <span class="earth-arc__key earth-arc__key--you"></span> Selected place<br><span class="earth-arc__key earth-arc__key--sun"></span> Sun path &middot; <span class="earth-arc__key earth-arc__key--moon"></span> Moon path<br>Dim icons are below the local horizon.</p>`
         : `<p class="earth-arc__caption">${located ? 'Earth image unavailable' : 'Search for a place to show its globe and sky.'}</p>`}
       ${located && !this._tz ? '<p class="earth-arc__caption">Times shown in UTC</p>' : ''}
       <div class="earth-arc__facts">
@@ -150,29 +159,36 @@ Object.assign(UI, {
       if (el && el.textContent !== text) el.textContent = text;
     };
     set('sun', sky.sun.horizon >= 0 ? 'Above horizon' : 'Below horizon');
+    set('sun-angle', `${Math.round(sky.sun.altitude * 180 / Math.PI)}°`);
     set('moon', sky.moon.horizon >= 0 ? 'Above horizon' : 'Below horizon');
     const percent = Math.max(0, Math.min(100, Math.round(sky.moonIllumination * 100)));
     set('phase', `${Utils.getMoonPhaseName(sky.cycle)} · ${percent}% lit`);
     if (!arc.basis) return;
 
     const vars = [];
-    for (const [body, radius] of [['sun', arc.sunR], ['moon', arc.moonR]]) {
+    for (const body of ['sun', 'moon']) {
       const el = host.querySelector(`.current-weather__arc-${body}`);
       if (!el) continue;
-      const { x, y, opacity } = EarthGlobe.ringPosition(arc.basis, sky[body].direction, radius);
-      const below = sky[body].horizon < 0;
-      el.classList.toggle('is-hidden', opacity === 0);
-      el.classList.toggle('is-below', below);
-      vars.push(`--${body}-x:${x.toFixed(3)}%`, `--${body}-y:${y.toFixed(3)}%`, `--${body}-fade:${opacity.toFixed(3)}`);
+      const { x, y, behind } = EarthGlobe.pathPosition(arc.basis, sky[body].direction);
+      el.classList.remove('is-hidden');
+      el.classList.toggle('is-below', sky[body].horizon < 0);
+      vars.push(`--${body}-x:${x.toFixed(3)}%`, `--${body}-y:${y.toFixed(3)}%`, `--${body}-fade:1`);
     }
     if (vars.length) Utils.dynCSS.set('orbs', `#earthArc{${vars.join(';')}}`);
     const lit = host.querySelector('.earth-arc__moon-light');
     if (lit) {
       const f = sky.moonIllumination;
       const w = Math.max(0.001, 34 * Math.abs(2 * f - 1));
-      lit.setAttribute('d', `M50 16 A34 34 0 0 1 50 84 A${w.toFixed(3)} 34 0 0 ${f >= 0.5 ? 1 : 0} 50 16 Z`);
-      lit.setAttribute('transform', `rotate(${EarthGlobe.moonLightAngle(arc.basis, sky.moon.direction, sky.sunFromMoon).toFixed(2)} 50 50)`);
+      const shape = `M50 16 A34 34 0 0 1 50 84 A${w.toFixed(3)} 34 0 0 ${f >= 0.5 ? 1 : 0} 50 16 Z`;
+      const turn = `rotate(${EarthGlobe.moonLightAngle(arc.basis, sky.moon.direction, sky.sunFromMoon).toFixed(2)} 50 50)`;
+      lit.setAttribute('d', shape);
+      lit.setAttribute('transform', turn);
+      const litClip = host.querySelector('.earth-arc__moon-light-clip');
+      if (litClip) {
+        litClip.setAttribute('d', shape);
+        litClip.setAttribute('transform', turn);
+      }
     }
-    EarthGlobe.render(this.$('earthCanvas'), arc.basis, sky.sun.direction, host.querySelector('[data-earth-image-note]'));
+    EarthGlobe.render(this.$('earthCanvas'), arc.basis, sky.sun.direction, host.querySelector('[data-earth-image-note]'), sky.moon.direction);
   },
 });
