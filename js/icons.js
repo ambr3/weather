@@ -239,6 +239,58 @@ const WeatherIcons = {
     return out;
   },
 
+  // Sustained wind thresholds in mph: breezy from 15, strong from 25.
+  windLevel(speed, unit = 'mph') {
+    if (speed == null || speed === '' || typeof speed === 'boolean') return '';
+    const n = Number(speed);
+    if (!Number.isFinite(n) || n < 0) return '';
+    const toKmh = { kmh: 1, mph: 1.60934, kn: 1.852, ms: 3.6 };
+    const mph = unit === 'mph' || !toKmh[unit] ? n : n * toKmh[unit] / 1.60934;
+    if (mph >= 25 - 1e-6) return 'strong';
+    if (mph >= 15 - 1e-6) return 'breezy';
+    return '';
+  },
+
+  windLabel(speed, unit = 'mph') {
+    const level = this.windLevel(speed, unit);
+    return level === 'strong' ? 'Strong wind' : level === 'breezy' ? 'Breezy' : '';
+  },
+
+  getWithWind(code, isDay, speed, unit = 'mph') {
+    const base = this.get(code, isDay);
+    const level = this.windLevel(speed, unit);
+    if (!level) return base;
+    const key = `wind_${level}_${isDay ? 'day' : 'night'}_${this._group(code)}`;
+    if (key in this._cache) return this._cache[key];
+    const h = Number(base.match(/viewBox="0 0 64 (\d+)"/)[1]);
+    const body = base.slice(base.indexOf('>') + 1, base.lastIndexOf('</svg>'));
+    const group = this._group(code);
+    let scale = 0.86;
+    let y = 0;
+    if (group === 'clear') {
+      scale = isDay ? 0.94 : 0.88;
+      y = 19.5 - 32 * scale;
+    } else if (group === 'fog') {
+      scale = 0.74;
+      y = isDay ? -2 : -13;
+    } else if (group === 'overcast') {
+      scale = 1;
+      y = -4;
+    } else if (h === 72) {
+      scale = 0.74;
+      y = isDay ? -4 : -2;
+    }
+    const x = 32 - 32 * scale;
+    const strong = level === 'strong';
+    const paths = strong
+      ? 'M8 48H47c6 0 8-4 4-5c-3-1-5 0-4 2M4 55H54c7 0 8 6 2 6c-3 0-5-2-4-3M15 61H43'
+      : 'M10 49H46c6 0 8-5 4-6c-3-1-5 0-4 2M10 58H39';
+    const label = strong ? 'Strong wind' : 'Breezy';
+    const svg = this._svg(`<title>${label}</title><g transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${scale.toFixed(4)})">${body}</g><g class="wi-wind wi-wind--${level}" fill="none" stroke="${strong ? '#F97316' : '#38A3C7'}" stroke-width="${strong ? 4.6 : 4.2}" stroke-linecap="round" stroke-linejoin="round"><path d="${paths}"/></g>`);
+    this._cache[key] = svg;
+    return svg;
+  },
+
   _svg(body, viewBox = '0 0 64 64') {
     return `<svg viewBox="${viewBox}" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" aria-hidden="true">${body}</svg>`;
   },

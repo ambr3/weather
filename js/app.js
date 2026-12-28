@@ -41,24 +41,16 @@ const App = {
   _userBusy: 0,
   _blurTimer: null,
   _last: null,
-  _placeAt: null,
   _eraseRevision: null,
   _network: new AbortController(),
 
-  _placeExpired() {
-    return this._placeAt != null && (!Number.isFinite(this._placeAt) || this._placeAt <= 0 ||
-      this._placeAt > Date.now() + 300000 || Date.now() - this._placeAt >= Utils.WEATHER_CACHE_TTL_MS);
-  },
-
   _forgetPlace() {
     if (this._refreshTimer) { clearInterval(this._refreshTimer); this._refreshTimer = null; }
-    if (this._expiryTimer) { clearTimeout(this._expiryTimer); this._expiryTimer = null; }
     this._weatherSeq += 1;
     this._searchSeq += 1;
     this._network.abort();
     this._network = new AbortController();
     this._last = null;
-    this._placeAt = null;
     this.lastCity = null;
     this.lastCountry = '';
     this.lastLat = NaN;
@@ -94,24 +86,6 @@ const App = {
     return true;
   },
 
-  _scheduleExpiry() {
-    if (this._expiryTimer) clearTimeout(this._expiryTimer);
-    if (this._placeAt != null) {
-      this._expiryTimer = setTimeout(() => this._expirePlace(), Math.max(0, this._placeAt + Utils.WEATHER_CACHE_TTL_MS - Date.now()));
-    }
-  },
-
-  _expirePlace() {
-    if (!this._placeExpired()) return false;
-    const saved = Utils.safeGet('lastPlaceAt', null);
-    if (saved == null || Number(saved) === this._placeAt) {
-      Utils.clearPlaceKeys(true);
-      Utils._dropWeatherCache();
-    }
-    this._forgetPlace();
-    return true;
-  },
-
   _syncRefreshSetting() {
     const button = this.$('autoRefreshToggle');
     button.setAttribute('aria-pressed', String(this.autoRefresh));
@@ -127,9 +101,6 @@ const App = {
     }
 
     this._eraseRevision = window.Store?.eraseRevision() ?? null;
-    const savedAt = Utils.safeGet('lastPlaceAt', null);
-    this._placeAt = savedAt == null ? null : Number(savedAt);
-    this._expirePlace();
 
     UI.setUnitLabel(this.units);
     UI.setWindUnitLabel(this.windUnit);
@@ -320,7 +291,7 @@ const App = {
       if (this._last) UI.markOffline(true);
     });
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && !this._checkErased() && !this._expirePlace()) UI.updateLiveClock();
+      if (!document.hidden && !this._checkErased()) UI.updateLiveClock();
     });
 
     this.$('refreshStaleBtn').disabled = !navigator.onLine;
@@ -348,15 +319,11 @@ const App = {
     }, 250));
 
     const cached = Utils.loadWeatherCache();
-    if (!cached && this._placeAt == null && (this.lastCity || Number.isFinite(this.lastLat) || Number.isFinite(this.lastLon))) {
-      Utils.clearPlaceKeys(true);
-      this._forgetPlace();
-    }
     if (cached && cached.weather) {
       try {
-        if (this._placeAt == null) {
-          this._placeAt = Number(cached.savedAt);
-          Utils.safeSet('lastPlaceAt', this._placeAt);
+        const savedAt = Utils.safeGet('lastPlaceAt', null);
+        if (savedAt == null || Number(savedAt) === 0) {
+          Utils.safeSet('lastPlaceAt', Number(cached.savedAt));
         }
         // The weather payload and its timezone belong to the cached place.
         // Separate last-place preferences may have changed before a save failed.
@@ -394,7 +361,6 @@ const App = {
         Utils._dropWeatherCache();
       }
     }
-    this._scheduleExpiry();
 
     // No silent default place — wait for search or a restored cache.
     if (navigator.onLine && Number.isFinite(this.lastLat) && Number.isFinite(this.lastLon)) {
@@ -525,7 +491,7 @@ const App = {
   },
 
   async refreshSilently() {
-    if (this._checkErased() || this._expirePlace() || !this.autoRefresh) return;
+    if (this._checkErased() || !this.autoRefresh) return;
     if (document.hidden) return;
     if (!Number.isFinite(this.lastLat) || !Number.isFinite(this.lastLon)) return;
     if (!navigator.onLine) return;
@@ -543,7 +509,7 @@ const App = {
         API.getWeather(lat, lon, units, windUnit, this._network.signal),
         API.getAirQuality(lat, lon, this._network.signal).catch(() => null),
       ]);
-      if (this._checkErased() || this._expirePlace() || !this.autoRefresh
+      if (this._checkErased() || !this.autoRefresh
         || this._userBusy > 0 || snap !== this._weatherSeq || units !== this.units || windUnit !== this.windUnit) return;
       if (!weather) return;
       UI.markStale(false);
@@ -560,7 +526,7 @@ const App = {
   },
 
   rerenderLocal() {
-    if (this._checkErased() || this._expirePlace()) return;
+    if (this._checkErased()) return;
     if (!this._last || !this._last.weather) return;
     const { weather, aq, name, country, lat, lon } = this._last;
     UI.renderWeather(weather, aq, this.units, name || this.lastCity, country || this.lastCountry || '', lat, lon);
@@ -568,7 +534,7 @@ const App = {
   },
 
   applyUnitChange(fromUnits, toUnits, fromWind, toWind) {
-    if (this._checkErased() || this._expirePlace()) return;
+    if (this._checkErased()) return;
     if (this._last && this._last.weather) {
       this._last.weather = Utils.convertWeatherUnits(this._last.weather, fromUnits, toUnits, fromWind, toWind);
       this._last.units = toUnits;
@@ -684,7 +650,6 @@ const App = {
 
   async searchCity(city) {
     this._checkErased();
-    this._expirePlace();
     const input = this.$('searchInput');
     input.focus();
     input.value = city;
@@ -727,7 +692,7 @@ const App = {
   },
 
   reloadCurrent(opts) {
-    if (this._checkErased() || this._expirePlace()) return;
+    if (this._checkErased()) return;
     let lat = this.lastLat;
     let lon = this.lastLon;
     let name = this.lastCity;
@@ -855,9 +820,7 @@ const App = {
         Utils.safeSet('lastCountry', country);
         Utils.safeSet('lastLat', lat);
         Utils.safeSet('lastLon', lon);
-        this._placeAt = Date.now();
-        Utils.safeSet('lastPlaceAt', this._placeAt);
-        this._scheduleExpiry();
+        Utils.safeSet('lastPlaceAt', Date.now());
         Utils.saveWeatherCache({ savedAt: Date.now(), units: this.units, windUnit: this.windUnit, name, country, lat, lon, weather, aq });
         this.startAutoRefresh();
       } catch {

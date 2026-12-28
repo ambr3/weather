@@ -1,4 +1,43 @@
 Object.assign(UI, {
+  _hourWind(hourly, idx, isNow = false) {
+    const valid = (v) => v != null && v !== '' && Number.isFinite(Number(v));
+    if (isNow && this._current && valid(this._current.wind_speed_10m)) return Number(this._current.wind_speed_10m);
+    const w = hourly && hourly.wind_speed_10m ? hourly.wind_speed_10m[idx] : null;
+    return valid(w) ? Number(w) : null;
+  },
+
+  // Highest sustained wind in the same period as the day's weather icon.
+  _dayWind(date, daily, hourly, i) {
+    if (!hourly || !hourly.time || !hourly.wind_speed_10m) return null;
+    const isToday = String(date) === this._todayDateKey();
+    const nowMs = isToday ? Date.now() : null;
+    const nowKey = nowMs != null ? Utils.hourKey(nowMs, this._tz) : null;
+    const rise = daily.sunrise && daily.sunrise[i];
+    const set = daily.sunset && daily.sunset[i];
+    const nextDate = Utils.nextDateKey(String(date));
+    const nextRise = isToday
+      ? ((daily.sunrise && daily.sunrise[i + 1]) || (nextDate ? `${nextDate}T06:00:00` : null))
+      : null;
+    const scan = (keep) => {
+      let found = false;
+      let max = null;
+      for (let k = 0; k < hourly.time.length; k++) {
+        if (!keep(hourly.time[k])) continue;
+        found = true;
+        const w = this._hourWind(hourly, k);
+        if (w != null && (max == null || w > max)) max = w;
+      }
+      return found ? { max } : null;
+    };
+    let result = null;
+    if (isToday && Utils.isAfterSunset(date, nowMs, this._tz, set)) {
+      result = scan((t) => Utils.hourInOvernight(t, date, nowKey, set, nextRise, this._tz));
+    }
+    if (!result) result = scan((t) => Utils.hourInDaylight(t, date, nowKey, rise, set, this._tz));
+    if (!result && isToday) result = scan((t) => Utils.hourOnDate(t, date, nowKey));
+    return result ? result.max : null;
+  },
+
   renderForecast(daily, units, hourly) {
     if (!daily || !daily.time || !daily.time.length) return;
     const count = Math.min(14, daily.time.length);
@@ -19,7 +58,9 @@ Object.assign(UI, {
       const pop = outlook && outlook.pop != null ? outlook.pop : 0;
       const iconCode = outlook ? outlook.iconCode : WeatherIcons.dayIcon(date, hourly);
       const kind = outlook && outlook.kind ? outlook.kind : '';
-      const icon = WeatherIcons.get(iconCode, !(outlook && outlook.overnight));
+      const windSpeed = this._dayWind(date, daily, hourly, i);
+      const icon = WeatherIcons.getWithWind(iconCode, !(outlook && outlook.overnight), windSpeed, this.windUnit);
+      const windLabel = WeatherIcons.windLabel(windSpeed, this.windUnit);
       const isToday = String(date) === todayKey;
 
       const d = Utils.parseLocal(date + 'T12:00:00', this._tz);
@@ -41,7 +82,8 @@ Object.assign(UI, {
             </div>
             <div class="forecast-card__row-icon">${icon}</div>
             <div class="forecast-card__row-info">
-              <span class="forecast-card__row-label">${this._esc(label)}</span>
+              <span class="forecast-card__row-label">${this._esc(label)}</span>${windLabel ? `<span class="forecast-card__wind${windLabel === 'Strong wind' ? ' forecast-card__wind--strong' : ''}">${windLabel}</span>` : ''}
+              <span class="card-tap-hint card-tap-hint--day" aria-hidden="true"><span class="card-tap-hint__open">Tap for details</span><span class="card-tap-hint__close">Tap to close</span></span>
             </div>
             <div class="forecast-card__chance">${chance}</div>
             <div class="forecast-card__row-temps">
@@ -78,17 +120,13 @@ Object.assign(UI, {
     this.$('forecastCards').innerHTML = `
       <div class="forecast-card forecast-card--pager">
         <div class="forecast-card__pages">${pages.join('')}</div>
-        <div class="forecast-card__pager">
-          ${multiPage ? `
+        ${multiPage ? `<div class="forecast-card__pager">
           <div class="forecast-card__pagerdots" role="tablist" aria-label="Forecast days">${dots}</div>
-          <span class="forecast-card__pagerlabel">
-            <svg class="forecast-card__pagericon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/><path d="M15 6l6 6-6 6"/></svg>
-            <span class="forecast-card__pagerlead">Swipe</span>
-            <span class="forecast-card__pagerrange">days 1–7</span>
+          <span class="forecast-card__pagerlabel is-forward">
+            <span class="forecast-card__pagerlead">Swipe <span class="forecast-card__pagerrange">days 1–7</span></span>
+            <span class="swipe-arrow" aria-hidden="true"><svg class="swipe-arrow__head swipe-arrow__head--left" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3L3 8l5 5M17 3l-5 5 5 5"/></svg><span></span><svg class="swipe-arrow__head swipe-arrow__head--right" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l5 5-5 5M12 3l5 5-5 5"/></svg></span>
           </span>
-          <span class="forecast-card__pagersep" aria-hidden="true">&middot;</span>` : ''}
-          <span class="forecast-card__pagertap">Tap a day for more</span>
-        </div>
+        </div>` : ''}
       </div>
     `;
 
@@ -114,7 +152,10 @@ Object.assign(UI, {
         const other = page === 0 ? 1 : 0;
         const first = other * pageSize + 1;
         const last = Math.min((other + 1) * pageSize, count);
-        if (labelEl) labelEl.classList.toggle('is-back', page === 1);
+        if (labelEl) {
+          labelEl.classList.toggle('is-back', page > 0);
+          labelEl.classList.toggle('is-forward', page === 0);
+        }
         if (rangeEl) rangeEl.textContent = `days ${first}–${last}`;
       };
       pagesEl.addEventListener('scroll', syncDots, { passive: true });
@@ -191,7 +232,7 @@ Object.assign(UI, {
       : (nowVals && nowVals.isDay != null
         ? nowVals.isDay
         : (h.is_day && h.is_day[idx] != null ? h.is_day[idx] : 1));
-    const icon = WeatherIcons.get(iconCode, isDay);
+    const icon = WeatherIcons.getWithWind(iconCode, isDay, this._hourWind(h, idx, isNow), this.windUnit);
     this._lastSkyMood = WeatherIcons.skyMood(iconCode, isDay);
     this._lastNight = !isDay;
     const cond = Utils.getWeatherDescription(iconCode);
@@ -414,17 +455,20 @@ Object.assign(UI, {
         ? this._nowSummary.isDay
         : (nowVals && nowVals.isDay != null ? nowVals.isDay
           : (hourly.is_day && hourly.is_day[idx] != null ? hourly.is_day[idx] : 1));
-      const icon = WeatherIcons.get(iconCode, isDay);
+      const windSpeed = this._hourWind(hourly, idx, isNow);
+      const icon = WeatherIcons.getWithWind(iconCode, isDay, windSpeed, this.windUnit);
+      const windLabel = WeatherIcons.windLabel(windSpeed, this.windUnit);
       const rain = pop != null && pop > 0 ? `${Math.round(pop)}%` : '';
       const modalI = idx - nowIdx;
       return `
         <div class="hourly-strip__hour${isNow ? ' hourly-strip__hour--now' : ''}${modalI === this._selectedHourIdx ? ' is-selected' : ''}"
              role="button" data-i="${modalI}" tabindex="0" aria-pressed="${modalI === this._selectedHourIdx}"
-             aria-label="${this._esc(`${timeLabel}, ${temp}${rain ? `, ${rain}${kind ? ` ${kind}` : ''}` : ''}`)}">
+             aria-label="${this._esc(`${timeLabel}, ${temp}${rain ? `, ${rain}${kind ? ` ${kind}` : ''}` : ''}${windLabel ? `, ${windLabel}` : ''}`)}">
           <span class="hourly-strip__time">${this._esc(timeLabel)}</span>
           <span class="hourly-strip__icon">${icon}</span>
           <span class="hourly-strip__temp">${this._esc(temp)}</span>
           ${rain ? `<span class="hourly-strip__rain">${this._esc(rain)}</span>` : '<span class="hourly-strip__rain hourly-strip__rain--empty" aria-hidden="true"></span>'}
+          <span class="card-tap-hint" aria-hidden="true">Tap for<br>details</span>
         </div>
       `;
     };
@@ -473,12 +517,10 @@ Object.assign(UI, {
         <div class="forecast-card__pager hourly-strip__pager">
           ${multiDay ? `<div class="hourly-strip__tabs" role="tablist" aria-label="Hourly days">${tabs}</div>` : ''}
           <div class="hourly-strip__hint">
-            <span class="forecast-card__pagerlabel">
-              <svg class="forecast-card__pagericon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/><path d="M15 6l6 6-6 6"/></svg>
+            <span class="forecast-card__pagerlabel is-forward">
               <span class="forecast-card__pagerlead">${multiDay ? 'Swipe hours &amp; days' : 'Swipe hours'}</span>
+              <span class="swipe-arrow" aria-hidden="true"><svg class="swipe-arrow__head swipe-arrow__head--left" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3L3 8l5 5M17 3l-5 5 5 5"/></svg><span></span><svg class="swipe-arrow__head swipe-arrow__head--right" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l5 5-5 5M12 3l5 5-5 5"/></svg></span>
             </span>
-            <span class="forecast-card__pagersep" aria-hidden="true">&middot;</span>
-            <span class="forecast-card__pagertap">Tap hour for details</span>
           </div>
         </div>
       </div>
@@ -487,6 +529,17 @@ Object.assign(UI, {
     const stripEl = this.$('hourlyScroll').querySelector('.hourly-strip');
     const pagerEl = this.$('hourlyScroll').querySelector('.hourly-strip__pager');
     this._paintHourlyWindow();
+    if (stripEl) {
+      const syncHint = () => this._syncHourlySwipeHint();
+      stripEl.addEventListener('scroll', syncHint, { passive: true });
+      syncHint();
+      requestAnimationFrame(syncHint);
+      if (this._hourlyHintObserver) this._hourlyHintObserver.disconnect();
+      if (typeof ResizeObserver !== 'undefined') {
+        this._hourlyHintObserver = new ResizeObserver(syncHint);
+        this._hourlyHintObserver.observe(stripEl);
+      }
+    }
     if (stripEl && multiDay && pagerEl) {
       this._bindHourlyDayNav(stripEl, pagerEl, dayGroups);
     } else if (stripEl) {
@@ -633,10 +686,25 @@ Object.assign(UI, {
     syncTabs();
   },
 
+  _syncHourlySwipeHint() {
+    const host = this.$('hourlyScroll');
+    const strip = host && host.querySelector('.hourly-strip');
+    const hint = host && host.querySelector('.hourly-strip__hint');
+    const label = hint && hint.querySelector('.forecast-card__pagerlabel');
+    if (!strip || !label || !strip.clientWidth) return;
+    const max = (this._hourlySpan || strip.scrollWidth) - strip.clientWidth;
+    const back = strip.scrollLeft > 2;
+    const forward = max - strip.scrollLeft > 2;
+    hint.hidden = !back && !forward;
+    label.classList.toggle('is-back', back);
+    label.classList.toggle('is-forward', forward);
+  },
+
   _updateHourlyScroll() {
     if (!this._hourlyLayout) return;
     this._layoutHourly(this._hourlyLayout);
     this._hourlyRange = '';
     this._paintHourlyWindow();
+    this._syncHourlySwipeHint();
   },
 });

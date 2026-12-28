@@ -257,11 +257,12 @@ const UI = {
         this._arc.isDay = isDay;
         if (this._nowSummary) this._nowSummary.isDay = isDay;
         const nowStripIcon = document.querySelector('.hourly-strip__hour--now .hourly-strip__icon');
-        if (nowStripIcon) nowStripIcon.innerHTML = WeatherIcons.get(weatherCode, isDay);
+        const nowIcon = WeatherIcons.getWithWind(weatherCode, isDay, this._hourWind(this._hourly, this._hourlyStart, true), this.windUnit);
+        if (nowStripIcon) nowStripIcon.innerHTML = nowIcon;
         if ((this._selectedHourIdx || 0) === 0) {
           const iconEl = document.querySelector('.hourly-now__icon');
           if (iconEl) {
-            iconEl.innerHTML = WeatherIcons.get(weatherCode, isDay);
+            iconEl.innerHTML = nowIcon;
           }
           const detailEl = this.$('hourlyDetail');
           if (detailEl) {

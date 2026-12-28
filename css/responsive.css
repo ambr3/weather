@@ -300,10 +300,6 @@
     display: none;
   }
 
-  .forecast-card__pager:not(.hourly-strip__pager) .forecast-card__pagersep {
-    display: none;
-  }
-
   .search-meta {
     max-width: 46%;
   }

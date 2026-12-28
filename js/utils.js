@@ -762,11 +762,10 @@ const Utils = {
     }
   },
 
-  clearPlaceKeys(expired = false) {
+  clearPlaceKeys() {
     for (const key of this.PLACE_KEYS) {
       try { localStorage.removeItem(this.placeStorageKey(key)); } catch { /* ignore */ }
     }
-    if (expired) this.safeSet('lastPlaceAt', 0);
   },
 
   clearPrefFallbacks() {
@@ -777,8 +776,6 @@ const Utils = {
 
   // Cap on-device forecast snapshot size; drop if larger (quota / abuse).
   WEATHER_CACHE_MAX_BYTES: 512 * 1024,
-  // Drop stale snapshots so coords + payloads do not linger indefinitely.
-  WEATHER_CACHE_TTL_MS: 3 * 24 * 60 * 60 * 1000,
 
   validForecast(w) {
     const record = (v) => v && typeof v === 'object' && !Array.isArray(v);
@@ -807,7 +804,7 @@ const Utils = {
     if (data.units != null && data.units !== 'metric' && data.units !== 'imperial') return null;
     if (data.windUnit != null && ['kmh', 'mph', 'kn', 'ms'].indexOf(data.windUnit) < 0) return null;
     const savedAt = Number(data.savedAt);
-    if (!Number.isFinite(savedAt) || savedAt <= 0 || savedAt > Date.now() + 300000 || Date.now() - savedAt > this.WEATHER_CACHE_TTL_MS) return null;
+    if (!Number.isFinite(savedAt) || savedAt <= 0 || savedAt > Date.now() + 300000) return null;
     if (data.aq != null && (typeof data.aq !== 'object' || Array.isArray(data.aq))) return null;
     return data;
   },

@@ -1,7 +1,7 @@
 const CACHE_PREFIX = 'seclusaweather-';
-const VERSION = 'v0.9.32';
+const VERSION = 'v0.9.33';
 const CACHE_NAME = CACHE_PREFIX + VERSION;
-const ASSET_VER = '0.9.32';
+const ASSET_VER = '0.9.33';
 
 function ownCache() {
   return caches.open(CACHE_NAME);
@@ -48,7 +48,17 @@ const OPTIONAL_ASSETS = [
   './assets/icons/pwa-maskable-192.png',
   './assets/icons/pwa-maskable-512.png',
   './assets/icons/earth-map-night.jpg',
-  './assets/icons/earth-map-day.jpg'
+  './assets/icons/earth-map-day.jpg',
+  './assets/icons/globe-sun.png',
+  './assets/icons/globe-sun-low.png',
+  './assets/icons/globe-moon-new.png',
+  './assets/icons/globe-moon-waxing-crescent.png',
+  './assets/icons/globe-moon-first-quarter.png',
+  './assets/icons/globe-moon-waxing-gibbous.png',
+  './assets/icons/globe-moon-full.png',
+  './assets/icons/globe-moon-waning-gibbous.png',
+  './assets/icons/globe-moon-last-quarter.png',
+  './assets/icons/globe-moon-waning-crescent.png'
 ];
 
 const scopedUrl = (path) => new URL(path, self.registration.scope);

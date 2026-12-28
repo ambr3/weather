@@ -15,8 +15,8 @@
  *
  * The namespaced keys below are the ones the app owns. "Clear all data" in the
  * app's settings removes exactly these, and nothing else. Place coordinates
- * live on seclusa.weather.lastCity / lastLat / lastLon / lastPlaceAt so a
- * saved place can expire without wiping units. Old shared copies are never
+ * live on seclusa.weather.lastCity / lastLat / lastLon / lastPlaceAt,
+ * separately from units. Old shared copies are never
  * modified; a Weather erasure marker prevents importing them again.
  */
 
