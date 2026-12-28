@@ -141,3 +141,50 @@ test('Poles and the antimeridian work without silently accepting missing coordin
     }
   }
 });
+
+test('Yearly daylight matches the daily Sun times', () => {
+  for (const [lat, lon, tz] of [
+    [51.5074, -0.1278, 'Europe/London'], [-33.8688, 151.2093, 'Australia/Sydney'],
+    [69.65, 18.96, 'Europe/Oslo'], [-77.85, 166.67, 'Antarctica/McMurdo'],
+    [64.15, -21.94, 'Atlantic/Reykjavik'], [1.87, -157.43, 'Pacific/Kiritimati'],
+    [-33.45, -70.67, 'America/Santiago'], [39.47, 75.99, 'Asia/Shanghai'],
+  ]) {
+    const year = sky.daylightYear(2026, lat, lon, tz);
+    while (!year.step(50));
+    assert.equal(year.days.length, 365);
+    const calendar = sky.calendar(tz);
+    const observer = sky.sunObserver(lat, lon);
+    for (let i = 0; i < 365; i += 7) {
+      const day = year.days[i];
+      const [start, end] = calendar.bounds(day.key);
+      assert.equal(day.start, start, `${tz} ${day.key} start`);
+      assert.equal(day.end, end, `${tz} ${day.key} end`);
+      const daily = sky.events(start, end, observer.horizon);
+      assert.equal(day.allDay, daily.allDay, `${tz} ${day.key}`);
+      for (const kind of ['rises', 'sets']) {
+        assert.equal(day[kind].length, daily[kind].length, `${tz} ${day.key} ${kind}`);
+        day[kind].forEach((t, k) => assert.ok(Math.abs(t - daily[kind][k]) < 1000));
+      }
+      assert.ok(Math.abs(day.seconds - daily.seconds) < 2, `${tz} ${day.key} seconds`);
+      const spanned = day.spans.reduce((sum, [a, b]) => sum + (b - a) / 1000, 0);
+      assert.ok(Math.abs(spanned - day.seconds) < 0.01);
+    }
+  }
+});
+
+test('Sun-only horizon equals the full sky calculation', () => {
+  const observer = sky.sunObserver(51.5, -0.13);
+  for (const iso of ['2026-01-01T00:00Z', '2026-06-21T12:00Z', '2026-12-28T16:00Z']) {
+    const ms = Date.parse(iso);
+    assert.ok(Math.abs(observer.horizon(ms) - sky.at(ms, 51.5, -0.13).sun.horizon) < 1e-12);
+  }
+});
+
+test('Daylight year handles leap years and wall-clock times', () => {
+  const year = sky.daylightYear(2028, 51.5, -0.13, 'Europe/London');
+  assert.equal(year.count, 366);
+  year.step();
+  assert.equal(year.days[59].key, '2028-02-29');
+  assert.equal(year.clock(Date.parse('2028-07-01T12:30Z')), 13 * 60 + 30);
+  assert.ok(Math.abs(year.before() - year.days[0].seconds) < 300);
+});

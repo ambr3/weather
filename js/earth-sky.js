@@ -56,7 +56,7 @@ const EarthSky = (() => {
     [4,0,1,-1,132], [1,0,-1,-1,-119], [4,-1,0,-1,115], [2,-2,0,1,107],
   ];
 
-  function vectors(ms) {
+  function vectors(ms, sunOnly = false) {
     const days = (ms - 946728000000) / DAY; // J2000 noon UTC
     // TT−UTC has been 69.184 s since 2017. UTC approximates UT1 for sidereal time.
     const t = (days + 69.184 / 86400) / 36525;
@@ -76,6 +76,14 @@ const EarthSky = (() => {
     const eccentricity = 0.016708634 - t * (0.000042037 + 0.0000001267 * t);
     const solarDistance = AU * 1.000001018 * (1 - eccentricity ** 2) / (1 + eccentricity * cos(m + equation));
     const solarLon = l0 + equation + nutLon - (20.4898 / 3600 * RAD) * AU / solarDistance;
+    const earthFixed = (lon, lat, distance) => {
+      const x = cos(lat) * cos(lon);
+      const y = cos(lat) * sin(lon) * cos(obl) - sin(lat) * sin(obl);
+      const z = cos(lat) * sin(lon) * sin(obl) + sin(lat) * cos(obl);
+      return [cos(sidereal) * x + sin(sidereal) * y, cos(sidereal) * y - sin(sidereal) * x, z]
+        .map((component) => component * distance);
+    };
+    if (sunOnly) return { sun: earthFixed(solarLon, 0, solarDistance) };
     const e = 1 - t * (0.002516 + t * 0.0000074);
     const a1 = angle(119.75 + 131.849 * t), a2 = angle(53.09 + 479264.290 * t);
     const a3 = angle(313.45 + 481266.484 * t);
@@ -95,13 +103,6 @@ const EarthSky = (() => {
     const lunarLon = moonMean + lonCorrection * 1e-6 * RAD + nutLon;
     const lunarLat = latCorrection * 1e-6 * RAD;
     const lunarDistance = 385000.56 + distanceCorrection / 1000;
-    const earthFixed = (lon, lat, distance) => {
-      const x = cos(lat) * cos(lon);
-      const y = cos(lat) * sin(lon) * cos(obl) - sin(lat) * sin(obl);
-      const z = cos(lat) * sin(lon) * sin(obl) + sin(lat) * cos(obl);
-      return [cos(sidereal) * x + sin(sidereal) * y, cos(sidereal) * y - sin(sidereal) * x, z]
-        .map((component) => component * distance);
-    };
     return {
       sun: earthFixed(solarLon, 0, solarDistance),
       moon: earthFixed(lunarLon, lunarLat, lunarDistance),
@@ -169,7 +170,7 @@ const EarthSky = (() => {
       const next = new Date(Date.parse(date + 'T00:00:00Z') + DAY).toISOString().slice(0, 10);
       return [firstInstant(date), firstInstant(next)];
     };
-    return { key, bounds };
+    return { key, bounds, firstInstant };
   }
 
   function events(start, end, horizonAt) {
@@ -217,5 +218,122 @@ const EarthSky = (() => {
     return { rises, sets, seconds: duration / 1000, allDay: !rises.length && !sets.length ? (above ? 'above' : 'below') : null };
   }
 
-  return { at, events, calendar, hasLocation, RAD };
+  // Same Sun horizon as at(), without the lunar tables.
+  function sunObserver(latitude, longitude) {
+    const lat = latitude * RAD, lon = longitude * RAD;
+    const up = [cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat)];
+    const e2 = 0.00669437999014;
+    const r = 6378.137 / Math.sqrt(1 - e2 * sin(lat) ** 2);
+    const ox = r * up[0], oy = r * up[1], oz = r * (1 - e2) * up[2];
+    const horizon = (ms) => {
+      const { sun } = vectors(ms, true);
+      const x = sun[0] - ox, y = sun[1] - oy, z = sun[2] - oz;
+      const distance = hypot(x, y, z);
+      const altitude = asin(Math.max(-1, Math.min(1, (x * up[0] + y * up[1] + z * up[2]) / distance)));
+      return altitude + REFRACTION + asin(695700 / distance);
+    };
+    // Time of the solar transit nearest ms.
+    const transit = (ms) => {
+      let t = ms;
+      for (let i = 0; i < 2; i++) {
+        const { sun } = vectors(t, true);
+        const hourAngle = ((lon - atan2(sun[1], sun[0]) + 3 * Math.PI) % TAU) - Math.PI;
+        t -= hourAngle / TAU * DAY;
+      }
+      return t;
+    };
+    return { horizon, transit };
+  }
+
+  function crossing(a, b, horizonAt) {
+    const above = horizonAt(a) >= 0;
+    while (b - a > 500) {
+      const mid = (a + b) / 2;
+      if ((horizonAt(mid) >= 0) === above) a = mid;
+      else b = mid;
+    }
+    return Math.round((a + b) / 2);
+  }
+
+  // One local day of sunlight. Ordinary days need only two crossings;
+  // polar, grazing and midnight-crossing days use the full events() search.
+  function sunDay(start, end, observer) {
+    const { horizon } = observer;
+    const margin = 3 * RAD;
+    let noon = observer.transit((start + end) / 2);
+    if (noon < start) noon += DAY;
+    if (noon >= end) noon -= DAY;
+    const before = noon - DAY / 2, after = noon + DAY / 2;
+    const high = horizon(noon), lowA = horizon(before), lowB = horizon(after);
+    if (high < -margin && lowA < -margin && lowB < -margin) {
+      return { rises: [], sets: [], seconds: 0, allDay: 'below', spans: [] };
+    }
+    if (high > margin && lowA > margin && lowB > margin) {
+      return { rises: [], sets: [], seconds: (end - start) / 1000, allDay: 'above', spans: [[start, end]] };
+    }
+    if (high > margin && lowA < -margin && lowB < -margin && horizon(start) < 0 && horizon(end) < 0) {
+      const rise = crossing(before, noon, horizon);
+      const set = crossing(noon, after, horizon);
+      if (rise >= start && set < end) {
+        return { rises: [rise], sets: [set], seconds: (set - rise) / 1000, allDay: null, spans: [[rise, set]] };
+      }
+    }
+    const found = events(start, end, horizon);
+    const marks = [...found.rises.map((t) => [t, true]), ...found.sets.map((t) => [t, false])]
+      .sort((a, b) => a[0] - b[0]);
+    const spans = [];
+    let above = horizon(start) >= 0, from = start;
+    for (const [t, rising] of marks) {
+      if (rising) from = t;
+      else if (above) spans.push([from, t]);
+      above = rising;
+    }
+    if (above) spans.push([from, end]);
+    return { ...found, spans };
+  }
+
+  // Every local day of a calendar year, worked out a batch at a time.
+  function daylightYear(year, latitude, longitude, tz) {
+    const observer = sunObserver(latitude, longitude);
+    const { key, firstInstant } = calendar(tz);
+    const wall = new Intl.DateTimeFormat('en-CA', {
+      timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+    });
+    const offset = (ms) => {
+      const f = {};
+      for (const { type, value } of wall.formatToParts(ms)) f[type] = Number(value);
+      const whole = Math.floor(ms / 1000) * 1000;
+      return Date.UTC(f.year, f.month - 1, f.day, f.hour % 24, f.minute, f.second) - whole;
+    };
+    const first = Date.UTC(year, 0, 1);
+    const count = Math.round((Date.UTC(year + 1, 0, 1) - first) / DAY);
+    const dateAt = (i) => new Date(first + i * DAY).toISOString().slice(0, 10);
+    const startOf = (i, near) => {
+      const date = dateAt(i);
+      const guess = first + i * DAY - offset(near);
+      return key(guess) === date && key(guess - 1) < date ? guess : firstInstant(date);
+    };
+    const days = [];
+    let start = firstInstant(dateAt(0));
+    const step = (n = count) => {
+      for (let k = 0; k < n && days.length < count; k++) {
+        const i = days.length;
+        const end = startOf(i + 1, start);
+        days.push({ key: dateAt(i), start, end, ...sunDay(start, end, observer) });
+        start = end;
+      }
+      return days.length === count;
+    };
+    // Minutes past local midnight on the wall clock.
+    const clock = (ms) => {
+      const local = ms + offset(ms);
+      return (((local % DAY) + DAY) % DAY) / 60000;
+    };
+    // Length of the day before 1 January, for the first day's change.
+    const before = () => sunDay(firstInstant(dateAt(-1)), days[0].start, observer).seconds;
+    return { year, count, days, step, clock, before };
+  }
+
+  return { at, events, calendar, hasLocation, sunObserver, sunDay, daylightYear, RAD };
 })();

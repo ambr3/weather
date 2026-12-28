@@ -108,6 +108,7 @@ const UI = {
       this._liveClockTimer = null;
     }
     this._arc = null;
+    this._clearDaylight();
     this._tz = null;
     this._forecastClock = null;
   },
@@ -232,6 +233,7 @@ const UI = {
   },
 
   updateLiveClock(now = Date.now(), initialSky = null) {
+    this._clockNow = now;
     const content = this.$('weatherContent');
     if (!content || content.classList.contains('hidden')) return;
     if (Number.isFinite(this._dataUpdatedAt)) {

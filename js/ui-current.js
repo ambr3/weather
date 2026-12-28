@@ -62,7 +62,10 @@ Object.assign(UI, {
     if (arcHost) {
       if (arcSec) arcSec.classList.remove('hidden');
       arcHost.innerHTML = `
-      ${located && this._arc.basis ? `<div class="current-weather__arc" aria-hidden="true">
+      ${located && this._arc.basis ? `<div class="earth-arc__stage">
+      <div class="earth-arc__pages" data-earth-pages>
+      <div class="earth-arc__page" data-earth-page="globe">
+      <div class="current-weather__arc" aria-hidden="true">
         <svg class="current-weather__arc-svg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
           <text class="current-weather__compass" x="50" y="7.2" text-anchor="middle" dominant-baseline="middle">N</text>
           <text class="current-weather__compass" x="50" y="93.2" text-anchor="middle" dominant-baseline="middle">S</text>
@@ -127,13 +130,27 @@ Object.assign(UI, {
         </div>
       </div>
       </details>
-      <p class="earth-arc__caption">Seen from space &middot; <span class="earth-arc__key earth-arc__key--you"></span> Selected place<br><span class="earth-arc__key earth-arc__key--sun"></span> Sun path &middot; <span class="earth-arc__key earth-arc__key--moon"></span> Moon path<br>Dim icons are below the local horizon.</p>`
+      <p class="earth-arc__caption">Seen from space &middot; <span class="earth-arc__key earth-arc__key--you"></span> Selected place<br><span class="earth-arc__key earth-arc__key--sun"></span> Sun path &middot; <span class="earth-arc__key earth-arc__key--moon"></span> Moon path<br>Dim icons are below the local horizon.</p>
+      </div>
+      <div class="earth-arc__page" data-earth-page="daylight">
+      ${this._daylightMarkup()}
+      </div>
+      </div>
+      <div class="forecast-card__pager earth-arc__pager">
+        <button type="button" class="forecast-card__pagerlabel is-forward" data-earth-swipe>
+          <span class="forecast-card__pagerlead">Swipe to view daylight times</span>
+          <span class="swipe-arrow" aria-hidden="true"><svg class="swipe-arrow__head swipe-arrow__head--left" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3L3 8l5 5M17 3l-5 5 5 5"/></svg><span></span><svg class="swipe-arrow__head swipe-arrow__head--right" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l5 5-5 5M12 3l5 5-5 5"/></svg></span>
+        </button>
+      </div>
+      </div>`
         : `<p class="earth-arc__caption">${located ? 'Earth image unavailable' : 'Search for a place to show its globe and sky.'}</p>`}
       ${located && !this._tz ? '<p class="earth-arc__caption">Times shown in UTC</p>' : ''}
       <div class="earth-arc__facts">
         ${located ? '<div class="earth-arc__panels" data-earth-facts></div>' : ''}
         ${clocksBar}
       </div>`;
+      this._bindDaylight(arcHost);
+      this._bindEarthPager(arcHost);
     }
 
     this.startLiveClock(now, sky);
@@ -169,13 +186,73 @@ Object.assign(UI, {
     const uv = daily.uv_index_max?.[i];
     const solar = daily.shortwave_radiation_sum?.[i];
     const uvLevel = Number.isFinite(uv) ? Utils.getUVLevel(uv) : null;
-    const daylight = sun.allDay === 'above' ? 'All day' : Utils.formatDuration(sun.seconds);
-    host.innerHTML = panel('Sun', crossings(sun) + row('Now', '—', 'sun')
-      + row('Daylight', daylight)
+    const sunPolar = sun.allDay
+      ? row('Today', sun.allDay === 'above' ? 'Above horizon all day' : 'Below horizon all day')
+      : '';
+    host.innerHTML = panel('Sun', sunPolar + row('Now', '—', 'sun')
       + row('Sunshine', Number.isFinite(sunshine) ? Utils.formatDuration(sunshine) : null)
       + row('UV high', Number.isFinite(uv) ? `${Math.round(uv)}${uvLevel ? ` · ${uvLevel.label}` : ''}` : null)
       + row('Solar', Number.isFinite(solar) ? `${Math.round(solar * 10) / 10} MJ/m²` : null))
       + panel('Moon', row('Phase', '—', 'phase') + crossings(moon) + row('Now', '—', 'moon'));
+  },
+
+  _bindEarthPager(host) {
+    if (this._earthPageObserver) this._earthPageObserver.disconnect();
+    this._earthPageObserver = null;
+    const pagesEl = host.querySelector('[data-earth-pages]');
+    const pagerEl = host.querySelector('.earth-arc__pager');
+    if (!pagesEl || !pagerEl) return;
+    const hintEl = pagerEl.querySelector('[data-earth-swipe]');
+    const leadEl = pagerEl.querySelector('.forecast-card__pagerlead');
+    const syncHint = () => {
+      const page = pagesEl.clientWidth ? (Math.round(pagesEl.scrollLeft / pagesEl.clientWidth) || 0) : 0;
+      this._earthPage = page;
+      const back = page > 0;
+      const text = back ? 'Swipe back for globe' : 'Swipe to view daylight times';
+      if (hintEl) {
+        hintEl.classList.toggle('is-back', back);
+        hintEl.classList.toggle('is-forward', !back);
+        hintEl.setAttribute('aria-label', text);
+      }
+      if (leadEl) leadEl.textContent = text;
+      this._syncEarthPageHeight();
+    };
+    pagesEl.addEventListener('scroll', syncHint, { passive: true });
+    pagerEl.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-earth-swipe]')) return;
+      const page = this._earthPage ? 0 : 1;
+      pagesEl.scrollTo({ left: page * pagesEl.clientWidth, behavior: 'smooth' });
+      this._earthPage = page;
+    });
+    const restore = this._earthPage || 0;
+    if (restore) pagesEl.scrollLeft = restore * pagesEl.clientWidth;
+    syncHint();
+    pagesEl.querySelector('.earth-arc__more')?.addEventListener('toggle', () => this._syncEarthPageHeight());
+    if (typeof ResizeObserver !== 'undefined') {
+      this._earthPageObserver = new ResizeObserver(() => this._syncEarthPageHeight());
+      pagesEl.querySelectorAll('.earth-arc__page').forEach((page) => this._earthPageObserver.observe(page));
+    }
+  },
+
+  _syncEarthPageHeight() {
+    const pagesEl = this.$('earthArc')?.querySelector('[data-earth-pages]');
+    if (!pagesEl || this._fittingEarthPages) return;
+    const globe = pagesEl.querySelector('[data-earth-page="globe"]');
+    const year = pagesEl.querySelector('[data-earth-page="daylight"]');
+    const dial = year?.querySelector('.daylight__dial');
+    if (!globe || !year) return;
+    this._fittingEarthPages = true;
+    if (dial && this._daylight?.ready) {
+      const globeArc = globe.querySelector('.current-weather__arc');
+      const max = Math.min(year.clientWidth || 380, globeArc?.clientWidth || (window.innerWidth >= 640 ? 460 : 380));
+      Utils.dynCSS.set('earth-dial', `#earthArc .daylight__dial{width:${max}px}`);
+      const extra = year.offsetHeight - globe.offsetHeight;
+      const size = Math.max(220, Math.min(max, max - extra));
+      Utils.dynCSS.set('earth-dial', `#earthArc .daylight__dial{width:${size}px}`);
+    }
+    const height = Math.max(globe.offsetHeight, year.offsetHeight);
+    Utils.dynCSS.set('earth-pages', `#earthArc .earth-arc__pages{height:${height}px}`);
+    this._fittingEarthPages = false;
   },
 
   _updateEarthCard(arc, sky, now) {
@@ -188,6 +265,7 @@ Object.assign(UI, {
       const facts = host.querySelector('[data-earth-facts]');
       if (facts) this._renderEarthFacts(arc, key, facts);
       arc.dayKey = key;
+      this._syncDaylight(host);
     }
     const set = (field, text) => {
       host.querySelectorAll(`[data-earth-field="${field}"]`).forEach((el) => {
@@ -223,7 +301,8 @@ Object.assign(UI, {
       });
     };
     const sunSrc = `./assets/icons/${sky.sun.altitude * 180 / Math.PI < 10 ? 'globe-sun-low' : 'globe-sun'}.png`;
-    setImage('.earth-arc__sun-image, .earth-arc__panel-image--sun', 'src', sunSrc);
+    setImage('.earth-arc__sun-image', 'src', sunSrc);
+    setImage('.earth-arc__panel-image--sun', 'src', sunSrc);
     const phases = ['new', 'waxing-crescent', 'first-quarter', 'waxing-gibbous', 'full', 'waning-gibbous', 'last-quarter', 'waning-crescent'];
     const cycle = ((Number(sky.cycle) % 1) + 1) % 1;
     const phase = phases[Math.floor(cycle * 8 + 0.5) % 8];
@@ -252,6 +331,7 @@ Object.assign(UI, {
       litClip.setAttribute('d', shape);
       litClip.setAttribute('transform', turn);
     }
+    this._paintDaylightEarth();
     EarthGlobe.render(this.$('earthCanvas'), arc.basis, sky.sun.direction, host.querySelector('[data-earth-image-note]'), sky.moon.direction);
   },
 });
