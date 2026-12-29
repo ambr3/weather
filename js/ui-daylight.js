@@ -1,7 +1,6 @@
 Object.assign(UI, {
   _daylightMarkup() {
-    return `<section class="daylight" data-daylight>
-      <h3 class="earth-arc__group-title">Daylight through the year</h3>
+    return `<section class="daylight" data-daylight aria-label="Daylight through the year">
       <div class="daylight__body" data-daylight-body></div>
     </section>`;
   },
@@ -24,6 +23,8 @@ Object.assign(UI, {
 
   _clearDaylight() {
     if (this._daylight && this._daylight.timer) clearTimeout(this._daylight.timer);
+    this._cancelDaylightYear();
+    this._daylightYears = null;
     clearTimeout(this._daylightEarthRetry);
     if (this._daylightObserver) this._daylightObserver.disconnect();
     this._daylightObserver = null;
@@ -53,7 +54,7 @@ Object.assign(UI, {
     }
     const sky = EarthSky.at(at, arc.lat, arc.lon);
     const pending = EarthGlobe._pending;
-    EarthGlobe.render(canvas, arc.basis, sky.sun.direction, null, sky.moon.direction);
+    EarthGlobe.render(canvas, arc.basis, sky.sun.direction, null, sky.moon.direction, false);
     // EarthGlobe keeps one pending render; leave it with the main globe.
     if (pending?.canvas.isConnected && pending.canvas !== canvas) EarthGlobe._pending = pending;
     if ((!EarthGlobe._dayData || !EarthGlobe._nightData) && EarthGlobe._loading) {
@@ -74,8 +75,9 @@ Object.assign(UI, {
     let state = this._daylight;
     if (!state || state.id !== id) {
       if (state && state.timer) clearTimeout(state.timer);
-      const data = EarthSky.daylightYear(year, arc.lat, arc.lon, arc.tz);
-      state = this._daylight = { id, data, tz: arc.tz, ready: false, today: arc.dayKey, sel: -1, timer: 0, W: 0 };
+      this._cancelDaylightYear();
+      state = this._daylight = this._newDaylightYear(id, year);
+      this._daylightYears = new Map([[year, state]]);
     }
     if (state.today !== arc.dayKey) {
       const followed = state.ready && state.data.days[state.sel]?.key === state.today;
@@ -104,6 +106,66 @@ Object.assign(UI, {
       if (current) this._drawDaylight(current, state);
     };
     state.timer = setTimeout(run, 0);
+  },
+
+  _newDaylightYear(id, year) {
+    const arc = this._arc;
+    const data = EarthSky.daylightYear(year, arc.lat, arc.lon, arc.tz);
+    return { id, data, base: Number(arc.dayKey.slice(0, 4)), tz: arc.tz, ready: false, today: arc.dayKey, sel: -1, timer: 0, W: 0 };
+  },
+
+  _daylightYearOk(state, year) {
+    return Math.abs(year - state.base) <= 5;
+  },
+
+  _cancelDaylightYear() {
+    if (this._daylightNext) clearTimeout(this._daylightNext.timer);
+    this._daylightNext = null;
+  },
+
+  // Works out another year behind the current ring, then swaps it in.
+  _goDaylightYear(year, sel, focus) {
+    const from = this._daylight;
+    if (!from || !this._daylightYearOk(from, year)) return;
+    this._cancelDaylightYear();
+    const next = this._daylightYears.get(year) || this._newDaylightYear(from.id, year);
+    const swap = () => {
+      this._daylightNext = null;
+      this._daylightYears.set(year, next);
+      next.today = this._arc.dayKey;
+      next.sel = sel === 'end' ? next.data.days.length - 1 : sel;
+      this._daylight = next;
+      const panel = this.$('earthArc')?.querySelector('[data-daylight]');
+      if (!panel) return;
+      this._drawDaylight(panel, next);
+      if (focus) panel.querySelector(focus)?.focus({ preventScroll: true });
+    };
+    if (next.ready) {
+      swap();
+      return;
+    }
+    this._daylightNext = next;
+    const run = () => {
+      if (this._daylightNext !== next) return;
+      const until = performance.now() + 12;
+      let done = false;
+      while (!done && performance.now() < until) done = next.data.step(10);
+      if (!done) {
+        next.timer = setTimeout(run, 0);
+        return;
+      }
+      next.timer = 0;
+      this._prepareDaylight(next);
+      swap();
+    };
+    next.timer = setTimeout(run, 0);
+  },
+
+  _stepDaylight(body, state, by, focus) {
+    if (this._daylightNext || this._daylight !== state) return;
+    const next = state.sel + by;
+    if (next >= 0 && next < state.data.days.length) this._selectDaylight(body, state, next);
+    else this._goDaylightYear(state.data.year + by, by > 0 ? 0 : 'end', focus);
   },
 
   _prepareDaylight(state) {
@@ -204,7 +266,35 @@ Object.assign(UI, {
       </button>`;
     };
 
+    const step = (by, label, d) => `<button type="button" class="daylight__step" data-daylight-step="${by}" aria-label="${label}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${d}"/></svg>
+      </button>`;
+
     body.innerHTML = `
+      <div class="daylight__read">
+        <div class="daylight__extremes">
+          ${extreme('Longest', state.longest, 'long')}
+          <div class="daylight__mid">
+            <div class="daylight__core-date">
+              <strong data-daylight-field="date"></strong>
+              <button type="button" class="daylight__back" data-daylight-jump="${Math.max(0, todayIdx)}">Today</button>
+            </div>
+            <div class="daylight__step-row">
+              ${step(-1, 'Previous day', 'M15 18l-6-6 6-6')}
+              <div class="daylight__core-length" data-daylight-field="length"></div>
+              ${step(1, 'Next day', 'M9 18l6-6-6-6')}
+            </div>
+            <div class="daylight__core-times">
+              <span data-daylight-field="rise"></span>
+              <span data-daylight-field="set"></span>
+            </div>
+            <p class="daylight__polar hidden" data-daylight-field="polar"></p>
+          </div>
+          ${extreme('Shortest', state.shortest, 'short')}
+        </div>
+        <div class="daylight__core-change" data-daylight-field="change"></div>
+        <p class="daylight__hint">Drag the ring to pick a day</p>
+      </div>
       <div class="daylight__dial" role="slider" tabindex="0" aria-label="Day of the year"
            aria-valuemin="1" aria-valuemax="${days.length}">
         <svg class="daylight__dial-svg" viewBox="0 0 320 320" aria-hidden="true" focusable="false">
@@ -221,32 +311,12 @@ Object.assign(UI, {
           <path class="daylight__rim" d="${rimPath}"/>
           ${todayMark}
           ${months}
-          <image class="daylight__sun" data-daylight-sun href="./assets/icons/globe-sun.png" width="22" height="22"/>
+          <image class="daylight__sun" data-daylight-sun href="./assets/icons/globe-sun.png" width="34" height="34"/>
         </svg>
         <div class="daylight__core">
           <canvas class="daylight__earth" width="360" height="360" aria-hidden="true"></canvas>
         </div>
-      </div>
-      <div class="daylight__read">
-        <div class="daylight__extremes">
-          ${extreme('Longest', state.longest, 'long')}
-          <div class="daylight__mid">
-            <div class="daylight__core-date">
-              <strong data-daylight-field="date"></strong>
-              <button type="button" class="daylight__back" data-daylight-jump="${Math.max(0, todayIdx)}">Today</button>
-            </div>
-            <div class="daylight__core-length" data-daylight-field="length"></div>
-            <div class="daylight__core-times">
-              <span data-daylight-field="rise"></span>
-              <span data-daylight-field="set"></span>
-            </div>
-            <p class="daylight__polar hidden" data-daylight-field="polar"></p>
-          </div>
-          ${extreme('Shortest', state.shortest, 'short')}
-        </div>
-        <div class="daylight__core-change" data-daylight-field="change"></div>
-      </div>
-      <p class="daylight__hint">Drag the ring to pick a day</p>`;
+      </div>`;
 
     const dial = body.querySelector('.daylight__dial');
     const pick = (e) => {
@@ -257,6 +327,7 @@ Object.assign(UI, {
       if (x * x + y * y < (rect.width * 0.2) ** 2) return;
       let t = Math.atan2(y, x) + Math.PI / 2;
       if (t < 0) t += Math.PI * 2;
+      this._cancelDaylightYear();
       this._selectDaylight(body, state, Math.floor((t / (Math.PI * 2)) * days.length));
     };
     let dragging = false;
@@ -280,12 +351,29 @@ Object.assign(UI, {
       else if (e.key === 'End') next = days.length - 1;
       else return;
       e.preventDefault();
-      this._selectDaylight(body, state, next);
+      const by = moves[e.key];
+      if (Math.abs(by) === 1) this._stepDaylight(body, state, by, '.daylight__dial');
+      else {
+        this._cancelDaylightYear();
+        this._selectDaylight(body, state, next);
+      }
     });
     body.querySelectorAll('[data-daylight-jump]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
+        if (btn.classList.contains('daylight__back') && todayIdx < 0) {
+          this._goDaylightYear(state.base, -1, e.detail === 0 ? '.daylight__dial' : null);
+          return;
+        }
+        this._cancelDaylightYear();
         this._selectDaylight(body, state, Number(btn.dataset.daylightJump));
+      });
+    });
+    body.querySelectorAll('[data-daylight-step]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const by = Number(btn.dataset.daylightStep);
+        this._stepDaylight(body, state, by, e.detail === 0 ? `[data-daylight-step="${by}"]` : null);
       });
     });
     this._selectDaylight(body, state, state.sel);
@@ -305,9 +393,15 @@ Object.assign(UI, {
     const diff = Math.round((day.seconds - prev) / 60);
     const change = diff === 0 ? 'Same as the day before'
       : `${Utils.formatDuration(Math.abs(diff) * 60)} ${diff > 0 ? 'more' : 'less'} than the day before`;
-    field('date').textContent = isToday ? `Today · ${date}` : date;
+    const year = state.data.year;
+    field('date').textContent = isToday ? `Today · ${date}` : year === state.base ? date : `${date} ${year}`;
     field('change').textContent = change;
     body.querySelector('.daylight__back').classList.toggle('hidden', isToday);
+    body.querySelectorAll('[data-daylight-step]').forEach((btn) => {
+      const next = state.sel + Number(btn.dataset.daylightStep);
+      const target = year + (next < 0 ? -1 : next >= days.length ? 1 : 0);
+      btn.setAttribute('aria-disabled', String(!this._daylightYearOk(state, target)));
+    });
 
     const polar = day.allDay === 'above' ? 'The Sun stays up all day' : day.allDay === 'below' ? 'The Sun stays down all day' : '';
     field('polar').textContent = polar;
@@ -316,6 +410,7 @@ Object.assign(UI, {
     field('rise').textContent = day.allDay ? '—' : rise;
     field('set').textContent = day.allDay ? '—' : set;
     field('length').textContent = length;
+    field('length').classList.toggle('is-polar', !!day.allDay);
     body.querySelector('.daylight__core-times').classList.toggle('hidden', !!day.allDay);
 
     body.querySelectorAll('[data-daylight-tick]').forEach((tick) => tick.classList.toggle('is-picked', Number(tick.dataset.daylightTick) === state.sel));
@@ -326,8 +421,8 @@ Object.assign(UI, {
     const len = day.allDay === 'above' ? state.reach : day.seconds > 0 ? 4 + (day.seconds / 86400) * (state.reach - 4) : 0;
     const sunR = state.inner + Math.max(len, 10);
     const sun = body.querySelector('[data-daylight-sun]');
-    sun.setAttribute('x', (state.cx + Math.cos(a) * sunR - 11).toFixed(1));
-    sun.setAttribute('y', (state.cy + Math.sin(a) * sunR - 11).toFixed(1));
+    sun.setAttribute('x', (state.cx + Math.cos(a) * sunR - 17).toFixed(1));
+    sun.setAttribute('y', (state.cy + Math.sin(a) * sunR - 17).toFixed(1));
 
     const dial = body.querySelector('.daylight__dial');
     dial.setAttribute('aria-valuenow', String(state.sel + 1));

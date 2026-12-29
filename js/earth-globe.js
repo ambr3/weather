@@ -42,7 +42,7 @@ const EarthGlobe = {
       this._loading = false;
       const p = this._pending;
       this._pending = null;
-      if (p?.canvas.isConnected) this.render(p.canvas, p.basis, p.sun, p.message, p.moon);
+      if (p?.canvas.isConnected) this.render(p.canvas, p.basis, p.sun, p.message, p.moon, p.paths);
     });
   },
 
@@ -182,11 +182,11 @@ const EarthGlobe = {
     return this._surfaceCache;
   },
 
-  render(canvas, b, sun, message, moon) {
+  render(canvas, b, sun, message, moon, paths = true) {
     if (!canvas || !b || !sun) return;
     if (!this._dayData || !this._nightData) {
       if (this._loading || Date.now() >= this._retryAt) {
-        this._pending = { canvas, basis: b, sun, message, moon };
+        this._pending = { canvas, basis: b, sun, message, moon, paths };
         this._loadTextures();
       }
     }
@@ -305,8 +305,10 @@ const EarthGlobe = {
       ctx.strokeStyle = colour;
       ctx.stroke();
     };
-    drawPath(sun, 'rgba(255, 200, 90, 0.95)');
-    if (moon) drawPath(moon, 'rgba(197, 212, 234, 0.9)');
+    if (paths) {
+      drawPath(sun, 'rgba(255, 200, 90, 0.95)');
+      if (moon) drawPath(moon, 'rgba(197, 212, 234, 0.9)');
+    }
 
     // Selected place
     const here = project(b.placeLat, b.lon0);

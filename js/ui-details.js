@@ -333,8 +333,8 @@ Object.assign(UI, {
       <div class="weather-compass">
         <div class="weather-compass__wind">
           <span class="weather-compass__wind-speed">${safeWind}</span>
+          ${dirDeg != null ? `<span class="weather-compass__wind-dir">From ${this._esc(fromDir)}</span>` : ''}
           ${safeGust ? `<span class="weather-compass__gust">Gusts ${safeGust}</span>` : ''}
-          ${dirDeg != null ? `<span class="weather-compass__wind-dir">From ${this._esc(fromDir)} · Toward ${this._esc(toDir)}</span>` : ''}
         </div>
         <div class="weather-compass__rose">
           <svg viewBox="0 0 100 100" class="weather-compass__svg" role="img"

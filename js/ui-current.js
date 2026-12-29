@@ -29,32 +29,14 @@ Object.assign(UI, {
     };
     this._nowSummary = { isDay };
 
-    const row = (label, value, field) => value
-      ? `<div class="earth-arc__row"><dt>${this._esc(label)}</dt><dd${field ? ` data-earth-field="${field}"` : ''}>${this._esc(value)}</dd></div>`
-      : '';
     const clockChanges = Utils.getClockChanges(this._tz);
     let clocksBar = '';
     if (clockChanges) {
-      if (clockChanges.observes) {
-        const summerRow = row('Summer', clockChanges.summer);
-        const winterRow = row('Winter', clockChanges.winter);
-        const clockRows = clockChanges.next === 'winter'
-          ? `${winterRow}${summerRow}`
-          : `${summerRow}${winterRow}`;
-        clocksBar = `
-          <section class="earth-arc__clocks" aria-label="Clock changes for this location">
-            <h3 class="earth-arc__group-title">Clocks</h3>
-            <dl class="earth-arc__list">
-              ${clockRows}
-            </dl>
-          </section>`;
-      } else {
-        clocksBar = `
-          <section class="earth-arc__clocks" aria-label="Clock changes for this location">
-            <h3 class="earth-arc__group-title">Clocks</h3>
-            <p class="earth-arc__clocks-note">No daylight-saving clock changes here.</p>
-          </section>`;
-      }
+      const order = clockChanges.next === 'winter' ? ['winter', 'summer'] : ['summer', 'winter'];
+      const dates = clockChanges.observes ? order.map((k) => clockChanges[k]).filter(Boolean) : [];
+      clocksBar = `<p class="earth-arc__clocks">${dates.length
+        ? `Clocks change ${dates.map((d) => `<strong>${this._esc(d)}</strong>`).join(' and ')}`
+        : 'No daylight-saving clock changes here.'}</p>`;
     }
 
     const arcHost = this.$('earthArc');
@@ -67,10 +49,10 @@ Object.assign(UI, {
       <div class="earth-arc__page" data-earth-page="globe">
       <div class="current-weather__arc" aria-hidden="true">
         <svg class="current-weather__arc-svg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
-          <text class="current-weather__compass" x="50" y="7.2" text-anchor="middle" dominant-baseline="middle">N</text>
-          <text class="current-weather__compass" x="50" y="93.2" text-anchor="middle" dominant-baseline="middle">S</text>
-          <text class="current-weather__compass" x="93.2" y="51.2" text-anchor="middle" dominant-baseline="middle">E</text>
-          <text class="current-weather__compass" x="6.8" y="51.2" text-anchor="middle" dominant-baseline="middle">W</text>
+          <text class="current-weather__compass" x="50" y="4" text-anchor="middle" dominant-baseline="middle">N</text>
+          <text class="current-weather__compass" x="50" y="96" text-anchor="middle" dominant-baseline="middle">S</text>
+          <text class="current-weather__compass" x="96" y="51.2" text-anchor="middle" dominant-baseline="middle">E</text>
+          <text class="current-weather__compass" x="4" y="51.2" text-anchor="middle" dominant-baseline="middle">W</text>
         </svg>
         <div class="current-weather__globe-stack">
           <canvas class="current-weather__globe-canvas" id="earthCanvas" width="360" height="360" aria-hidden="true"></canvas>
@@ -128,15 +110,21 @@ Object.assign(UI, {
             <p class="earth-arc__explain-text">Earth is tilted 23° from upright. This tilt causes the seasons.</p>
           </div>
         </div>
+        <p class="earth-arc__caption earth-arc__legend">Seen from space &middot; <span class="earth-arc__key earth-arc__key--you"></span> Selected place<br><span class="earth-arc__key earth-arc__key--sun"></span> Sun path &middot; <span class="earth-arc__key earth-arc__key--moon"></span> Moon path<br>Dim icons are below the local horizon.</p>
       </div>
       </details>
-      <p class="earth-arc__caption">Seen from space &middot; <span class="earth-arc__key earth-arc__key--you"></span> Selected place<br><span class="earth-arc__key earth-arc__key--sun"></span> Sun path &middot; <span class="earth-arc__key earth-arc__key--moon"></span> Moon path<br>Dim icons are below the local horizon.</p>
       </div>
       <div class="earth-arc__page" data-earth-page="daylight">
       ${this._daylightMarkup()}
       </div>
+      <div class="earth-arc__page" data-earth-page="moon">
+      ${this._moonMarkup()}
+      </div>
       </div>
       <div class="forecast-card__pager earth-arc__pager">
+        <button type="button" class="forecast-card__pagerlabel earth-arc__pagerback hidden" data-earth-back aria-label="Swipe back for globe">
+          <span class="forecast-card__pagerlead">Back for globe</span>
+        </button>
         <button type="button" class="forecast-card__pagerlabel is-forward" data-earth-swipe>
           <span class="forecast-card__pagerlead">Swipe to view daylight times</span>
           <span class="swipe-arrow" aria-hidden="true"><svg class="swipe-arrow__head swipe-arrow__head--left" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3L3 8l5 5M17 3l-5 5 5 5"/></svg><span></span><svg class="swipe-arrow__head swipe-arrow__head--right" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l5 5-5 5M12 3l5 5-5 5"/></svg></span>
@@ -150,6 +138,7 @@ Object.assign(UI, {
         ${clocksBar}
       </div>`;
       this._bindDaylight(arcHost);
+      this._bindMoon(arcHost);
       this._bindEarthPager(arcHost);
     }
 
@@ -169,31 +158,30 @@ Object.assign(UI, {
     const times = (values) => values.length ? values.map((ms) => (
       Utils.formatTimeCompact(new Date(Math.min(end - 1, Math.round(ms / 60000) * 60000)), tz)
     )).join(' · ') : 'None today';
-    const crossings = ({ allDay, rises, sets }) => allDay
-      ? row('Today', allDay === 'above' ? 'Above horizon all day' : 'Below horizon all day')
-      : row('Rise', times(rises)) + row('Set', times(sets));
-    const row = (label, value, field) => value
-      ? `<div class="earth-arc__row"><dt>${label}</dt><dd${field ? ` data-earth-field="${field}"` : ''}>${this._esc(value)}</dd></div>`
+    const cell = (label, value) => value
+      ? `<div class="earth-arc__row"><dt>${label}</dt><dd>${this._esc(value)}</dd></div>`
       : '';
-    const panel = (name, body) => {
-      const kind = name.toLowerCase();
+    const status = (kind, { allDay }) => allDay
+      ? (allDay === 'above' ? 'Above horizon all day' : 'Below horizon all day')
+      : `<span data-earth-field="${kind}">—</span>`;
+    const panel = (kind, title, note, body) => {
       const src = kind === 'sun' ? 'globe-sun' : 'globe-moon-new';
-      return `<section class="earth-arc__panel earth-arc__panel--${kind}">
-      <h3 class="earth-arc__group-title earth-arc__group-title--image"><img class="earth-arc__panel-image earth-arc__panel-image--${kind}" src="./assets/icons/${src}.png" alt="" width="40" height="40">${name}</h3><dl class="earth-arc__list">${body}</dl></section>`;
+      return `<section class="earth-arc__panel earth-arc__panel--${kind}" aria-label="${kind === 'sun' ? 'Sun' : 'Moon'}">
+      <div class="earth-arc__panel-head">
+        <img class="earth-arc__panel-image earth-arc__panel-image--${kind}" src="./assets/icons/${src}.png" alt="" width="40" height="40">
+        <div><h3 class="earth-arc__group-title">${title}</h3><p class="earth-arc__panel-note">${note}</p></div>
+      </div>${body ? `<dl class="earth-arc__list">${body}</dl>` : ''}</section>`;
     };
     const i = Array.isArray(daily.time) ? daily.time.indexOf(key) : -1;
     const sunshine = daily.sunshine_duration?.[i];
     const uv = daily.uv_index_max?.[i];
-    const solar = daily.shortwave_radiation_sum?.[i];
     const uvLevel = Number.isFinite(uv) ? Utils.getUVLevel(uv) : null;
-    const sunPolar = sun.allDay
-      ? row('Today', sun.allDay === 'above' ? 'Above horizon all day' : 'Below horizon all day')
-      : '';
-    host.innerHTML = panel('Sun', sunPolar + row('Now', '—', 'sun')
-      + row('Sunshine', Number.isFinite(sunshine) ? Utils.formatDuration(sunshine) : null)
-      + row('UV high', Number.isFinite(uv) ? `${Math.round(uv)}${uvLevel ? ` · ${uvLevel.label}` : ''}` : null)
-      + row('Solar', Number.isFinite(solar) ? `${Math.round(solar * 10) / 10} MJ/m²` : null))
-      + panel('Moon', row('Phase', '—', 'phase') + crossings(moon) + row('Now', '—', 'moon'));
+    host.innerHTML = panel('sun', 'Sun', status('sun', sun),
+      cell('Sunshine', Number.isFinite(sunshine) ? Utils.formatDuration(sunshine) : null)
+      + cell(`UV high${uvLevel ? ` · ${this._esc(uvLevel.label)}` : ''}`, Number.isFinite(uv) ? String(Math.round(uv)) : null))
+      + panel('moon', '<span data-earth-field="phase">Moon</span>',
+        `<span data-earth-field="lit">—</span> · ${status('moon', moon)}`,
+        moon.allDay ? '' : cell('Moonrise', times(moon.rises)) + cell('Moonset', times(moon.sets)));
   },
 
   _bindEarthPager(host) {
@@ -203,24 +191,26 @@ Object.assign(UI, {
     const pagerEl = host.querySelector('.earth-arc__pager');
     if (!pagesEl || !pagerEl) return;
     const hintEl = pagerEl.querySelector('[data-earth-swipe]');
-    const leadEl = pagerEl.querySelector('.forecast-card__pagerlead');
+    const backEl = pagerEl.querySelector('[data-earth-back]');
+    const leadEl = hintEl?.querySelector('.forecast-card__pagerlead');
     const syncHint = () => {
       const page = pagesEl.clientWidth ? (Math.round(pagesEl.scrollLeft / pagesEl.clientWidth) || 0) : 0;
       this._earthPage = page;
-      const back = page > 0;
-      const text = back ? 'Swipe back for globe' : 'Swipe to view daylight times';
+      const text = ['Swipe to view daylight times', 'Moon calendar', 'Swipe back for daylight times'][page] || '';
+      pagerEl.classList.toggle('is-middle', page === 1);
+      backEl?.classList.toggle('hidden', page !== 1);
       if (hintEl) {
-        hintEl.classList.toggle('is-back', back);
-        hintEl.classList.toggle('is-forward', !back);
-        hintEl.setAttribute('aria-label', text);
+        hintEl.classList.toggle('is-back', page > 0);
+        hintEl.classList.toggle('is-forward', page < 2);
+        hintEl.setAttribute('aria-label', page === 1 ? 'Swipe for moon calendar' : text);
       }
       if (leadEl) leadEl.textContent = text;
-      this._syncEarthPageHeight();
     };
     pagesEl.addEventListener('scroll', syncHint, { passive: true });
     pagerEl.addEventListener('click', (e) => {
-      if (!e.target.closest('[data-earth-swipe]')) return;
-      const page = this._earthPage ? 0 : 1;
+      const back = e.target.closest('[data-earth-back]');
+      if (!back && !e.target.closest('[data-earth-swipe]')) return;
+      const page = back ? 0 : this._earthPage >= 2 ? 1 : (this._earthPage || 0) + 1;
       pagesEl.scrollTo({ left: page * pagesEl.clientWidth, behavior: 'smooth' });
       this._earthPage = page;
     });
@@ -230,7 +220,7 @@ Object.assign(UI, {
     pagesEl.querySelector('.earth-arc__more')?.addEventListener('toggle', () => this._syncEarthPageHeight());
     if (typeof ResizeObserver !== 'undefined') {
       this._earthPageObserver = new ResizeObserver(() => this._syncEarthPageHeight());
-      pagesEl.querySelectorAll('.earth-arc__page').forEach((page) => this._earthPageObserver.observe(page));
+      pagesEl.querySelectorAll('.earth-arc__page:not([data-earth-page="moon"]), [data-moon]').forEach((page) => this._earthPageObserver.observe(page));
     }
   },
 
@@ -242,16 +232,32 @@ Object.assign(UI, {
     const dial = year?.querySelector('.daylight__dial');
     if (!globe || !year) return;
     this._fittingEarthPages = true;
+    const moon = pagesEl.querySelector('[data-moon]');
+    const open = !!globe.querySelector('.earth-arc__more')?.open;
+    const base = globe.offsetHeight;
+    const moonH = moon?.offsetHeight || 0;
+    // One height for every page. It only resets when the layout itself changes.
+    const layout = `${pagesEl.clientWidth}|${open}|${base}|${moonH}|${!!this._daylight?.ready}|${this._arc?.lat}`;
+    if (this._earthFit?.layout !== layout) this._earthFit = { layout, height: 0, dial: 0 };
+    const fit = this._earthFit;
+    // Phones keep the ring's old room, which the globe key used to fill.
+    const room = window.innerWidth < 640 && !open ? 68 : 0;
     if (dial && this._daylight?.ready) {
       const globeArc = globe.querySelector('.current-weather__arc');
       const max = Math.min(year.clientWidth || 380, globeArc?.clientWidth || (window.innerWidth >= 640 ? 460 : 380));
-      Utils.dynCSS.set('earth-dial', `#earthArc .daylight__dial{width:${max}px}`);
-      const extra = year.offsetHeight - globe.offsetHeight;
-      const size = Math.max(220, Math.min(max, max - extra));
-      Utils.dynCSS.set('earth-dial', `#earthArc .daylight__dial{width:${size}px}`);
+      if (!fit.dial) {
+        Utils.dynCSS.set('earth-dial', `#earthArc .daylight__dial{width:${max}px}`);
+        const target = Math.max(base + room, moonH);
+        const extra = year.offsetHeight - target;
+        fit.dial = Math.max(220, Math.min(max, max - extra));
+      }
+      Utils.dynCSS.set('earth-dial', `#earthArc .daylight__dial{width:${fit.dial}px}`);
     }
-    const height = Math.max(globe.offsetHeight, year.offsetHeight);
-    Utils.dynCSS.set('earth-pages', `#earthArc .earth-arc__pages{height:${height}px}`);
+    fit.height = Math.max(fit.height, base + room, year.offsetHeight, moonH);
+    Utils.dynCSS.set('earth-pages', `#earthArc .earth-arc__pages{height:${Math.ceil(fit.height)}px}`);
+    const gap = (h) => Math.max(0, Math.floor((fit.height - h) / 2));
+    Utils.dynCSS.set('earth-globe-gap', `#earthArc [data-earth-page="globe"]{margin-top:${gap(base)}px}`);
+    Utils.dynCSS.set('earth-day-gap', `#earthArc [data-earth-page="daylight"]{margin-top:${gap(year.offsetHeight)}px}`);
     this._fittingEarthPages = false;
   },
 
@@ -266,6 +272,7 @@ Object.assign(UI, {
       if (facts) this._renderEarthFacts(arc, key, facts);
       arc.dayKey = key;
       this._syncDaylight(host);
+      this._syncMoon(host);
     }
     const set = (field, text) => {
       host.querySelectorAll(`[data-earth-field="${field}"]`).forEach((el) => {
@@ -294,7 +301,8 @@ Object.assign(UI, {
     }
     set('moon', sky.moon.horizon >= 0 ? 'Above horizon' : 'Below horizon');
     const percent = Math.max(0, Math.min(100, Math.round(sky.moonIllumination * 100)));
-    set('phase', `${Utils.getMoonPhaseName(sky.cycle)} · ${percent}% lit`);
+    set('phase', Utils.getMoonPhaseName(sky.cycle));
+    set('lit', `${percent}% lit`);
     const setImage = (selector, attr, src) => {
       host.querySelectorAll(selector).forEach((el) => {
         if (el.getAttribute(attr) !== src) el.setAttribute(attr, src);

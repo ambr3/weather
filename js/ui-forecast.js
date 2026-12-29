@@ -50,8 +50,13 @@ Object.assign(UI, {
     }
 
     const todayKey = this._todayDateKey();
+    const pairs = daily.time.slice(0, count).map((_, i) => Utils.dayNightTemps(daily, hourly, i, this._tz));
+    const headDayNight = pairs.some((p) => p.nightWindow);
+    const headTags = headDayNight ? ['Day', 'Night'] : ['High', 'Low'];
     const rowMarkup = (date, i) => {
-      const pair = Utils.dayNightTemps(daily, hourly, i, this._tz);
+      const pair = pairs[i];
+      const tags = pair.nightWindow ? ['Day', 'Night'] : ['High', 'Low'];
+      const tagClass = !!pair.nightWindow === headDayNight ? 'sr-only' : 'forecast-card__temp-tag';
       const max = pair.high != null ? Math.round(pair.high) : '—';
       const min = pair.low != null ? Math.round(pair.low) : '—';
       const outlook = this.dayOutlook(date, daily, hourly);
@@ -89,11 +94,11 @@ Object.assign(UI, {
             <div class="forecast-card__row-temps">
               <div class="forecast-card__temp-col">
                 <span class="forecast-card__high">${max === '—' ? '—' : `${max}°`}</span>
-                <span class="forecast-card__temp-tag">${pair.nightWindow ? 'Day' : 'High'}</span>
+                <span class="${tagClass}">${tags[0]}</span>
               </div>
               <div class="forecast-card__temp-col">
                 <span class="forecast-card__low">${min === '—' ? '—' : `${min}°`}</span>
-                <span class="forecast-card__temp-tag">${pair.nightWindow ? 'Night' : 'Low'}</span>
+                <span class="${tagClass}">${tags[1]}</span>
               </div>
             </div>
           </div>
@@ -119,6 +124,11 @@ Object.assign(UI, {
 
     this.$('forecastCards').innerHTML = `
       <div class="forecast-card forecast-card--pager">
+        <div class="forecast-card__row-main forecast-card__head" aria-hidden="true">
+          <div class="forecast-card__row-temps">
+            ${headTags.map((t) => `<div class="forecast-card__temp-col"><span class="forecast-card__temp-tag">${t}</span></div>`).join('')}
+          </div>
+        </div>
         <div class="forecast-card__pages">${pages.join('')}</div>
         ${multiPage ? `<div class="forecast-card__pager">
           <div class="forecast-card__pagerdots" role="tablist" aria-label="Forecast days">${dots}</div>
@@ -214,10 +224,6 @@ Object.assign(UI, {
     const feels = nowVals && nowVals.feels != null
       ? nowVals.feels
       : (h.apparent_temperature && h.apparent_temperature[idx] != null ? Utils.formatTemp(h.apparent_temperature[idx], units) : null);
-    const feelsRaw = nowVals && nowVals.feelsRaw != null ? nowVals.feelsRaw : (h.apparent_temperature && h.apparent_temperature[idx]);
-    const feelsVal = feels != null
-      ? (feelsRaw != null ? `<span class="temp-tone-${Utils.getTempTone(feelsRaw, units)}">${this._esc(feels)}</span>` : feels)
-      : null;
     const dewPoint = nowVals && nowVals.dew != null
       ? nowVals.dew
       : (h.dew_point_2m && h.dew_point_2m[idx] != null ? Utils.formatTemp(h.dew_point_2m[idx], units) : null);
@@ -280,7 +286,6 @@ Object.assign(UI, {
     const fallText = isSnow
       ? (snow == null ? '—' : (Utils.formatSnow(snow, units) || snowZero))
       : (precip == null ? '—' : (Utils.formatPrecip(precip, units) || rainZero));
-    const feelsHtml = feels != null && feelsRaw != null;
     const hasChance = pop != null && pop > 0;
     const cell = (label, value, opts) => this._hourlyStatCell(label, value, opts);
     const subParts = [];
@@ -293,7 +298,10 @@ Object.assign(UI, {
           <div class="hourly-now__kicker">
             <span class="hourly-now__badge">${this._esc(headingLabel)}</span>
             ${isNow
-              ? `<span class="hourly-now__updated" id="currentUpdated">Updated ${this._esc(updatedClock)}</span>`
+              ? `<span class="hourly-now__updated" id="currentUpdated">Updated ${this._esc(updatedClock)}</span>
+                <button type="button" class="hourly-now__refresh" data-refresh aria-label="Refresh forecast" title="Refresh forecast">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+                </button>`
               : `<button type="button" class="hourly-now__reset" data-i="0">Back to Now</button>`}
           </div>
           <div class="hourly-now__temps">
@@ -306,9 +314,8 @@ Object.assign(UI, {
         </div>
         <div class="hourly-now__icon" aria-hidden="true">${icon}</div>
       </div>
+      ${isNow ? this._nextUpHTML(h, idx, units, iconCode) : ''}
       <div class="hourly-now__stats">
-        ${cell('Feels like', feelsVal, { html: feelsHtml })}
-        ${cell('Chance', hasChance ? `${Math.round(pop)}%` : '0%')}
         ${cell(fallLabel, fallText)}
         ${cell('Humidity', humidity)}
         ${cell('Wind', windVal)}

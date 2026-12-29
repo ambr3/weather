@@ -108,6 +108,8 @@ const UI = {
       this._liveClockTimer = null;
     }
     this._arc = null;
+    this._outlookWeather = null;
+    this._moon = null;
     this._clearDaylight();
     this._tz = null;
     this._forecastClock = null;
@@ -182,9 +184,10 @@ const UI = {
     else if (mins < 60) label = `${mins} min ago`;
     else if (mins < 60 * 24) label = time;
     else label = d.toLocaleDateString([], { day: 'numeric', month: 'short' });
+    // The Now card shows this, so the search bar only steps in when that card is hidden.
     if (el) {
       el.textContent = label;
-      el.classList.remove('hidden');
+      el.classList.toggle('hidden', !this._hourlyOff);
     }
     if (current) current.textContent = `Updated ${Utils.formatClock(d, this._tz)}`;
   },
@@ -247,6 +250,9 @@ const UI = {
         this.renderDetailBoxes(this._lastWeather, this._lastAQ, this._lastUnits);
         this.renderHourlyChart(this._forecastHourly, this._forecastUnits, this._forecastDaily);
       }
+    }
+    if (!initialSky && this._outlookWeather && this._outlookSlot !== this._outlookSlotAt(now)) {
+      this.renderOutlook(this._outlookWeather, this._outlookUnits);
     }
     if (!this._arc) return;
     const { lat, lon, located, weatherCode } = this._arc;
@@ -316,6 +322,7 @@ const UI = {
     this.renderCurrentWeather(weatherData, units, lat, lon);
     this.renderForecast(weatherData.daily, units, weatherData.hourly);
     this.renderHourly(weatherData.hourly, units);
+    this.renderOutlook(weatherData, units);
     this.renderHourlyChart(weatherData.hourly, units, weatherData.daily);
     this.renderDetailBoxes(weatherData, aqData, units);
     this._forecastClock = this._forecastClockKey(weatherData.daily, Date.now());

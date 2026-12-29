@@ -177,6 +177,7 @@
       chartMode: chart,
       chartRange: chartRange,
       autoRefresh: stored.autoRefresh === "true",
+      sections: typeof stored.sections === "string" ? stored.sections.slice(0, 200) : null,
       installDismissed: stored.installDismissed === "true"
     };
   }

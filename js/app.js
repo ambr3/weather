@@ -20,6 +20,8 @@ const App = {
     return ['1d', '7d', '14d'].includes(r) ? r : '1d';
   })(),
   autoRefresh: Utils.safeGet('autoRefresh', false) === true,
+  sections: [],
+  places: [],
   lastCity: (() => {
     const c = Utils.safeGet('lastCity', null);
     return c == null ? null : String(c).slice(0, 80);
@@ -59,12 +61,16 @@ const App = {
     UI.showEmptyStart();
     UI.markStale(false);
     UI.markOffline(false);
+    this._renderPlaces();
   },
 
   _checkErased() {
     const revision = window.Store?.eraseRevision() ?? null;
     if (revision === this._eraseRevision) return false;
     this._eraseRevision = revision;
+    this.places = [];
+    this.sections = UI.readSections('');
+    UI.applySections(this.sections);
     this._forgetPlace();
     this.$('searchInput').value = '';
     this.$('searchDropdown').replaceChildren();
@@ -108,6 +114,7 @@ const App = {
     UI.setPressUnit(this.pressUnit);
     UI.initThemeToggle();
     this._syncRefreshSetting();
+    this._initLayout();
 
     window.__onFirstRender = () => this.dismissSplash();
     setTimeout(() => this.dismissSplash(), 3200);
@@ -233,6 +240,19 @@ const App = {
       this.toggleInstructions(true, 'about');
     });
     this.$('aboutClose').addEventListener('click', () => this.toggleInstructions(false, 'about'));
+    this.$('termsToggle').addEventListener('click', () => {
+      this.closeSettingsMenu();
+      this.toggleInstructions(true, 'terms');
+    });
+    this.$('termsClose').addEventListener('click', () => this.toggleInstructions(false, 'terms'));
+    this.$('footerTerms').addEventListener('click', (e) => {
+      e.preventDefault();
+      this.toggleInstructions(true, 'terms');
+      const panel = this.$('terms');
+      const show = () => window.scrollTo({ top: panel.getBoundingClientRect().top + window.scrollY - 8, behavior: 'instant' });
+      show();
+      requestAnimationFrame(show);
+    });
 
     this.$('installDismiss').addEventListener('click', () => {
       Utils.safeSet('installDismissed', true);
@@ -254,6 +274,8 @@ const App = {
       if (e.key === window.Store?.settingsKey) {
         this.autoRefresh = Utils.safeGet('autoRefresh', false) === true;
         this._syncRefreshSetting();
+        const sections = UI.readSections(Utils.safeGet('sections', ''));
+        if (UI.writeSections(sections) !== UI.writeSections(this.sections)) this._setSections(sections, false);
         if (this.autoRefresh) this.startAutoRefresh();
         else if (this._refreshTimer) {
           clearInterval(this._refreshTimer);
@@ -291,7 +313,13 @@ const App = {
       if (this._last) UI.markOffline(true);
     });
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && !this._checkErased()) UI.updateLiveClock();
+      if (!document.hidden && !this._checkErased()) {
+        UI.updateLiveClock();
+        this._catchUpAutoRefresh();
+      }
+    });
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted && !this._checkErased()) this._catchUpAutoRefresh();
     });
 
     this.$('refreshStaleBtn').disabled = !navigator.onLine;
@@ -301,10 +329,15 @@ const App = {
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        if (!this.$('savedPlaces').classList.contains('hidden')) {
+          UI.setPlacesOpen(false);
+          this.$('placesBtn').focus();
+        }
         this.hideDropdown();
         this.closeSettingsMenu();
         this.toggleInstructions(false);
         this.toggleInstructions(false, 'about');
+        this.toggleInstructions(false, 'terms');
       }
     });
 
@@ -362,6 +395,8 @@ const App = {
       }
     }
 
+    this._renderPlaces();
+
     // No silent default place — wait for search or a restored cache.
     if (navigator.onLine && Number.isFinite(this.lastLat) && Number.isFinite(this.lastLon)) {
       this.startAutoRefresh();
@@ -387,6 +422,141 @@ const App = {
     this._bindPullToRefresh();
   },
 
+  _initLayout() {
+    this.sections = UI.readSections(Utils.safeGet('sections', ''));
+    UI.applySections(this.sections);
+    this.$('sectionsToggle').addEventListener('click', () => {
+      this._setSectionsOpen(this.$('sectionsList').classList.contains('hidden'));
+    });
+    this.$('sectionsList').addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn || btn.disabled || this._checkErased()) return;
+      e.stopPropagation();
+      const list = this.sections.map((s) => ({ ...s }));
+      const id = btn.dataset.sectionId || btn.dataset.sectionToggle;
+      const i = list.findIndex((s) => s.id === id);
+      if (i < 0) return;
+      let focus;
+      if (btn.dataset.sectionMove) {
+        const j = i + Number(btn.dataset.sectionMove);
+        if (j < 0 || j >= list.length) return;
+        [list[i], list[j]] = [list[j], list[i]];
+        focus = `[data-section-id="${id}"][data-section-move="${btn.dataset.sectionMove}"]`;
+      } else {
+        list[i].off = !list[i].off;
+        focus = `[data-section-toggle="${id}"]`;
+      }
+      this._setSections(list, true);
+      const next = this.$('sectionsList').querySelector(focus);
+      (next && !next.disabled ? next : this.$('sectionsList').querySelector(`[data-section-toggle="${id}"]`))?.focus();
+    });
+
+    this.places = this._loadPlaces();
+    const menu = this.$('savedPlaces');
+    const toggle = this.$('placesBtn');
+    toggle.addEventListener('click', (e) => {
+      if (this._checkErased()) return;
+      const open = menu.classList.contains('hidden');
+      if (open) {
+        this.hideDropdown();
+        this.closeSettingsMenu();
+      }
+      UI.setPlacesOpen(open);
+      if (open && e.detail === 0) menu.querySelector('button')?.focus();
+    });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#savedPlaces, #placesBtn')) UI.setPlacesOpen(false);
+    });
+    this.$('searchInput').addEventListener('focus', () => UI.setPlacesOpen(false));
+    menu.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const btn = e.target.closest('button');
+      if (!btn || this._checkErased()) return;
+      const refocus = () => (menu.querySelector('button') || toggle).focus();
+      if (btn.hasAttribute('data-place-add')) {
+        const place = this._currentPlace();
+        if (!place || this.places.length >= 5 || this.places.some((p) => p.lat === place.lat && p.lon === place.lon)) return;
+        this._savePlaces([...this.places, place]);
+        if (e.detail === 0) refocus();
+      } else if (btn.dataset.placeRemove != null) {
+        this._savePlaces(this.places.filter((_, i) => i !== Number(btn.dataset.placeRemove)));
+        if (e.detail === 0) refocus();
+      } else if (btn.dataset.place != null) {
+        const p = this.places[Number(btn.dataset.place)];
+        const cur = this._currentPlace();
+        UI.setPlacesOpen(false);
+        if (e.detail === 0) toggle.focus();
+        if (!p || (cur && cur.lat === p.lat && cur.lon === p.lon)) return;
+        this._searchSeq += 1;
+        this.hideDropdown();
+        this.loadWeather(p.lat, p.lon, p.name, p.country, p.name).catch((err) => { console.debug('Background load failed:', err); });
+      }
+    });
+
+    this.$('hourlyScroll').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-refresh]');
+      if (!btn || btn.classList.contains('is-busy') || this._checkErased()) return;
+      if (!navigator.onLine) {
+        UI.markOffline(true);
+        return;
+      }
+      btn.classList.add('is-busy');
+      this.reloadCurrent({ soft: true });
+      if (!this._userBusy) btn.classList.remove('is-busy');
+    });
+  },
+
+  _setSections(list, save) {
+    const before = new Set(this.sections.filter((s) => s.off).map((s) => s.id));
+    this.sections = UI.readSections(UI.writeSections(list));
+    if (save) Utils.safeSet('sections', UI.writeSections(this.sections));
+    UI.applySections(this.sections);
+    if (this.sections.some((s) => !s.off && before.has(s.id))) this.rerenderLocal();
+  },
+
+  _cleanPlace(p) {
+    if (!p || typeof p !== 'object' || typeof p.name !== 'string') return null;
+    const name = p.name.trim().slice(0, 80);
+    if (!name || typeof p.lat !== 'number' || typeof p.lon !== 'number' || !API._validCoords(p.lat, p.lon)) return null;
+    return {
+      name,
+      country: typeof p.country === 'string' ? p.country.slice(0, 8) : '',
+      lat: API._roundCoord(p.lat),
+      lon: API._roundCoord(p.lon),
+    };
+  },
+
+  _loadPlaces() {
+    try {
+      const raw = window.Store?.getData()?.savedPlaces;
+      if (!Array.isArray(raw)) return [];
+      const out = [];
+      for (const item of raw.slice(0, 5)) {
+        const p = this._cleanPlace(item);
+        if (p && !out.some((o) => o.lat === p.lat && o.lon === p.lon)) out.push(p);
+      }
+      return out;
+    } catch {
+      return [];
+    }
+  },
+
+  _savePlaces(list) {
+    this.places = list.slice(0, 5);
+    try { window.Store?.patchData({ savedPlaces: this.places }); } catch { /* best effort */ }
+    this._renderPlaces();
+  },
+
+  _currentPlace() {
+    const last = this._last;
+    if (!last || this.$('weatherContent').classList.contains('hidden')) return null;
+    return this._cleanPlace({ name: last.name || this.lastCity, country: last.country || '', lat: last.lat, lon: last.lon });
+  },
+
+  _renderPlaces() {
+    UI.renderPlaces(this.places, this._currentPlace());
+  },
+
   dismissSplash(skip = false) {
     const el = this.$('splash');
     if (!el || el.classList.contains('is-leaving') || (this._splashLeaving && !skip)) return;
@@ -407,6 +577,20 @@ const App = {
     this._refreshTimer = setInterval(() => this.refreshSilently(), 30 * 60 * 1000);
   },
 
+  // Timers are skipped while hidden, so refresh on return once the forecast is due.
+  _catchUpAutoRefresh() {
+    if (!this.autoRefresh || document.hidden || !navigator.onLine) return;
+    if (!Number.isFinite(this.lastLat) || !Number.isFinite(this.lastLon)) return;
+    const age = Date.now() - UI._dataUpdatedAt;
+    if (age >= 0 && age < 30 * 60 * 1000) {
+      this.startAutoRefresh();
+      return;
+    }
+    if (this._refreshTimer) { clearInterval(this._refreshTimer); this._refreshTimer = null; }
+    this.startAutoRefresh();
+    this.refreshSilently();
+  },
+
   _bindPullToRefresh() {
     if (!('ontouchstart' in window)) return;
     const PULL_DIST_PROGRESS = 80;
@@ -421,7 +605,7 @@ const App = {
     document.addEventListener('touchstart', (e) => {
       if (window.scrollY > 0) return;
       if (e.touches.length > 1) { resetTracking(); return; }
-      if (e.target && e.target.closest && e.target.closest('.search-dropdown, .toolbar__dropdown')) return;
+      if (e.target && e.target.closest && e.target.closest('.search-dropdown, .toolbar__dropdown, .places')) return;
       const t = e.touches[0];
       if (!t) return;
       start.y = t.clientY;
@@ -828,6 +1012,8 @@ const App = {
       }
     } finally {
       this._userBusy = Math.max(0, this._userBusy - 1);
+      document.querySelector('[data-refresh]')?.classList.remove('is-busy');
+      this._renderPlaces();
     }
   },
 
@@ -836,7 +1022,7 @@ const App = {
   },
 
   toggleInstructions(show, id = 'instructions') {
-    const ids = { instructions: ['helpToggle', 'helpClose'], about: ['aboutToggle', 'aboutClose'] };
+    const ids = { instructions: ['helpToggle', 'helpClose'], about: ['aboutToggle', 'aboutClose'], terms: ['termsToggle', 'termsClose'] };
     const panel = this.$(id);
     if (!panel) return;
     const [btnId, closeId] = ids[id];
@@ -858,8 +1044,14 @@ const App = {
     const btn = this.$('settingsMenuBtn');
     if (!dd) return;
     const open = dd.classList.contains('hidden');
+    if (open) this._setSectionsOpen(false);
     dd.classList.toggle('hidden', !open);
     if (btn) btn.setAttribute('aria-expanded', String(open));
+  },
+
+  _setSectionsOpen(open) {
+    this.$('sectionsList').classList.toggle('hidden', !open);
+    this.$('sectionsToggle').setAttribute('aria-expanded', String(open));
   },
 
   closeSettingsMenu() {

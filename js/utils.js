@@ -710,7 +710,7 @@ const Utils = {
     };
   },
 
-  PREF_KEYS: ['units', 'windUnit', 'visUnit', 'pressUnit', 'chartMode', 'chartRange', 'autoRefresh', 'installDismissed'],
+  PREF_KEYS: ['units', 'windUnit', 'visUnit', 'pressUnit', 'chartMode', 'chartRange', 'autoRefresh', 'installDismissed', 'sections'],
   PLACE_KEYS: ['lastCity', 'lastCountry', 'lastLat', 'lastLon', 'lastPlaceAt'],
 
   placeStorageKey(key) {
@@ -904,7 +904,7 @@ const Utils = {
       return kmh / (toKmh[toWind] || 1);
     };
 
-    const sections = [clone.current, clone.hourly, clone.daily].filter(Boolean);
+    const sections = [clone.current, clone.hourly, clone.daily, clone.yesterday, clone.minutely_15].filter(Boolean);
     for (const sec of sections) {
       for (const k of tempKeys) mapArr(sec, k, convertTemp);
       for (const k of precipKeys) mapArr(sec, k, convertPrecip);

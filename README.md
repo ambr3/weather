@@ -11,7 +11,7 @@ A private weather PWA — no tracking, no ads, no cookies.
 - Pressing Search sends the city name to Open-Meteo’s geocoding service. Typing alone sends nothing. If names match several places, choose one before its weather is requested.
 - Open-Meteo receives the chosen place’s coordinates, rounded to two decimal places, for forecast and air quality. Manual refresh sends those coordinates again. Weather never asks for device location.
 - Auto-refresh is off by default. Turning it on allows updates for the saved place while Weather is visible, including on reopen. Changing units does not call Open-Meteo.
-- Weather keeps one forecast and place in browser storage until you erase them.
+- Weather keeps the last place and forecast, plus up to 5 saved places, in browser storage until you erase them.
 - **Settings → Help → Erase my data** clears Weather’s saved forecast and settings. It leaves the offline app files and any legacy shared browser keys untouched so other Seclusa apps are not affected. Weather will not re-import those old keys after erasure.
 
 ## Hosting and updates

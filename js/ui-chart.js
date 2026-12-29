@@ -22,15 +22,25 @@ Object.assign(UI, {
     const ih = H - padT - padB;
     let padL = 58;
 
-    const modePillsMarkup = this.CHART_MODES.map((m) =>
-      `<button type="button" class="hourly-chart__mode${m === mode ? ' is-active' : ''}" role="tab" aria-selected="${m === mode}" data-mode="${m}">${this._chartModeShort(m)}</button>`
-    ).join('');
-    const rangePillsMarkup = this.CHART_RANGES.map((r) =>
-      `<button type="button" class="hourly-chart__range${r === range ? ' is-active' : ''}" role="tab" aria-selected="${r === range}" data-range="${r}">${this._chartRangeShort(r)}</button>`
-    ).join('');
+    const icon = (d) => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+    const modes = this.CHART_MODES;
+    const modeIdx = Math.max(0, modes.indexOf(mode));
+    const prevMode = modes[(modeIdx + modes.length - 1) % modes.length];
+    const nextMode = modes[(modeIdx + 1) % modes.length];
+    const ranges = this.CHART_RANGES;
+    const nextRange = ranges[(ranges.indexOf(range) + 1) % ranges.length];
+    const title = mode === 'rain' ? 'Rain chance' : mode === 'solar' ? 'Solar' : 'Temperature';
     const controlsMarkup = `
-      <div class="hourly-chart__modes" role="tablist" aria-label="Chart type">${modePillsMarkup}</div>
-      <div class="hourly-chart__ranges" role="tablist" aria-label="Chart range">${rangePillsMarkup}</div>`;
+      <div class="hourly-chart__controls">
+        <div class="hourly-chart__modes" role="group" aria-label="Chart type">
+          <button type="button" class="hourly-chart__mode" data-mode="${prevMode}" data-chart-step="prev" aria-label="Previous chart">${icon('M15 18l-6-6 6-6')}</button>
+          <h3 class="hourly-chart__title">${title}</h3>
+          <button type="button" class="hourly-chart__mode" data-mode="${nextMode}" data-chart-step="next" aria-label="Next chart">${icon('M9 18l6-6-6-6')}</button>
+        </div>
+        <div class="hourly-chart__ranges">
+          <button type="button" class="hourly-chart__range" data-range="${nextRange}" data-chart-step="range" aria-label="Showing ${this._chartRangeShort(range)}. Switch to ${this._chartRangeShort(nextRange)}">${this._chartRangeShort(range)}${icon('M7 7h11l-3-3M17 17H6l3 3')}</button>
+        </div>
+      </div>`;
 
     const empty = () => {
       this._chartState = null;
@@ -461,12 +471,6 @@ Object.assign(UI, {
     this._chartRange = this.CHART_RANGES.includes(range) ? range : '1d';
   },
 
-  _chartModeShort(mode) {
-    return mode === 'temp' ? 'Temp'
-      : mode === 'rain' ? 'Precip'
-      : 'Solar';
-  },
-
   _chartModeLabel(mode) {
     return mode === 'rain' ? 'Chance of precipitation'
       : mode === 'solar' ? 'Solar'
@@ -614,10 +618,15 @@ Object.assign(UI, {
     };
 
     container.addEventListener('click', (e) => {
-      const modeBtn = e.target.closest('.hourly-chart__mode[data-mode]');
-      if (modeBtn) { this._chartDragged = false; this._setMode(modeBtn.getAttribute('data-mode')); return; }
-      const rangeBtn = e.target.closest('.hourly-chart__range[data-range]');
-      if (rangeBtn) { this._chartDragged = false; this._setRange(rangeBtn.getAttribute('data-range')); return; }
+      const stepBtn = e.target.closest('[data-chart-step]');
+      if (stepBtn) {
+        this._chartDragged = false;
+        const step = stepBtn.dataset.chartStep;
+        if (step === 'range') this._setRange(stepBtn.dataset.range);
+        else this._setMode(stepBtn.dataset.mode);
+        if (e.detail === 0) container.querySelector(`[data-chart-step="${step}"]`)?.focus();
+        return;
+      }
       if (this._chartDragged) { this._chartDragged = false; return; }
       if (e.target.closest('.hourly-chart__svg')) {
         const idx = this._nearestChartItem(container, e.clientX);
