@@ -13,11 +13,11 @@ const App = {
   pressUnit: Utils.safeGet('pressUnit', null) === 'inHg' ? 'inHg' : 'hPa',
   chartMode: (() => {
     const m = Utils.safeGet('chartMode', 'temp');
-    return ['temp', 'rain', 'solar', 'soon', 'days'].includes(m) ? m : 'temp';
+    return ['temp', 'rain', 'solar'].includes(m) ? m : 'temp';
   })(),
   chartRange: (() => {
     const r = Utils.safeGet('chartRange', '1d');
-    return ['1d', '7d', '14d'].includes(r) ? r : '1d';
+    return ['2h', '1d', '7d', '14d'].includes(r) ? r : '1d';
   })(),
   autoRefresh: Utils.safeGet('autoRefresh', false) === true,
   sections: [],

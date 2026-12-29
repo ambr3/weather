@@ -165,8 +165,18 @@
     var wind = ["kmh", "mph", "kn", "ms"].indexOf(stored.windUnit) >= 0 ? stored.windUnit : null;
     var vis = stored.visUnit === "mi" || stored.visUnit === "km" ? stored.visUnit : null;
     var press = stored.pressUnit === "inHg" || stored.pressUnit === "hPa" ? stored.pressUnit : null;
-    var chart = ["temp", "rain", "solar", "soon", "days"].indexOf(stored.chartMode) >= 0 ? stored.chartMode : null;
-    var chartRange = ["1d", "7d", "14d"].indexOf(stored.chartRange) >= 0 ? stored.chartRange : null;
+    var chart = ["temp", "rain", "solar"].indexOf(stored.chartMode) >= 0 ? stored.chartMode : null;
+    var chartRange = ["2h", "1d", "7d", "14d"].indexOf(stored.chartRange) >= 0 ? stored.chartRange : null;
+    // The old 2-hour rain chart now lives under Rain chance.
+    if (stored.chartMode === "soon") {
+      chart = "rain";
+      chartRange = "2h";
+    }
+    // The old 14-day temperatures chart now lives under Temperature.
+    if (stored.chartMode === "days") {
+      chart = "temp";
+      chartRange = "14d";
+    }
 
     return {
       units: units,
@@ -184,6 +194,14 @@
   function setSettings(patch) {
     var stored = readJSON(KEY_SETTINGS, {});
     if (!isPlainObject(stored)) stored = {};
+    if (stored.chartMode === "soon") {
+      stored.chartMode = "rain";
+      stored.chartRange = "2h";
+    }
+    if (stored.chartMode === "days") {
+      stored.chartMode = "temp";
+      stored.chartRange = "14d";
+    }
     for (var k in patch) {
       if (Object.prototype.hasOwnProperty.call(patch, k) && patch[k] != null) {
         stored[k] = patch[k];

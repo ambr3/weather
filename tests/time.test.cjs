@@ -79,7 +79,7 @@ test('The app moves on after sunset and after midnight', async () => {
   a.clock.now = Date.parse('2026-12-29T18:00:00Z');
   a.UI.updateLiveClock();
   assert.equal(a.$('hourlyDetail').hasAttribute('data-night'), true);
-  assert.ok(a.$('earthArcSection').classList.contains('earth-arc--night'));
+  assert.equal(a.UI._arc.isDay, 0);
   assert.match(a.$('detailGrid').textContent, /70% chance tonight/);
   assert.equal(rows(a)[0].querySelector('.forecast-card__chance-num').textContent, '70%');
 

@@ -48,12 +48,6 @@ Object.assign(UI, {
       <div class="earth-arc__pages" data-earth-pages>
       <div class="earth-arc__page" data-earth-page="globe">
       <div class="current-weather__arc" aria-hidden="true">
-        <svg class="current-weather__arc-svg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
-          <text class="current-weather__compass" x="50" y="4" text-anchor="middle" dominant-baseline="middle">N</text>
-          <text class="current-weather__compass" x="50" y="96" text-anchor="middle" dominant-baseline="middle">S</text>
-          <text class="current-weather__compass" x="96" y="51.2" text-anchor="middle" dominant-baseline="middle">E</text>
-          <text class="current-weather__compass" x="4" y="51.2" text-anchor="middle" dominant-baseline="middle">W</text>
-        </svg>
         <div class="current-weather__globe-stack">
           <canvas class="current-weather__globe-canvas" id="earthCanvas" width="360" height="360" aria-hidden="true"></canvas>
           <div class="current-weather__arc-orb current-weather__arc-sun is-hidden"><img class="earth-arc__sun-image" src="./assets/icons/globe-sun.png" alt=""></div>
@@ -348,8 +342,6 @@ Object.assign(UI, {
 
   _updateEarthCard(arc, sky, now) {
     const host = this.$('earthArc');
-    const section = this.$('earthArcSection');
-    if (section) section.classList.toggle('earth-arc--night', sky ? sky.sun.horizon < 0 : arc.isDay === 0);
     if (!host || !sky) return;
     const key = arc.calendar.key(now);
     if (arc.dayKey !== key) {

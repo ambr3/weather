@@ -22,8 +22,8 @@ async function chart(opts) {
 test('The graph menus list every graph type and time range', async () => {
   const c = await chart();
   const labels = (kind) => c.list(kind).querySelectorAll('[data-chart-pick]').map((o) => o.textContent);
-  assert.deepEqual(labels('mode'), ['Temperature', 'Rain chance', 'Solar', 'Rain next 2 hours', '14-day temperatures']);
-  assert.deepEqual(labels('range'), ['1 day', '7 days', '14 days']);
+  assert.deepEqual(labels('mode'), ['Temperature', 'Rain chance', 'Solar']);
+  assert.deepEqual(labels('range'), ['2 hours', '1 day', '7 days', '14 days']);
   assert.equal(c.list('mode').querySelector('[aria-pressed="true"]').dataset.value, 'temp');
 });
 
@@ -31,17 +31,11 @@ test('Every graph type and range draws valid values', async () => {
   const c = await chart();
   for (const mode of ['temp', 'rain', 'solar']) {
     c.pick('mode', mode);
-    for (const [range, count] of [['1d', 24], ['7d', 7], ['14d', 14]]) {
+    for (const [range, count] of [['2h', mode === 'rain' ? 8 : 3], ['1d', 24], ['7d', 7], ['14d', 14]]) {
       c.pick('range', range);
       assert.equal(c.items().length, count, `${mode} ${range}`);
       assert.doesNotMatch(c.box.querySelector('.hourly-chart__svg').outerHTML, /NaN|undefined|Infinity/);
     }
-  }
-  for (const [mode, count] of [['soon', 8], ['days', 14]]) {
-    c.pick('mode', mode);
-    assert.equal(c.items().length, count, mode);
-    assert.equal(c.menu('range'), null);
-    assert.doesNotMatch(c.box.querySelector('.hourly-chart__svg').outerHTML, /NaN|undefined|Infinity/);
   }
 });
 
@@ -56,26 +50,29 @@ test('Graphs show the forecast values they are given', async () => {
   assert.equal(c.items()[0].primary, '30% solar');
   c.pick('range', '7d');
   assert.equal(c.items()[0].primary, 'Peak 30% solar');
-  c.pick('mode', 'days');
+  c.pick('mode', 'temp');
+  c.pick('range', '14d');
   assert.equal(c.items()[0].title, 'Today');
   assert.equal(c.items()[0].primary, 'High 10°C');
   assert.equal(c.items()[0].secondary, 'Low 2°C');
-  assert.equal(c.box.querySelectorAll('rect').filter((r) => (r.getAttribute('fill') || '').startsWith('url(#chartBand')).length, 14);
 });
 
 test('The 2-hour rain graph says when rain starts', async () => {
   const c = await chart();
-  c.pick('mode', 'soon');
+  c.pick('mode', 'rain');
+  c.pick('range', '2h');
   // The first bar is the 15 minutes ending at 10:15.
   assert.equal(c.readout(), 'Rain in about 15 minutes');
   assert.equal(c.items()[2].primary, '0.6 mm');
 
   const dry = await chart({ weather: forecast({ rain: Array(16).fill(0) }) });
-  dry.pick('mode', 'soon');
+  dry.pick('mode', 'rain');
+  dry.pick('range', '2h');
   assert.equal(dry.readout(), 'No rain expected');
 
   const wet = await chart({ weather: forecast({ rain: Array(16).fill(1) }) });
-  wet.pick('mode', 'soon');
+  wet.pick('mode', 'rain');
+  wet.pick('range', '2h');
   assert.equal(wet.readout(), 'Rain now');
 
   c.a.$('unitToggle').fire('click');
@@ -84,7 +81,8 @@ test('The 2-hour rain graph says when rain starts', async () => {
 
 test('The 2-hour rain graph moves on every 15 minutes', async () => {
   const c = await chart();
-  c.pick('mode', 'soon');
+  c.pick('mode', 'rain');
+  c.pick('range', '2h');
   c.a.clock.now += 15 * 60000;
   c.a.UI.updateLiveClock();
   assert.equal(c.readout(), 'Rain now');
@@ -94,10 +92,11 @@ test('Missing graph data shows an empty graph and keeps the menu usable', async 
   const weather = forecast();
   delete weather.minutely_15;
   const c = await chart({ weather });
-  c.pick('mode', 'soon');
+  c.pick('mode', 'rain');
+  c.pick('range', '2h');
   assert.ok(c.box.querySelector('.hourly-chart__empty'));
   assert.equal(c.a.UI._chartState, null);
-  c.pick('mode', 'temp');
+  c.pick('range', '1d');
   assert.equal(c.box.querySelector('.hourly-chart__empty'), null);
   assert.equal(c.items().length, 24);
 });
@@ -142,7 +141,7 @@ test('Graph menus work with the keyboard', async () => {
 test('Arrow keys and swiping cycle through the graphs', async () => {
   const c = await chart();
   c.box.fire('keydown', { key: 'ArrowLeft' });
-  assert.equal(c.a.UI._chartMode, 'days');
+  assert.equal(c.a.UI._chartMode, 'solar');
   c.box.fire('keydown', { key: 'ArrowRight' });
   assert.equal(c.a.UI._chartMode, 'temp');
   const svg = c.box.querySelector('.hourly-chart__svg');
@@ -160,4 +159,45 @@ test('Tapping the graph shows the value at that point', async () => {
   assert.equal(c.box.querySelector('.hourly-chart__readout-val').textContent, '10°C');
   svg.fire('click', { clientX: x });
   assert.equal(c.readout(), 'Hover or tap chart to inspect');
+});
+
+test('The old 2-hour rain choice opens Rain chance over 2 hours', async () => {
+  const c = await chart();
+  c.a.storage.set('seclusa.weather.settings', JSON.stringify({ chartMode: 'soon', chartRange: '7d' }));
+  const again = boot({ storage: c.a.storage });
+  assert.equal(again.UI._chartMode, 'rain');
+  assert.equal(again.UI._chartRange, '2h');
+  assert.equal(again.UI._chartState.items.length, 8);
+  again.UI._setRange('1d');
+  assert.equal(again.Store.getSettings().chartMode, 'rain');
+  assert.equal(again.Store.getSettings().chartRange, '1d');
+});
+
+test('The old 14-day temperatures choice opens Temperature over 14 days', async () => {
+  const c = await chart();
+  c.a.storage.set('seclusa.weather.settings', JSON.stringify({ chartMode: 'days', chartRange: '1d' }));
+  const again = boot({ storage: c.a.storage });
+  assert.equal(again.UI._chartMode, 'temp');
+  assert.equal(again.UI._chartRange, '14d');
+  assert.equal(again.UI._chartState.items.length, 14);
+  again.UI._setMode('rain');
+  assert.equal(again.Store.getSettings().chartMode, 'rain');
+  assert.equal(again.Store.getSettings().chartRange, '14d');
+});
+
+test('Graph lines stay inside the scale and light rain fills the graph', async () => {
+  const c = await chart();
+  for (const range of ['2h', '1d', '7d', '14d']) {
+    c.pick('range', range);
+    const path = c.box.querySelectorAll('path').find((p) => p.getAttribute('stroke-width') === '2.8');
+    const nums = path.getAttribute('d').match(/-?[\d.]+/g).map(Number);
+    const ys = nums.filter((_, i) => i % 2);
+    const real = c.items().map((it) => it.y1);
+    assert.ok(Math.min(...ys) >= Math.min(...real) - 0.1, range);
+    assert.ok(Math.max(...ys) <= Math.max(...real) + 0.1, range);
+  }
+  const light = await chart({ weather: forecast({ rain: Array(16).fill(0.8) }) });
+  light.pick('mode', 'rain');
+  light.pick('range', '2h');
+  assert.ok(Math.abs(light.items()[0].y1 - 24) < 0.5);
 });

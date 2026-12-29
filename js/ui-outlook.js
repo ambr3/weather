@@ -87,11 +87,4 @@ Object.assign(UI, {
   _outlookSlotAt(now) {
     return Math.floor(now / (15 * 60000));
   },
-
-  _outlookDays(daily, hourly) {
-    const today = this._todayDateKey();
-    return daily.time.map((date, i) => ({ date, ...Utils.dayNightTemps(daily, hourly, i, this._tz) }))
-      .filter((d) => d.date >= today && this._num(d.high) != null && this._num(d.low) != null)
-      .slice(0, 14);
-  },
 });

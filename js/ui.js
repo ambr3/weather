@@ -21,15 +21,15 @@ const UI = {
   _tz: null,
   _chartSwipeBound: false,
   _current: null,
-  CHART_MODES: ['temp', 'rain', 'solar', 'soon', 'days'],
-  CHART_RANGES: ['1d', '7d', '14d'],
+  CHART_MODES: ['temp', 'rain', 'solar'],
+  CHART_RANGES: ['2h', '1d', '7d', '14d'],
 
   _getMeasureCtx() {
     if (!this._measureCanvas) {
       this._measureCanvas = document.createElement('canvas');
       this._measureCtx = this._measureCanvas.getContext('2d');
     }
-    this._measureCtx.font = '600 18px system-ui, sans-serif';
+    this._measureCtx.font = '600 14px system-ui, sans-serif';
     return this._measureCtx;
   },
 
@@ -250,7 +250,7 @@ const UI = {
         this.renderHourlyChart(this._forecastHourly, this._forecastUnits, this._forecastDaily);
       }
     }
-    if (!initialSky && this._chartWeather && this._chartMode === 'soon' && this._outlookSlot !== this._outlookSlotAt(now)) {
+    if (!initialSky && this._chartWeather && this._chartMode === 'rain' && this._chartRange === '2h' && this._outlookSlot !== this._outlookSlotAt(now)) {
       this.renderHourlyChart(this._chartHourly, this._chartUnits, this._chartDaily);
     }
     if (!this._arc) return;

@@ -1026,141 +1026,142 @@ html[data-theme="dark"] {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background-image:
-    radial-gradient(0.90px 0.90px at 12.5% 14.2%, rgba(255,255,255,0.52), transparent 72%),
-    radial-gradient(0.75px 0.75px at 23.5% 63.4%, rgba(255,255,255,0.35), transparent 72%),
-    radial-gradient(0.55px 0.55px at 15.5% 17.3%, rgba(255,255,255,0.49), transparent 72%),
-    radial-gradient(0.45px 0.45px at 21.0% 41.0%, rgba(255,255,255,0.31), transparent 72%),
-    radial-gradient(0.55px 0.55px at 97.0% 32.0%, rgba(255,255,255,0.34), transparent 72%),
-    radial-gradient(0.65px 0.65px at 92.0% 51.9%, rgba(255,255,255,0.49), transparent 72%),
-    radial-gradient(0.55px 0.55px at 90.5% 45.0%, rgba(255,255,255,0.28), transparent 72%),
-    radial-gradient(0.65px 0.65px at 76.3% 62.9%, rgba(255,255,255,0.31), transparent 72%),
-    radial-gradient(0.45px 0.45px at 53.3% 90.1%, rgba(255,255,255,0.48), transparent 72%),
-    radial-gradient(0.45px 0.45px at 87.5% 21.1%, rgba(255,255,255,0.29), transparent 72%),
-    radial-gradient(0.65px 0.65px at 75.6% 79.7%, rgba(255,255,255,0.33), transparent 72%),
-    radial-gradient(0.75px 0.75px at 78.9% 82.6%, rgba(255,255,255,0.58), transparent 72%),
-    radial-gradient(0.55px 0.55px at 65.8% 18.5%, rgba(255,255,255,0.38), transparent 72%),
-    radial-gradient(0.90px 0.90px at 58.5% 74.2%, rgba(255,255,255,0.42), transparent 72%),
-    radial-gradient(0.65px 0.65px at 4.5% 20.7%, rgba(255,255,255,0.40), transparent 72%),
-    radial-gradient(0.45px 0.45px at 68.7% 88.4%, rgba(255,255,255,0.45), transparent 72%),
-    radial-gradient(0.90px 0.90px at 84.9% 72.0%, rgba(255,255,255,0.35), transparent 72%),
-    radial-gradient(0.55px 0.55px at 78.2% 56.6%, rgba(255,255,255,0.51), transparent 72%),
-    radial-gradient(0.65px 0.65px at 25.1% 85.5%, rgba(255,255,255,0.44), transparent 72%),
-    radial-gradient(0.75px 0.75px at 24.4% 4.7%, rgba(255,255,255,0.42), transparent 72%),
-    radial-gradient(0.90px 0.90px at 55.1% 44.2%, rgba(255,255,255,0.45), transparent 72%),
-    radial-gradient(0.65px 0.65px at 1.8% 97.0%, rgba(255,255,255,0.51), transparent 72%),
-    radial-gradient(0.90px 0.90px at 9.8% 40.7%, rgba(255,255,255,0.31), transparent 72%),
-    radial-gradient(0.65px 0.65px at 14.2% 66.7%, rgba(255,255,255,0.58), transparent 72%),
-    radial-gradient(0.55px 0.55px at 60.4% 44.9%, rgba(255,255,255,0.54), transparent 72%),
-    radial-gradient(0.45px 0.45px at 20.3% 79.6%, rgba(255,255,255,0.43), transparent 72%),
-    radial-gradient(0.75px 0.75px at 32.5% 50.6%, rgba(255,255,255,0.42), transparent 72%),
-    radial-gradient(0.65px 0.65px at 40.3% 69.1%, rgba(255,255,255,0.36), transparent 72%),
-    radial-gradient(0.90px 0.90px at 53.0% 57.3%, rgba(255,255,255,0.41), transparent 72%),
-    radial-gradient(0.45px 0.45px at 10.1% 33.8%, rgba(255,255,255,0.50), transparent 72%),
-    radial-gradient(0.75px 0.75px at 40.0% 39.5%, rgba(255,255,255,0.61), transparent 72%),
-    radial-gradient(0.75px 0.75px at 14.7% 73.3%, rgba(255,255,255,0.36), transparent 72%),
-    radial-gradient(0.55px 0.55px at 7.5% 31.0%, rgba(255,255,255,0.29), transparent 72%),
-    radial-gradient(0.75px 0.75px at 74.3% 61.3%, rgba(255,255,255,0.62), transparent 72%),
-    radial-gradient(0.45px 0.45px at 46.5% 25.0%, rgba(255,255,255,0.58), transparent 72%),
-    radial-gradient(0.65px 0.65px at 41.2% 7.1%, rgba(255,255,255,0.44), transparent 72%),
-    radial-gradient(0.55px 0.55px at 34.7% 39.6%, rgba(255,255,255,0.54), transparent 72%),
-    radial-gradient(0.65px 0.65px at 95.4% 76.4%, rgba(255,255,255,0.51), transparent 72%),
-    radial-gradient(0.65px 0.65px at 75.4% 20.2%, rgba(255,255,255,0.62), transparent 72%),
-    radial-gradient(0.45px 0.45px at 12.7% 37.7%, rgba(255,255,255,0.49), transparent 72%),
-    radial-gradient(0.75px 0.75px at 56.7% 54.4%, rgba(255,255,255,0.42), transparent 72%),
-    radial-gradient(0.90px 0.90px at 82.4% 93.2%, rgba(255,255,255,0.60), transparent 72%),
-    radial-gradient(0.90px 0.90px at 23.0% 36.4%, rgba(255,255,255,0.37), transparent 72%),
-    radial-gradient(0.75px 0.75px at 39.1% 28.1%, rgba(255,255,255,0.45), transparent 72%),
-    radial-gradient(0.65px 0.65px at 37.6% 64.2%, rgba(255,255,255,0.48), transparent 72%),
-    radial-gradient(0.65px 0.65px at 51.5% 91.3%, rgba(255,255,255,0.29), transparent 72%),
-    radial-gradient(0.55px 0.55px at 33.3% 69.3%, rgba(255,255,255,0.50), transparent 72%),
-    radial-gradient(0.55px 0.55px at 58.3% 85.2%, rgba(255,255,255,0.39), transparent 72%),
-    radial-gradient(0.90px 0.90px at 53.4% 37.5%, rgba(255,255,255,0.45), transparent 72%),
-    radial-gradient(0.45px 0.45px at 69.8% 96.3%, rgba(255,255,255,0.46), transparent 72%),
-    radial-gradient(0.65px 0.65px at 52.9% 49.2%, rgba(255,255,255,0.54), transparent 72%),
-    radial-gradient(0.75px 0.75px at 59.2% 80.5%, rgba(255,255,255,0.37), transparent 72%),
-    radial-gradient(0.45px 0.45px at 39.1% 47.8%, rgba(255,255,255,0.43), transparent 72%),
-    radial-gradient(0.90px 0.90px at 73.0% 33.6%, rgba(255,255,255,0.36), transparent 72%),
-    radial-gradient(0.75px 0.75px at 45.7% 62.4%, rgba(255,255,255,0.37), transparent 72%),
-    radial-gradient(0.75px 0.75px at 38.1% 50.7%, rgba(255,255,255,0.62), transparent 72%),
-    radial-gradient(0.90px 0.90px at 95.2% 78.7%, rgba(255,255,255,0.37), transparent 72%),
-    radial-gradient(0.55px 0.55px at 11.3% 41.0%, rgba(255,255,255,0.35), transparent 72%),
-    radial-gradient(0.65px 0.65px at 97.2% 17.7%, rgba(255,255,255,0.48), transparent 72%),
-    radial-gradient(0.65px 0.65px at 23.3% 95.2%, rgba(255,255,255,0.48), transparent 72%),
-    radial-gradient(0.75px 0.75px at 51.3% 24.3%, rgba(255,255,255,0.57), transparent 72%),
-    radial-gradient(0.75px 0.75px at 39.1% 77.0%, rgba(255,255,255,0.39), transparent 72%),
-    radial-gradient(0.45px 0.45px at 63.9% 59.9%, rgba(255,255,255,0.62), transparent 72%),
-    radial-gradient(0.45px 0.45px at 78.0% 37.7%, rgba(255,255,255,0.37), transparent 72%),
-    radial-gradient(0.55px 0.55px at 88.2% 39.4%, rgba(255,255,255,0.30), transparent 72%),
-    radial-gradient(0.55px 0.55px at 24.8% 47.2%, rgba(255,255,255,0.56), transparent 72%),
-    radial-gradient(0.55px 0.55px at 25.6% 15.4%, rgba(255,255,255,0.39), transparent 72%),
-    radial-gradient(0.45px 0.45px at 77.0% 26.1%, rgba(255,255,255,0.60), transparent 72%),
-    radial-gradient(0.55px 0.55px at 23.3% 83.0%, rgba(255,255,255,0.47), transparent 72%),
-    radial-gradient(0.75px 0.75px at 72.9% 86.3%, rgba(255,255,255,0.28), transparent 72%),
-    radial-gradient(0.90px 0.90px at 84.7% 29.7%, rgba(255,255,255,0.52), transparent 72%),
-    radial-gradient(0.75px 0.75px at 52.0% 81.0%, rgba(255,255,255,0.50), transparent 72%),
-    radial-gradient(0.65px 0.65px at 57.7% 28.7%, rgba(255,255,255,0.57), transparent 72%),
-    radial-gradient(0.65px 0.65px at 92.8% 48.7%, rgba(255,255,255,0.52), transparent 72%),
-    radial-gradient(0.45px 0.45px at 9.2% 26.8%, rgba(255,255,255,0.50), transparent 72%),
-    radial-gradient(0.55px 0.55px at 7.6% 75.0%, rgba(255,255,255,0.58), transparent 72%),
-    radial-gradient(0.45px 0.45px at 53.9% 95.9%, rgba(255,255,255,0.43), transparent 72%),
-    radial-gradient(0.65px 0.65px at 20.3% 38.9%, rgba(255,255,255,0.59), transparent 72%),
-    radial-gradient(0.65px 0.65px at 33.5% 53.7%, rgba(255,255,255,0.52), transparent 72%),
-    radial-gradient(0.65px 0.65px at 22.6% 32.0%, rgba(255,255,255,0.54), transparent 72%),
-    radial-gradient(0.90px 0.90px at 84.0% 81.6%, rgba(255,255,255,0.29), transparent 72%),
-    radial-gradient(0.45px 0.45px at 1.5% 86.0%, rgba(255,255,255,0.47), transparent 72%),
-    radial-gradient(0.90px 0.90px at 91.8% 63.2%, rgba(255,255,255,0.59), transparent 72%),
-    radial-gradient(0.90px 0.90px at 40.5% 68.0%, rgba(255,255,255,0.31), transparent 72%),
-    radial-gradient(0.75px 0.75px at 95.4% 62.8%, rgba(255,255,255,0.62), transparent 72%),
-    radial-gradient(0.90px 0.90px at 40.7% 75.8%, rgba(255,255,255,0.35), transparent 72%),
-    radial-gradient(0.65px 0.65px at 10.6% 80.3%, rgba(255,255,255,0.52), transparent 72%),
-    radial-gradient(0.65px 0.65px at 82.3% 37.9%, rgba(255,255,255,0.59), transparent 72%),
-    radial-gradient(0.45px 0.45px at 80.5% 70.8%, rgba(255,255,255,0.56), transparent 72%),
-    radial-gradient(0.90px 0.90px at 83.6% 63.1%, rgba(255,255,255,0.51), transparent 72%),
-    radial-gradient(1.30px 1.30px at 84.0% 95.3%, rgba(255,255,255,0.89), transparent 72%),
-    radial-gradient(3.12px 3.12px at 84.0% 95.3%, rgba(210,224,255,0.20), transparent 70%),
-    radial-gradient(1.40px 1.40px at 26.2% 40.0%, rgba(255,255,255,0.97), transparent 72%),
-    radial-gradient(3.35px 3.35px at 26.2% 40.0%, rgba(210,224,255,0.21), transparent 70%),
-    radial-gradient(1.42px 1.42px at 69.6% 66.9%, rgba(255,255,255,0.76), transparent 72%),
-    radial-gradient(3.42px 3.42px at 69.6% 66.9%, rgba(210,224,255,0.17), transparent 70%),
-    radial-gradient(1.55px 1.55px at 27.8% 16.5%, rgba(255,255,255,0.79), transparent 72%),
-    radial-gradient(3.72px 3.72px at 27.8% 16.5%, rgba(210,224,255,0.17), transparent 70%),
-    radial-gradient(1.18px 1.18px at 17.2% 4.2%, rgba(255,255,255,0.81), transparent 72%),
-    radial-gradient(2.83px 2.83px at 17.2% 4.2%, rgba(210,224,255,0.18), transparent 70%),
-    radial-gradient(1.10px 1.10px at 28.5% 29.6%, rgba(255,255,255,0.74), transparent 72%),
-    radial-gradient(2.65px 2.65px at 28.5% 29.6%, rgba(210,224,255,0.16), transparent 70%),
-    radial-gradient(1.38px 1.38px at 14.7% 52.2%, rgba(255,255,255,0.92), transparent 72%),
-    radial-gradient(3.32px 3.32px at 14.7% 52.2%, rgba(210,224,255,0.20), transparent 70%),
-    radial-gradient(1.06px 1.06px at 58.0% 4.4%, rgba(255,255,255,0.87), transparent 72%),
-    radial-gradient(2.55px 2.55px at 58.0% 4.4%, rgba(210,224,255,0.19), transparent 70%),
-    radial-gradient(1.36px 1.36px at 35.8% 93.2%, rgba(255,255,255,0.96), transparent 72%),
-    radial-gradient(3.27px 3.27px at 35.8% 93.2%, rgba(210,224,255,0.21), transparent 70%),
-    radial-gradient(1.14px 1.14px at 22.1% 15.2%, rgba(255,255,255,0.98), transparent 72%),
-    radial-gradient(2.73px 2.73px at 22.1% 15.2%, rgba(210,224,255,0.21), transparent 70%),
-    radial-gradient(1.38px 1.38px at 56.0% 56.7%, rgba(255,255,255,0.75), transparent 72%),
-    radial-gradient(3.32px 3.32px at 56.0% 56.7%, rgba(210,224,255,0.17), transparent 70%),
-    radial-gradient(1.10px 1.10px at 46.8% 55.6%, rgba(255,255,255,0.76), transparent 72%),
-    radial-gradient(2.63px 2.63px at 46.8% 55.6%, rgba(210,224,255,0.17), transparent 70%),
-    radial-gradient(1.06px 1.06px at 8.9% 36.4%, rgba(255,255,255,0.73), transparent 72%),
-    radial-gradient(2.55px 2.55px at 8.9% 36.4%, rgba(210,224,255,0.16), transparent 70%),
-    radial-gradient(1.10px 1.10px at 78.6% 77.9%, rgba(255,255,255,0.94), transparent 72%),
-    radial-gradient(2.63px 2.63px at 78.6% 77.9%, rgba(210,224,255,0.21), transparent 70%),
-    radial-gradient(1.24px 1.24px at 12.5% 48.0%, rgba(255,255,255,0.76), transparent 72%),
-    radial-gradient(2.98px 2.98px at 12.5% 48.0%, rgba(210,224,255,0.17), transparent 70%),
-    radial-gradient(1.09px 1.09px at 40.7% 30.7%, rgba(255,255,255,0.93), transparent 72%),
-    radial-gradient(2.60px 2.60px at 40.7% 30.7%, rgba(210,224,255,0.21), transparent 70%),
-    radial-gradient(1.30px 1.30px at 75.9% 36.3%, rgba(255,255,255,0.76), transparent 72%),
-    radial-gradient(3.13px 3.13px at 75.9% 36.3%, rgba(210,224,255,0.17), transparent 70%),
-    radial-gradient(1.26px 1.26px at 73.9% 82.5%, rgba(255,255,255,0.83), transparent 72%),
-    radial-gradient(3.02px 3.02px at 73.9% 82.5%, rgba(210,224,255,0.18), transparent 70%),
-    radial-gradient(1.70px 1.70px at 12.4% 18.2%, rgba(255,244,220,0.95), transparent 72%),
-    radial-gradient(4.42px 4.42px at 12.4% 18.2%, rgba(255,244,220,0.17), transparent 70%),
-    radial-gradient(1.45px 1.45px at 81.6% 14.8%, rgba(210,226,255,0.90), transparent 72%),
-    radial-gradient(3.77px 3.77px at 81.6% 14.8%, rgba(210,226,255,0.16), transparent 70%),
-    radial-gradient(1.35px 1.35px at 22.1% 78.4%, rgba(255,236,210,0.88), transparent 72%),
-    radial-gradient(3.51px 3.51px at 22.1% 78.4%, rgba(255,236,210,0.16), transparent 70%),
-    radial-gradient(1.50px 1.50px at 88.2% 71.5%, rgba(230,238,255,0.92), transparent 72%),
-    radial-gradient(3.90px 3.90px at 88.2% 71.5%, rgba(230,238,255,0.17), transparent 70%);
+  /* Each star is a tiny tile; full-size layers made scrolling stutter. */
+  background:
+    radial-gradient(0.90px 0.90px at 50% 50%, rgba(255,255,255,0.52), transparent 72%) calc(12.5% - 0.75px) calc(14.2% - 0.716px) / 2px 2px no-repeat,
+    radial-gradient(0.75px 0.75px at 50% 50%, rgba(255,255,255,0.35), transparent 72%) calc(23.5% - 0.53px) calc(63.4% + 0.268px) / 2px 2px no-repeat,
+    radial-gradient(0.55px 0.55px at 50% 50%, rgba(255,255,255,0.49), transparent 72%) calc(15.5% - 0.69px) calc(17.3% - 0.654px) / 2px 2px no-repeat,
+    radial-gradient(0.45px 0.45px at 50% 50%, rgba(255,255,255,0.31), transparent 72%) calc(21.0% - 0.58px) calc(41.0% - 0.18px) / 2px 2px no-repeat,
+    radial-gradient(0.55px 0.55px at 50% 50%, rgba(255,255,255,0.34), transparent 72%) calc(97.0% + 0.94px) calc(32.0% - 0.36px) / 2px 2px no-repeat,
+    radial-gradient(0.65px 0.65px at 50% 50%, rgba(255,255,255,0.49), transparent 72%) calc(92.0% + 0.84px) calc(51.9% + 0.038px) / 2px 2px no-repeat,
+    radial-gradient(0.55px 0.55px at 50% 50%, rgba(255,255,255,0.28), transparent 72%) calc(90.5% + 0.81px) calc(45.0% - 0.1px) / 2px 2px no-repeat,
+    radial-gradient(0.65px 0.65px at 50% 50%, rgba(255,255,255,0.31), transparent 72%) calc(76.3% + 0.526px) calc(62.9% + 0.258px) / 2px 2px no-repeat,
+    radial-gradient(0.45px 0.45px at 50% 50%, rgba(255,255,255,0.48), transparent 72%) calc(53.3% + 0.066px) calc(90.1% + 0.802px) / 2px 2px no-repeat,
+    radial-gradient(0.45px 0.45px at 50% 50%, rgba(255,255,255,0.29), transparent 72%) calc(87.5% + 0.75px) calc(21.1% - 0.578px) / 2px 2px no-repeat,
+    radial-gradient(0.65px 0.65px at 50% 50%, rgba(255,255,255,0.33), transparent 72%) calc(75.6% + 0.512px) calc(79.7% + 0.594px) / 2px 2px no-repeat,
+    radial-gradient(0.75px 0.75px at 50% 50%, rgba(255,255,255,0.58), transparent 72%) calc(78.9% + 0.578px) calc(82.6% + 0.652px) / 2px 2px no-repeat,
+    radial-gradient(0.55px 0.55px at 50% 50%, rgba(255,255,255,0.38), transparent 72%) calc(65.8% + 0.316px) calc(18.5% - 0.63px) / 2px 2px no-repeat,
+    radial-gradient(0.90px 0.90px at 50% 50%, rgba(255,255,255,0.42), transparent 72%) calc(58.5% + 0.17px) calc(74.2% + 0.484px) / 2px 2px no-repeat,
+    radial-gradient(0.65px 0.65px at 50% 50%, rgba(255,255,255,0.40), transparent 72%) calc(4.5% - 0.91px) calc(20.7% - 0.586px) / 2px 2px no-repeat,
+    radial-gradient(0.45px 0.45px at 50% 50%, rgba(255,255,255,0.45), transparent 72%) calc(68.7% + 0.374px) calc(88.4% + 0.768px) / 2px 2px no-repeat,
+    radial-gradient(0.90px 0.90px at 50% 50%, rgba(255,255,255,0.35), transparent 72%) calc(84.9% + 0.698px) calc(72.0% + 0.44px) / 2px 2px no-repeat,
+    radial-gradient(0.55px 0.55px at 50% 50%, rgba(255,255,255,0.51), transparent 72%) calc(78.2% + 0.564px) calc(56.6% + 0.132px) / 2px 2px no-repeat,
+    radial-gradient(0.65px 0.65px at 50% 50%, rgba(255,255,255,0.44), transparent 72%) calc(25.1% - 0.498px) calc(85.5% + 0.71px) / 2px 2px no-repeat,
+    radial-gradient(0.75px 0.75px at 50% 50%, rgba(255,255,255,0.42), transparent 72%) calc(24.4% - 0.512px) calc(4.7% - 0.906px) / 2px 2px no-repeat,
+    radial-gradient(0.90px 0.90px at 50% 50%, rgba(255,255,255,0.45), transparent 72%) calc(55.1% + 0.102px) calc(44.2% - 0.116px) / 2px 2px no-repeat,
+    radial-gradient(0.65px 0.65px at 50% 50%, rgba(255,255,255,0.51), transparent 72%) calc(1.8% - 0.964px) calc(97.0% + 0.94px) / 2px 2px no-repeat,
+    radial-gradient(0.90px 0.90px at 50% 50%, rgba(255,255,255,0.31), transparent 72%) calc(9.8% - 0.804px) calc(40.7% - 0.186px) / 2px 2px no-repeat,
+    radial-gradient(0.65px 0.65px at 50% 50%, rgba(255,255,255,0.58), transparent 72%) calc(14.2% - 0.716px) calc(66.7% + 0.334px) / 2px 2px no-repeat,
+    radial-gradient(0.55px 0.55px at 50% 50%, rgba(255,255,255,0.54), transparent 72%) calc(60.4% + 0.208px) calc(44.9% - 0.102px) / 2px 2px no-repeat,
+    radial-gradient(0.45px 0.45px at 50% 50%, rgba(255,255,255,0.43), transparent 72%) calc(20.3% - 0.594px) calc(79.6% + 0.592px) / 2px 2px no-repeat,
+    radial-gradient(0.75px 0.75px at 50% 50%, rgba(255,255,255,0.42), transparent 72%) calc(32.5% - 0.35px) calc(50.6% + 0.012px) / 2px 2px no-repeat,
+    radial-gradient(0.65px 0.65px at 50% 50%, rgba(255,255,255,0.36), transparent 72%) calc(40.3% - 0.194px) calc(69.1% + 0.382px) / 2px 2px no-repeat,
+    radial-gradient(0.90px 0.90px at 50% 50%, rgba(255,255,255,0.41), transparent 72%) calc(53.0% + 0.06px) calc(57.3% + 0.146px) / 2px 2px no-repeat,
+    radial-gradient(0.45px 0.45px at 50% 50%, rgba(255,255,255,0.50), transparent 72%) calc(10.1% - 0.798px) calc(33.8% - 0.324px) / 2px 2px no-repeat,
+    radial-gradient(0.75px 0.75px at 50% 50%, rgba(255,255,255,0.61), transparent 72%) calc(40.0% - 0.2px) calc(39.5% - 0.21px) / 2px 2px no-repeat,
+    radial-gradient(0.75px 0.75px at 50% 50%, rgba(255,255,255,0.36), transparent 72%) calc(14.7% - 0.706px) calc(73.3% + 0.466px) / 2px 2px no-repeat,
+    radial-gradient(0.55px 0.55px at 50% 50%, rgba(255,255,255,0.29), transparent 72%) calc(7.5% - 0.85px) calc(31.0% - 0.38px) / 2px 2px no-repeat,
+    radial-gradient(0.75px 0.75px at 50% 50%, rgba(255,255,255,0.62), transparent 72%) calc(74.3% + 0.486px) calc(61.3% + 0.226px) / 2px 2px no-repeat,
+    radial-gradient(0.45px 0.45px at 50% 50%, rgba(255,255,255,0.58), transparent 72%) calc(46.5% - 0.07px) calc(25.0% - 0.5px) / 2px 2px no-repeat,
+    radial-gradient(0.65px 0.65px at 50% 50%, rgba(255,255,255,0.44), transparent 72%) calc(41.2% - 0.176px) calc(7.1% - 0.858px) / 2px 2px no-repeat,
+    radial-gradient(0.55px 0.55px at 50% 50%, rgba(255,255,255,0.54), transparent 72%) calc(34.7% - 0.306px) calc(39.6% - 0.208px) / 2px 2px no-repeat,
+    radial-gradient(0.65px 0.65px at 50% 50%, rgba(255,255,255,0.51), transparent 72%) calc(95.4% + 0.908px) calc(76.4% + 0.528px) / 2px 2px no-repeat,
+    radial-gradient(0.65px 0.65px at 50% 50%, rgba(255,255,255,0.62), transparent 72%) calc(75.4% + 0.508px) calc(20.2% - 0.596px) / 2px 2px no-repeat,
+    radial-gradient(0.45px 0.45px at 50% 50%, rgba(255,255,255,0.49), transparent 72%) calc(12.7% - 0.746px) calc(37.7% - 0.246px) / 2px 2px no-repeat,
+    radial-gradient(0.75px 0.75px at 50% 50%, rgba(255,255,255,0.42), transparent 72%) calc(56.7% + 0.134px) calc(54.4% + 0.088px) / 2px 2px no-repeat,
+    radial-gradient(0.90px 0.90px at 50% 50%, rgba(255,255,255,0.60), transparent 72%) calc(82.4% + 0.648px) calc(93.2% + 0.864px) / 2px 2px no-repeat,
+    radial-gradient(0.90px 0.90px at 50% 50%, rgba(255,255,255,0.37), transparent 72%) calc(23.0% - 0.54px) calc(36.4% - 0.272px) / 2px 2px no-repeat,
+    radial-gradient(0.75px 0.75px at 50% 50%, rgba(255,255,255,0.45), transparent 72%) calc(39.1% - 0.218px) calc(28.1% - 0.438px) / 2px 2px no-repeat,
+    radial-gradient(0.65px 0.65px at 50% 50%, rgba(255,255,255,0.48), transparent 72%) calc(37.6% - 0.248px) calc(64.2% + 0.284px) / 2px 2px no-repeat,
+    radial-gradient(0.65px 0.65px at 50% 50%, rgba(255,255,255,0.29), transparent 72%) calc(51.5% + 0.03px) calc(91.3% + 0.826px) / 2px 2px no-repeat,
+    radial-gradient(0.55px 0.55px at 50% 50%, rgba(255,255,255,0.50), transparent 72%) calc(33.3% - 0.334px) calc(69.3% + 0.386px) / 2px 2px no-repeat,
+    radial-gradient(0.55px 0.55px at 50% 50%, rgba(255,255,255,0.39), transparent 72%) calc(58.3% + 0.166px) calc(85.2% + 0.704px) / 2px 2px no-repeat,
+    radial-gradient(0.90px 0.90px at 50% 50%, rgba(255,255,255,0.45), transparent 72%) calc(53.4% + 0.068px) calc(37.5% - 0.25px) / 2px 2px no-repeat,
+    radial-gradient(0.45px 0.45px at 50% 50%, rgba(255,255,255,0.46), transparent 72%) calc(69.8% + 0.396px) calc(96.3% + 0.926px) / 2px 2px no-repeat,
+    radial-gradient(0.65px 0.65px at 50% 50%, rgba(255,255,255,0.54), transparent 72%) calc(52.9% + 0.058px) calc(49.2% - 0.016px) / 2px 2px no-repeat,
+    radial-gradient(0.75px 0.75px at 50% 50%, rgba(255,255,255,0.37), transparent 72%) calc(59.2% + 0.184px) calc(80.5% + 0.61px) / 2px 2px no-repeat,
+    radial-gradient(0.45px 0.45px at 50% 50%, rgba(255,255,255,0.43), transparent 72%) calc(39.1% - 0.218px) calc(47.8% - 0.044px) / 2px 2px no-repeat,
+    radial-gradient(0.90px 0.90px at 50% 50%, rgba(255,255,255,0.36), transparent 72%) calc(73.0% + 0.46px) calc(33.6% - 0.328px) / 2px 2px no-repeat,
+    radial-gradient(0.75px 0.75px at 50% 50%, rgba(255,255,255,0.37), transparent 72%) calc(45.7% - 0.086px) calc(62.4% + 0.248px) / 2px 2px no-repeat,
+    radial-gradient(0.75px 0.75px at 50% 50%, rgba(255,255,255,0.62), transparent 72%) calc(38.1% - 0.238px) calc(50.7% + 0.014px) / 2px 2px no-repeat,
+    radial-gradient(0.90px 0.90px at 50% 50%, rgba(255,255,255,0.37), transparent 72%) calc(95.2% + 0.904px) calc(78.7% + 0.574px) / 2px 2px no-repeat,
+    radial-gradient(0.55px 0.55px at 50% 50%, rgba(255,255,255,0.35), transparent 72%) calc(11.3% - 0.774px) calc(41.0% - 0.18px) / 2px 2px no-repeat,
+    radial-gradient(0.65px 0.65px at 50% 50%, rgba(255,255,255,0.48), transparent 72%) calc(97.2% + 0.944px) calc(17.7% - 0.646px) / 2px 2px no-repeat,
+    radial-gradient(0.65px 0.65px at 50% 50%, rgba(255,255,255,0.48), transparent 72%) calc(23.3% - 0.534px) calc(95.2% + 0.904px) / 2px 2px no-repeat,
+    radial-gradient(0.75px 0.75px at 50% 50%, rgba(255,255,255,0.57), transparent 72%) calc(51.3% + 0.026px) calc(24.3% - 0.514px) / 2px 2px no-repeat,
+    radial-gradient(0.75px 0.75px at 50% 50%, rgba(255,255,255,0.39), transparent 72%) calc(39.1% - 0.218px) calc(77.0% + 0.54px) / 2px 2px no-repeat,
+    radial-gradient(0.45px 0.45px at 50% 50%, rgba(255,255,255,0.62), transparent 72%) calc(63.9% + 0.278px) calc(59.9% + 0.198px) / 2px 2px no-repeat,
+    radial-gradient(0.45px 0.45px at 50% 50%, rgba(255,255,255,0.37), transparent 72%) calc(78.0% + 0.56px) calc(37.7% - 0.246px) / 2px 2px no-repeat,
+    radial-gradient(0.55px 0.55px at 50% 50%, rgba(255,255,255,0.30), transparent 72%) calc(88.2% + 0.764px) calc(39.4% - 0.212px) / 2px 2px no-repeat,
+    radial-gradient(0.55px 0.55px at 50% 50%, rgba(255,255,255,0.56), transparent 72%) calc(24.8% - 0.504px) calc(47.2% - 0.056px) / 2px 2px no-repeat,
+    radial-gradient(0.55px 0.55px at 50% 50%, rgba(255,255,255,0.39), transparent 72%) calc(25.6% - 0.488px) calc(15.4% - 0.692px) / 2px 2px no-repeat,
+    radial-gradient(0.45px 0.45px at 50% 50%, rgba(255,255,255,0.60), transparent 72%) calc(77.0% + 0.54px) calc(26.1% - 0.478px) / 2px 2px no-repeat,
+    radial-gradient(0.55px 0.55px at 50% 50%, rgba(255,255,255,0.47), transparent 72%) calc(23.3% - 0.534px) calc(83.0% + 0.66px) / 2px 2px no-repeat,
+    radial-gradient(0.75px 0.75px at 50% 50%, rgba(255,255,255,0.28), transparent 72%) calc(72.9% + 0.458px) calc(86.3% + 0.726px) / 2px 2px no-repeat,
+    radial-gradient(0.90px 0.90px at 50% 50%, rgba(255,255,255,0.52), transparent 72%) calc(84.7% + 0.694px) calc(29.7% - 0.406px) / 2px 2px no-repeat,
+    radial-gradient(0.75px 0.75px at 50% 50%, rgba(255,255,255,0.50), transparent 72%) calc(52.0% + 0.04px) calc(81.0% + 0.62px) / 2px 2px no-repeat,
+    radial-gradient(0.65px 0.65px at 50% 50%, rgba(255,255,255,0.57), transparent 72%) calc(57.7% + 0.154px) calc(28.7% - 0.426px) / 2px 2px no-repeat,
+    radial-gradient(0.65px 0.65px at 50% 50%, rgba(255,255,255,0.52), transparent 72%) calc(92.8% + 0.856px) calc(48.7% - 0.026px) / 2px 2px no-repeat,
+    radial-gradient(0.45px 0.45px at 50% 50%, rgba(255,255,255,0.50), transparent 72%) calc(9.2% - 0.816px) calc(26.8% - 0.464px) / 2px 2px no-repeat,
+    radial-gradient(0.55px 0.55px at 50% 50%, rgba(255,255,255,0.58), transparent 72%) calc(7.6% - 0.848px) calc(75.0% + 0.5px) / 2px 2px no-repeat,
+    radial-gradient(0.45px 0.45px at 50% 50%, rgba(255,255,255,0.43), transparent 72%) calc(53.9% + 0.078px) calc(95.9% + 0.918px) / 2px 2px no-repeat,
+    radial-gradient(0.65px 0.65px at 50% 50%, rgba(255,255,255,0.59), transparent 72%) calc(20.3% - 0.594px) calc(38.9% - 0.222px) / 2px 2px no-repeat,
+    radial-gradient(0.65px 0.65px at 50% 50%, rgba(255,255,255,0.52), transparent 72%) calc(33.5% - 0.33px) calc(53.7% + 0.074px) / 2px 2px no-repeat,
+    radial-gradient(0.65px 0.65px at 50% 50%, rgba(255,255,255,0.54), transparent 72%) calc(22.6% - 0.548px) calc(32.0% - 0.36px) / 2px 2px no-repeat,
+    radial-gradient(0.90px 0.90px at 50% 50%, rgba(255,255,255,0.29), transparent 72%) calc(84.0% + 0.68px) calc(81.6% + 0.632px) / 2px 2px no-repeat,
+    radial-gradient(0.45px 0.45px at 50% 50%, rgba(255,255,255,0.47), transparent 72%) calc(1.5% - 0.97px) calc(86.0% + 0.72px) / 2px 2px no-repeat,
+    radial-gradient(0.90px 0.90px at 50% 50%, rgba(255,255,255,0.59), transparent 72%) calc(91.8% + 0.836px) calc(63.2% + 0.264px) / 2px 2px no-repeat,
+    radial-gradient(0.90px 0.90px at 50% 50%, rgba(255,255,255,0.31), transparent 72%) calc(40.5% - 0.19px) calc(68.0% + 0.36px) / 2px 2px no-repeat,
+    radial-gradient(0.75px 0.75px at 50% 50%, rgba(255,255,255,0.62), transparent 72%) calc(95.4% + 0.908px) calc(62.8% + 0.256px) / 2px 2px no-repeat,
+    radial-gradient(0.90px 0.90px at 50% 50%, rgba(255,255,255,0.35), transparent 72%) calc(40.7% - 0.186px) calc(75.8% + 0.516px) / 2px 2px no-repeat,
+    radial-gradient(0.65px 0.65px at 50% 50%, rgba(255,255,255,0.52), transparent 72%) calc(10.6% - 0.788px) calc(80.3% + 0.606px) / 2px 2px no-repeat,
+    radial-gradient(0.65px 0.65px at 50% 50%, rgba(255,255,255,0.59), transparent 72%) calc(82.3% + 0.646px) calc(37.9% - 0.242px) / 2px 2px no-repeat,
+    radial-gradient(0.45px 0.45px at 50% 50%, rgba(255,255,255,0.56), transparent 72%) calc(80.5% + 0.61px) calc(70.8% + 0.416px) / 2px 2px no-repeat,
+    radial-gradient(0.90px 0.90px at 50% 50%, rgba(255,255,255,0.51), transparent 72%) calc(83.6% + 0.672px) calc(63.1% + 0.262px) / 2px 2px no-repeat,
+    radial-gradient(1.30px 1.30px at 50% 50%, rgba(255,255,255,0.89), transparent 72%) calc(84.0% + 1.36px) calc(95.3% + 1.812px) / 4px 4px no-repeat,
+    radial-gradient(3.12px 3.12px at 50% 50%, rgba(210,224,255,0.20), transparent 70%) calc(84.0% + 2.72px) calc(95.3% + 3.624px) / 8px 8px no-repeat,
+    radial-gradient(1.40px 1.40px at 50% 50%, rgba(255,255,255,0.97), transparent 72%) calc(26.2% - 0.952px) calc(40.0% - 0.4px) / 4px 4px no-repeat,
+    radial-gradient(3.35px 3.35px at 50% 50%, rgba(210,224,255,0.21), transparent 70%) calc(26.2% - 1.904px) calc(40.0% - 0.8px) / 8px 8px no-repeat,
+    radial-gradient(1.42px 1.42px at 50% 50%, rgba(255,255,255,0.76), transparent 72%) calc(69.6% + 0.784px) calc(66.9% + 0.676px) / 4px 4px no-repeat,
+    radial-gradient(3.42px 3.42px at 50% 50%, rgba(210,224,255,0.17), transparent 70%) calc(69.6% + 1.568px) calc(66.9% + 1.352px) / 8px 8px no-repeat,
+    radial-gradient(1.55px 1.55px at 50% 50%, rgba(255,255,255,0.79), transparent 72%) calc(27.8% - 0.888px) calc(16.5% - 1.34px) / 4px 4px no-repeat,
+    radial-gradient(3.72px 3.72px at 50% 50%, rgba(210,224,255,0.17), transparent 70%) calc(27.8% - 1.776px) calc(16.5% - 2.68px) / 8px 8px no-repeat,
+    radial-gradient(1.18px 1.18px at 50% 50%, rgba(255,255,255,0.81), transparent 72%) calc(17.2% - 1.312px) calc(4.2% - 1.832px) / 4px 4px no-repeat,
+    radial-gradient(2.83px 2.83px at 50% 50%, rgba(210,224,255,0.18), transparent 70%) calc(17.2% - 1.968px) calc(4.2% - 2.748px) / 6px 6px no-repeat,
+    radial-gradient(1.10px 1.10px at 50% 50%, rgba(255,255,255,0.74), transparent 72%) calc(28.5% - 0.86px) calc(29.6% - 0.816px) / 4px 4px no-repeat,
+    radial-gradient(2.65px 2.65px at 50% 50%, rgba(210,224,255,0.16), transparent 70%) calc(28.5% - 1.29px) calc(29.6% - 1.224px) / 6px 6px no-repeat,
+    radial-gradient(1.38px 1.38px at 50% 50%, rgba(255,255,255,0.92), transparent 72%) calc(14.7% - 1.412px) calc(52.2% + 0.088px) / 4px 4px no-repeat,
+    radial-gradient(3.32px 3.32px at 50% 50%, rgba(210,224,255,0.20), transparent 70%) calc(14.7% - 2.824px) calc(52.2% + 0.176px) / 8px 8px no-repeat,
+    radial-gradient(1.06px 1.06px at 50% 50%, rgba(255,255,255,0.87), transparent 72%) calc(58.0% + 0.32px) calc(4.4% - 1.824px) / 4px 4px no-repeat,
+    radial-gradient(2.55px 2.55px at 50% 50%, rgba(210,224,255,0.19), transparent 70%) calc(58.0% + 0.48px) calc(4.4% - 2.736px) / 6px 6px no-repeat,
+    radial-gradient(1.36px 1.36px at 50% 50%, rgba(255,255,255,0.96), transparent 72%) calc(35.8% - 0.568px) calc(93.2% + 1.728px) / 4px 4px no-repeat,
+    radial-gradient(3.27px 3.27px at 50% 50%, rgba(210,224,255,0.21), transparent 70%) calc(35.8% - 1.136px) calc(93.2% + 3.456px) / 8px 8px no-repeat,
+    radial-gradient(1.14px 1.14px at 50% 50%, rgba(255,255,255,0.98), transparent 72%) calc(22.1% - 1.116px) calc(15.2% - 1.392px) / 4px 4px no-repeat,
+    radial-gradient(2.73px 2.73px at 50% 50%, rgba(210,224,255,0.21), transparent 70%) calc(22.1% - 1.674px) calc(15.2% - 2.088px) / 6px 6px no-repeat,
+    radial-gradient(1.38px 1.38px at 50% 50%, rgba(255,255,255,0.75), transparent 72%) calc(56.0% + 0.24px) calc(56.7% + 0.268px) / 4px 4px no-repeat,
+    radial-gradient(3.32px 3.32px at 50% 50%, rgba(210,224,255,0.17), transparent 70%) calc(56.0% + 0.48px) calc(56.7% + 0.536px) / 8px 8px no-repeat,
+    radial-gradient(1.10px 1.10px at 50% 50%, rgba(255,255,255,0.76), transparent 72%) calc(46.8% - 0.128px) calc(55.6% + 0.224px) / 4px 4px no-repeat,
+    radial-gradient(2.63px 2.63px at 50% 50%, rgba(210,224,255,0.17), transparent 70%) calc(46.8% - 0.192px) calc(55.6% + 0.336px) / 6px 6px no-repeat,
+    radial-gradient(1.06px 1.06px at 50% 50%, rgba(255,255,255,0.73), transparent 72%) calc(8.9% - 1.644px) calc(36.4% - 0.544px) / 4px 4px no-repeat,
+    radial-gradient(2.55px 2.55px at 50% 50%, rgba(210,224,255,0.16), transparent 70%) calc(8.9% - 2.466px) calc(36.4% - 0.816px) / 6px 6px no-repeat,
+    radial-gradient(1.10px 1.10px at 50% 50%, rgba(255,255,255,0.94), transparent 72%) calc(78.6% + 1.144px) calc(77.9% + 1.116px) / 4px 4px no-repeat,
+    radial-gradient(2.63px 2.63px at 50% 50%, rgba(210,224,255,0.21), transparent 70%) calc(78.6% + 1.716px) calc(77.9% + 1.674px) / 6px 6px no-repeat,
+    radial-gradient(1.24px 1.24px at 50% 50%, rgba(255,255,255,0.76), transparent 72%) calc(12.5% - 1.5px) calc(48.0% - 0.08px) / 4px 4px no-repeat,
+    radial-gradient(2.98px 2.98px at 50% 50%, rgba(210,224,255,0.17), transparent 70%) calc(12.5% - 2.25px) calc(48.0% - 0.12px) / 6px 6px no-repeat,
+    radial-gradient(1.09px 1.09px at 50% 50%, rgba(255,255,255,0.93), transparent 72%) calc(40.7% - 0.372px) calc(30.7% - 0.772px) / 4px 4px no-repeat,
+    radial-gradient(2.60px 2.60px at 50% 50%, rgba(210,224,255,0.21), transparent 70%) calc(40.7% - 0.558px) calc(30.7% - 1.158px) / 6px 6px no-repeat,
+    radial-gradient(1.30px 1.30px at 50% 50%, rgba(255,255,255,0.76), transparent 72%) calc(75.9% + 1.036px) calc(36.3% - 0.548px) / 4px 4px no-repeat,
+    radial-gradient(3.13px 3.13px at 50% 50%, rgba(210,224,255,0.17), transparent 70%) calc(75.9% + 2.072px) calc(36.3% - 1.096px) / 8px 8px no-repeat,
+    radial-gradient(1.26px 1.26px at 50% 50%, rgba(255,255,255,0.83), transparent 72%) calc(73.9% + 0.956px) calc(82.5% + 1.3px) / 4px 4px no-repeat,
+    radial-gradient(3.02px 3.02px at 50% 50%, rgba(210,224,255,0.18), transparent 70%) calc(73.9% + 1.912px) calc(82.5% + 2.6px) / 8px 8px no-repeat,
+    radial-gradient(1.70px 1.70px at 50% 50%, rgba(255,244,220,0.95), transparent 72%) calc(12.4% - 1.504px) calc(18.2% - 1.272px) / 4px 4px no-repeat,
+    radial-gradient(4.42px 4.42px at 50% 50%, rgba(255,244,220,0.17), transparent 70%) calc(12.4% - 3.76px) calc(18.2% - 3.18px) / 10px 10px no-repeat,
+    radial-gradient(1.45px 1.45px at 50% 50%, rgba(210,226,255,0.90), transparent 72%) calc(81.6% + 1.264px) calc(14.8% - 1.408px) / 4px 4px no-repeat,
+    radial-gradient(3.77px 3.77px at 50% 50%, rgba(210,226,255,0.16), transparent 70%) calc(81.6% + 2.528px) calc(14.8% - 2.816px) / 8px 8px no-repeat,
+    radial-gradient(1.35px 1.35px at 50% 50%, rgba(255,236,210,0.88), transparent 72%) calc(22.1% - 1.116px) calc(78.4% + 1.136px) / 4px 4px no-repeat,
+    radial-gradient(3.51px 3.51px at 50% 50%, rgba(255,236,210,0.16), transparent 70%) calc(22.1% - 2.232px) calc(78.4% + 2.272px) / 8px 8px no-repeat,
+    radial-gradient(1.50px 1.50px at 50% 50%, rgba(230,238,255,0.92), transparent 72%) calc(88.2% + 1.528px) calc(71.5% + 0.86px) / 4px 4px no-repeat,
+    radial-gradient(3.90px 3.90px at 50% 50%, rgba(230,238,255,0.17), transparent 70%) calc(88.2% + 3.056px) calc(71.5% + 1.72px) / 8px 8px no-repeat;
 }
 
 /* Earth / sun-moon — mobile-first */
@@ -1852,16 +1853,6 @@ html[data-theme="dark"] {
   }
 }
 
-.current-weather__arc-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  z-index: 3;
-  pointer-events: none;
-}
-
 .current-weather__globe-stack {
   position: absolute;
   left: 50%;
@@ -1882,24 +1873,6 @@ html[data-theme="dark"] {
   display: block;
   border-radius: 50%;
   z-index: 1;
-}
-
-.current-weather__compass {
-  font-family: var(--font-heading), system-ui, sans-serif;
-  font-size: 5px;
-  font-weight: 800;
-  fill: #ffffff;
-  opacity: 0.95;
-  letter-spacing: 0.04em;
-  pointer-events: none;
-  paint-order: stroke fill;
-  stroke: rgba(0, 0, 0, 0.75);
-  stroke-width: 0.55px;
-}
-
-.earth-arc--night .current-weather__compass {
-  opacity: 0.98;
-  stroke: rgba(0, 0, 0, 0.7);
 }
 
 .current-weather__arc-orb {
@@ -2812,9 +2785,8 @@ html[data-theme="dark"] .hourly-chart__readout-sub {
 
 .hourly-chart__scrub-line {
   stroke: currentColor;
-  stroke-opacity: 0.38;
-  stroke-width: 1.5;
-  stroke-dasharray: 4 3;
+  stroke-opacity: 0.3;
+  stroke-width: 1.2;
 }
 
 .hourly-chart__scrub-bar {
@@ -2828,13 +2800,13 @@ html[data-theme="dark"] .hourly-chart__readout-sub {
 }
 
 .hourly-chart__scrub-dot {
-  stroke: #ffffff;
+  stroke: #1c1c1e;
   stroke-width: 2.2;
 }
 
 .hourly-chart__scrub-dot2 {
   fill: #26C6DA;
-  stroke: #ffffff;
+  stroke: #1c1c1e;
   stroke-width: 1.8;
 }
 
@@ -2861,11 +2833,18 @@ html[data-theme="dark"] .hourly-chart__readout-sub {
   background: #38BDF8;
 }
 
+.hourly-chart__legend-swatch--temp,
+.hourly-chart__legend-swatch--dew,
+.hourly-chart__legend-swatch--solar {
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+}
+
 .hourly-chart__legend-swatch--temp { background: #fff; }
-.hourly-chart__legend-swatch--dew { background: #26C6DA; }
+.hourly-chart__legend-swatch--dew { background: repeating-linear-gradient(90deg, #26C6DA 0 4px, transparent 4px 6px); }
 .hourly-chart__legend-swatch--rain { background: #38BDF8; }
 .hourly-chart__legend-swatch--solar { background: #FACC15; }
-.hourly-chart__legend-swatch--days { background: linear-gradient(#f0a865, #5b9cf5); }
 
 /* Hourly — Now→forward horizontal strip */
 .hourly-section {
@@ -4319,15 +4298,15 @@ body:has(.offline-box) {
   border: 1px solid color-mix(in srgb, var(--warm, #e08a3c) 28%, transparent);
   border-radius: calc(var(--radius) + 2px);
   background:
-    radial-gradient(1px 1px at 12% 22%, rgba(255, 255, 255, 0.55), transparent),
-    radial-gradient(1px 1px at 78% 14%, rgba(255, 255, 255, 0.45), transparent),
-    radial-gradient(1.2px 1.2px at 91% 46%, rgba(255, 255, 255, 0.5), transparent),
-    radial-gradient(1px 1px at 7% 63%, rgba(255, 255, 255, 0.4), transparent),
-    radial-gradient(1.2px 1.2px at 64% 88%, rgba(255, 255, 255, 0.45), transparent),
-    radial-gradient(1px 1px at 34% 94%, rgba(255, 255, 255, 0.35), transparent),
-    radial-gradient(1px 1px at 47% 38%, rgba(255, 255, 255, 0.35), transparent),
-    radial-gradient(1px 1px at 26% 71%, rgba(255, 255, 255, 0.35), transparent),
-    radial-gradient(1px 1px at 83% 76%, rgba(255, 255, 255, 0.4), transparent),
+    radial-gradient(1px 1px at 50% 50%, rgba(255, 255, 255, 0.55), transparent) calc(12% - 1.52px) calc(22% - 1.12px) / 4px 4px no-repeat,
+    radial-gradient(1px 1px at 50% 50%, rgba(255, 255, 255, 0.45), transparent) calc(78% + 1.12px) calc(14% - 1.44px) / 4px 4px no-repeat,
+    radial-gradient(1.2px 1.2px at 50% 50%, rgba(255, 255, 255, 0.5), transparent) calc(91% + 1.64px) calc(46% - 0.16px) / 4px 4px no-repeat,
+    radial-gradient(1px 1px at 50% 50%, rgba(255, 255, 255, 0.4), transparent) calc(7% - 1.72px) calc(63% + 0.52px) / 4px 4px no-repeat,
+    radial-gradient(1.2px 1.2px at 50% 50%, rgba(255, 255, 255, 0.45), transparent) calc(64% + 0.56px) calc(88% + 1.52px) / 4px 4px no-repeat,
+    radial-gradient(1px 1px at 50% 50%, rgba(255, 255, 255, 0.35), transparent) calc(34% - 0.64px) calc(94% + 1.76px) / 4px 4px no-repeat,
+    radial-gradient(1px 1px at 50% 50%, rgba(255, 255, 255, 0.35), transparent) calc(47% - 0.12px) calc(38% - 0.48px) / 4px 4px no-repeat,
+    radial-gradient(1px 1px at 50% 50%, rgba(255, 255, 255, 0.35), transparent) calc(26% - 0.96px) calc(71% + 0.84px) / 4px 4px no-repeat,
+    radial-gradient(1px 1px at 50% 50%, rgba(255, 255, 255, 0.4), transparent) calc(83% + 1.32px) calc(76% + 1.04px) / 4px 4px no-repeat,
     radial-gradient(90% 45% at 50% 0%, color-mix(in srgb, var(--warm, #e08a3c) 16%, transparent), transparent 75%),
     radial-gradient(120% 90% at 50% 30%, #1a2233, #070b14);
   box-shadow:

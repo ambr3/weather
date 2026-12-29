@@ -596,20 +596,7 @@ const Utils = {
     return { label: 'Extreme', tone: 'extreme' };
   },
 
-  getTempColor(value, units) {
-    const c = units === 'imperial' ? ((value - 32) * 5) / 9 : value;
-    if (c <= -15) return '#5b6ee1';
-    if (c <= -5) return '#3b7dd8';
-    if (c <= 3) return '#4aa3df';
-    if (c <= 10) return '#34a0a4';
-    if (c <= 16) return '#e3cb5c';
-    if (c <= 21) return '#f2a541';
-    if (c <= 27) return '#e76f2e';
-    if (c <= 33) return '#d0342c';
-    return '#a4161a';
-  },
-
-  // Discrete tone class for HTML (keeps CSP free of style= color attrs). Hex stays for SVG.
+  // Discrete tone class for HTML (keeps CSP free of style= color attrs).
   getTempTone(value, units) {
     const c = units === 'imperial' ? ((value - 32) * 5) / 9 : value;
     if (c <= -15) return 't0';

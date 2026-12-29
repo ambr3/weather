@@ -9,7 +9,10 @@ Object.assign(UI, {
 
     const mode = this._chartMode;
     const range = this._chartRange || '1d';
-    const modeLabel = this._chartModeLabel(mode);
+    const soon = mode === 'rain' && range === '2h';
+    const modeLabel = soon ? 'Rain'
+      : mode === 'temp' && (range === '7d' || range === '14d') ? 'High and low temperature'
+      : this._chartModeLabel(mode);
     const rangeAria = this._chartRangeAria(range);
     container.classList.remove('hidden');
     const chartHead = this.$('hourlyChartHead');
@@ -18,12 +21,11 @@ Object.assign(UI, {
 
     const W = Math.max(320, container.clientWidth || 600);
     const H = 320;
-    const padR = 18, padT = 30, padB = 72;
+    const padR = 14, padT = 24, padB = 70;
     const ih = H - padT - padB;
-    let padL = 58;
+    let padL = 40;
 
     const icon = (d) => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-    const fixed = mode === 'soon' || mode === 'days';
     const menu = (kind, label, current, options) => {
       const now = options.find(([v]) => v === current) || options[0];
       return `<div class="hourly-chart__menu hourly-chart__menu--${kind}">
@@ -36,8 +38,7 @@ Object.assign(UI, {
     const controlsMarkup = `
       <div class="hourly-chart__controls">
         ${menu('mode', 'Chart type', mode, this.CHART_MODES.map((m) => [m, this._chartModeShort(m)]))}
-        ${fixed ? ''
-          : menu('range', 'Time range', range, this.CHART_RANGES.map((x) => [x, this._chartRangeShort(x)]))}
+        ${menu('range', 'Time range', range, this.CHART_RANGES.map((x) => [x, this._chartRangeShort(x)]))}
       </div>`;
 
     const empty = () => {
@@ -58,11 +59,11 @@ Object.assign(UI, {
     let points = 0;
     let labels = [];
     let scrubTitles = [];
-    let isHourly = range === '1d' && !fixed;
+    let isHourly = (range === '1d' || range === '2h') && !soon;
     let times1d = [];
     let cfg = null;
 
-    if (mode === 'soon') {
+    if (soon) {
       this._outlookSlot = this._outlookSlotAt(Date.now());
       const rain = this._chartWeather ? this._rainSoon(this._chartWeather, units) : null;
       if (!rain) { empty(); return; }
@@ -75,32 +76,21 @@ Object.assign(UI, {
       points = vals.length;
       labels = vals.map((_, i) => (i === 0 ? 'Now' : `${i * 15} min`));
       scrubTitles = vals.map((_, i) => (i === 0 ? 'Now' : `In ${i * 15} min`));
+      const peakVal = Math.max(...vals);
+      const rainStep = (inch ? [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1] : [0.2, 0.5, 1, 2, 5, 10, 20, 50])
+        .find((v) => v * 4 >= peakVal) || Math.ceil(peakVal / 4);
+      const rainTop = rainStep * 4;
       cfg = {
-        min: 0, max: Math.max(inch ? 0.04 : 0.8, Math.ceil(Math.max(...vals) / (inch ? 0.04 : 0.4)) * (inch ? 0.04 : 0.4)), suffix: '',
-        values: vals, color: '#5b9cf5', cells: true, tick: show,
+        min: 0, max: rainTop, suffix: '',
+        values: vals, color: '#38BDF8', cells: true, tick: show,
         idle: peak < 0.05 ? 'No rain expected' : firstWet === 0 ? 'Rain now' : `Rain in about ${firstWet * 15} minutes`,
         scrubPrimary: (v) => `${show(v)} ${unit}`,
         legend: [{ label: `Rain every 15 minutes (${unit})`, swatch: 'rain' }],
       };
-    } else if (mode === 'days') {
-      const days = dailyData?.time?.length ? this._outlookDays(dailyData, hourly) : [];
-      if (!days.length) { empty(); return; }
-      points = days.length;
-      const fmt = (date, o) => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { ...o, timeZone: 'UTC' });
-      labels = days.map((d, i) => (i === 0 ? 'Today' : fmt(d.date, { weekday: 'short', day: 'numeric' })));
-      scrubTitles = days.map((d, i) => (i === 0 ? 'Today' : fmt(d.date, { weekday: 'short', day: 'numeric', month: 'short' })));
-      cfg = {
-        values: days.map((d) => Math.max(d.high, d.low)),
-        second: days.map((d) => Math.min(d.high, d.low)),
-        suffix: '°', color: '#fff', cells: true, bands: true,
-        scrubPrimary: (v) => `High ${Math.round(v)}${suffixTemp}`,
-        scrubSecondary: (v) => `Low ${Math.round(v)}${suffixTemp}`,
-        legend: [{ label: `High and low (${suffixTemp})`, swatch: 'days' }],
-      };
     } else if (isHourly) {
       if (!hourly || !hourly.time || !hourly.time.length) { empty(); return; }
       const startIdx = this._hourlyStartIdx(hourly);
-      const count = 24;
+      const count = range === '2h' ? 3 : 24;
       times1d = hourly.time.slice(startIdx, startIdx + count);
       if (!times1d.length) { empty(); return; }
       points = times1d.length;
@@ -245,23 +235,34 @@ Object.assign(UI, {
     if (!primary.length && !secondary.length) { empty(); return; }
     let minT = cfg.min != null ? cfg.min : Math.min(...primary, ...secondary);
     let maxT = cfg.max != null ? cfg.max : Math.max(...primary, ...secondary);
-    if (cfg.min == null && cfg.max == null && maxT - minT < 4) {
-      const mid = (minT + maxT) / 2;
-      minT = Math.floor(mid - 2);
-      maxT = minT + 4;
-    } else if (cfg.min != null && cfg.max == null && maxT - minT < 4) {
-      maxT = minT + 4;
+    let ticks = 4;
+    if (cfg.max == null) {
+      // Evenly spaced whole-number steps on the side scale.
+      const lo = cfg.min != null ? minT : Math.floor(minT);
+      const hi = Math.max(lo + 4, Math.ceil(maxT));
+      let best = null;
+      for (const step of [1, 2, 3, 4, 5, 10, 15, 20, 25, 30, 40, 50, 100, 200, 500]) {
+        const a = cfg.min != null ? cfg.min : Math.floor(lo / step) * step;
+        const n = Math.max(2, Math.ceil((hi - a) / step));
+        if (n > 6) continue;
+        const score = (n * step - (hi - lo)) / (hi - lo) + Math.max(0, n - 4) * 0.05 + Math.max(0, 3 - n) * 0.2;
+        if (!best || score < best.score) best = { a, n, step, score };
+      }
+      if (best) {
+        minT = best.a;
+        maxT = best.a + best.n * best.step;
+        ticks = best.n;
+      }
     }
-    const span = Math.max(1, maxT - minT);
+    const span = maxT > minT ? maxT - minT : 1;
 
     // Grow left padding so the widest y-axis label (e.g. "100%") isn't clipped.
     if (cfg.values) {
       try {
         const ctx = this._getMeasureCtx();
-        const ticks = 4;
         for (let i = 0; i <= ticks; i++) {
           const t = Math.round(minT + (span * i) / ticks);
-          padL = Math.max(padL, ctx.measureText(`${cfg.tick ? cfg.tick(minT + (span * i) / ticks) : t}${cfg.suffix}`).width + 16);
+          padL = Math.max(padL, ctx.measureText(`${cfg.tick ? cfg.tick(minT + (span * i) / ticks) : t}${cfg.suffix}`).width + 14);
         }
       } catch (e) { /* measurement is best-effort */ }
     }
@@ -275,11 +276,11 @@ Object.assign(UI, {
     let cellsPos = null;
     if (cfg.cells) {
       const cw = iw / points;
-      const gap = Math.min(10, cw * 0.24);
-      const bw = cfg.bands ? Math.max(4, Math.min(16, cw * 0.5)) : Math.max(2, cw - gap);
+      const gap = Math.min(14, cw * 0.3);
+      const bw = Math.max(2, Math.min(36, cw - gap));
       cellsPos = {
         bw,
-        rx: Math.min(8, bw / 2),
+        rx: Math.min(6, bw / 2),
         pos: (i) => (points > 1
           ? padL + bw / 2 + (i / (points - 1)) * (iw - bw)
           : padL + iw / 2),
@@ -288,12 +289,11 @@ Object.assign(UI, {
     const pos = (i) => (cellsPos ? cellsPos.pos(i) : x(i));
 
     let grid = '';
-    const ticks = 4;
     for (let i = 0; i <= ticks; i++) {
       const t = minT + (span * i) / ticks;
       const yy = y(t).toFixed(1);
-      grid += `<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="currentColor" stroke-opacity="0.12"/>
-               <text x="${padL - 12}" y="${+yy + 6}" text-anchor="end" font-size="18" font-weight="600" fill="currentColor" fill-opacity="0.9">${cfg.tick ? cfg.tick(t) : Math.round(t)}${cfg.suffix}</text>`;
+      grid += `<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="currentColor" stroke-opacity="${i === 0 ? 0.2 : 0.08}"/>
+               <text x="${padL - 10}" y="${+yy + 5}" text-anchor="end" font-size="14" font-weight="600" fill="currentColor" fill-opacity="0.72">${cfg.tick ? cfg.tick(t) : Math.round(t)}${cfg.suffix}</text>`;
     }
 
     let xlabels = '';
@@ -310,7 +310,7 @@ Object.assign(UI, {
       const pad = 3;
       if (drawnBoxes.some(([l, r]) => !(right + pad <= l || left >= r + pad))) return false;
       drawnBoxes.push([left, right]);
-      xlabels += `<text x="${px.toFixed(1)}" y="${xLabelY}" text-anchor="start" dominant-baseline="middle" transform="rotate(-90 ${px.toFixed(1)} ${xLabelY})" font-size="${xLabelSize}" font-weight="600" fill="currentColor" fill-opacity="0.9">${this._esc(text)}</text>`;
+      xlabels += `<text x="${px.toFixed(1)}" y="${xLabelY}" text-anchor="start" dominant-baseline="middle" transform="rotate(-90 ${px.toFixed(1)} ${xLabelY})" font-size="${xLabelSize}" font-weight="600" fill="currentColor" fill-opacity="0.72">${this._esc(text)}</text>`;
       return true;
     };
     if (isHourly) {
@@ -338,55 +338,49 @@ Object.assign(UI, {
     }
 
     let line = '', dots = '', cells = '', defs = '';
-    const band = (i) => {
-      const top = y(cfg.values[i]);
-      const h = Math.max(cellsPos.bw, y(cfg.second[i]) - top);
-      return { top: Math.min(top, padT + ih - h), h };
-    };
-    if (cfg.bands) {
-      cfg.values.forEach((hi, i) => {
-        const lo = cfg.second[i];
-        const { top, h } = band(i);
-        const x0 = (cellsPos.pos(i) - cellsPos.bw / 2).toFixed(1);
-        defs += `<linearGradient id="chartBand${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${Utils.getTempColor(hi, units)}"/><stop offset="1" stop-color="${Utils.getTempColor(lo, units)}"/></linearGradient>`;
-        cells += `<rect x="${x0}" y="${padT}" width="${cellsPos.bw.toFixed(1)}" height="${ih}" rx="${cellsPos.rx}" fill="currentColor" fill-opacity="0.07"/>
-          <rect x="${x0}" y="${top.toFixed(1)}" width="${cellsPos.bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${cellsPos.rx}" fill="url(#chartBand${i})"/>`;
-      });
-    } else if (cfg.cells) {
+    if (cfg.cells) {
       const baseY = padT + ih;
       const scale = (t) => (t - minT) / span;
-      defs = `<linearGradient id="chartBarGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="${cfg.color}" stop-opacity="0.95"/>
-          <stop offset="100%" stop-color="${cfg.color}" stop-opacity="0.35"/>
+      defs = `<linearGradient id="chartBarGrad" gradientUnits="userSpaceOnUse" x1="0" y1="${padT}" x2="0" y2="${baseY}">
+          <stop offset="0%" stop-color="${cfg.color}" stop-opacity="1"/>
+          <stop offset="100%" stop-color="${cfg.color}" stop-opacity="0.6"/>
         </linearGradient>`;
       cfg.values.forEach((t, i) => {
         if (!Number.isFinite(t)) return;
         const h = Math.max(2, scale(t) * ih);
         const x0 = (cellsPos.pos(i) - cellsPos.bw / 2).toFixed(1);
         const y0 = (baseY - h).toFixed(1);
-        cells += `<rect x="${x0}" y="${y0}" width="${cellsPos.bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${cellsPos.rx}" fill="url(#chartBarGrad)" stroke="rgba(255,255,255,0.55)" stroke-width="1.1"/>`;
+        cells += `<rect x="${x0}" y="${y0}" width="${cellsPos.bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(cellsPos.rx, h / 2).toFixed(1)}" fill="url(#chartBarGrad)"/>`;
       });
-      cells += `<rect x="${padL}" y="${(baseY - 1).toFixed(1)}" width="${iw.toFixed(1)}" height="1" fill="currentColor" fill-opacity="0.15"/>`;
     } else if (cfg.values) {
       // Sparse series may contain null/NaN entries; drop them so paths never get invalid coords.
       const seriesPts = (arr) => arr
         .map((t, i) => (Number.isFinite(t) ? [x(i), y(t)] : null))
         .filter(Boolean);
-      const clampY = (vy) => Math.max(padT, Math.min(padT + ih, vy));
+      // Smooth curve that never bends past the real values.
       const smoothD = (pts) => {
         if (!pts.length) return '';
-        if (pts.length === 1) return `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
         let d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
-        for (let i = 0; i < pts.length - 1; i++) {
-          const p0 = pts[i - 1] || pts[i];
-          const p1 = pts[i];
-          const p2 = pts[i + 1];
-          const p3 = pts[i + 2] || p2;
-          const cp1x = p1[0] + (p2[0] - p0[0]) / 6;
-          const cp1y = clampY(p1[1] + (p2[1] - p0[1]) / 6);
-          const cp2x = p2[0] - (p3[0] - p1[0]) / 6;
-          const cp2y = clampY(p2[1] - (p3[1] - p1[1]) / 6);
-          d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+        const n = pts.length;
+        if (n < 2) return d;
+        const dx = [];
+        const m = [];
+        for (let i = 0; i < n - 1; i++) {
+          dx.push(pts[i + 1][0] - pts[i][0]);
+          m.push((pts[i + 1][1] - pts[i][1]) / dx[i]);
+        }
+        const t = [m[0]];
+        for (let i = 1; i < n - 1; i++) {
+          const a = m[i - 1], b = m[i];
+          const p = (a * dx[i] + b * dx[i - 1]) / (dx[i - 1] + dx[i]);
+          t.push(a * b <= 0 ? 0 : Math.sign(a) * Math.min(2 * Math.abs(a), 2 * Math.abs(b), Math.abs(p)));
+        }
+        t.push(m[n - 2]);
+        for (let i = 0; i < n - 1; i++) {
+          const h = dx[i] / 3;
+          const [x0, y0] = pts[i];
+          const [x1, y1] = pts[i + 1];
+          d += ` C ${(x0 + h).toFixed(1)} ${(y0 + t[i] * h).toFixed(1)}, ${(x1 - h).toFixed(1)} ${(y1 - t[i + 1] * h).toFixed(1)}, ${x1.toFixed(1)} ${y1.toFixed(1)}`;
         }
         return d;
       };
@@ -397,43 +391,37 @@ Object.assign(UI, {
         ? `${mainD} L ${mainPts[mainPts.length - 1][0].toFixed(1)} ${baseY} L ${mainPts[0][0].toFixed(1)} ${baseY} Z`
         : '';
       const stroke = cfg.color;
-      defs = `<linearGradient id="chartAreaGrad" gradientUnits="userSpaceOnUse" x1="0" y1="${padT}" x2="0" y2="${padT + ih}">
-          <stop offset="0%" stop-color="${cfg.color}" stop-opacity="0.42"/>
-          <stop offset="70%" stop-color="${cfg.color}" stop-opacity="0.12"/>
-          <stop offset="100%" stop-color="${cfg.color}" stop-opacity="0"/>
+      const top = mainPts.length ? Math.min(...mainPts.map((p) => p[1])) : padT;
+      defs = `<linearGradient id="chartAreaGrad" gradientUnits="userSpaceOnUse" x1="0" y1="${Math.min(top, padT + ih - 1).toFixed(1)}" x2="0" y2="${baseY}">
+          <stop offset="0%" stop-color="${stroke}" stop-opacity="0.26"/>
+          <stop offset="60%" stop-color="${stroke}" stop-opacity="0.07"/>
+          <stop offset="100%" stop-color="${stroke}" stop-opacity="0"/>
         </linearGradient>`;
-      if (mainD) {
-        line = `
-          ${areaD ? `<path d="${areaD}" fill="url(#chartAreaGrad)"/>` : ''}
-          <path d="${mainD}" fill="none" stroke="${stroke}" stroke-width="12" stroke-opacity="0.18" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="${mainD}" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="${mainD}" fill="none" stroke="${stroke}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`;
-      }
-      dots = cfg.values.map((t, i) => {
-        if (!Number.isFinite(t)) return '';
-        const fill = cfg.color;
-        const cx = x(i).toFixed(1);
-        const cy = y(t).toFixed(1);
-        return `<circle cx="${cx}" cy="${cy}" r="6.2" fill="${fill}" fill-opacity="0.22"/>
-                <circle cx="${cx}" cy="${cy}" r="4.2" fill="${fill}" stroke="rgba(255,255,255,0.95)" stroke-width="1.6"/>
-                <circle cx="${cx}" cy="${cy}" r="1.5" fill="rgba(255,255,255,0.95)"/>`;
-      }).join('');
+      const dot = ([cx, cy], fill, r) => `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${fill}" stroke="#1c1c1e" stroke-width="2"/>`;
+      const marks = (pts, fill, r) => {
+        if (!pts.length) return '';
+        if (pts.length <= 7) return pts.map((p) => dot(p, fill, r)).join('');
+        // Small ticks show each day when the points sit far apart.
+        const small = !isHourly && fill === stroke
+          ? pts.slice(1).map(([cx, cy]) => `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="2.6" fill="${fill}"/>`).join('')
+          : '';
+        return small + dot(pts[0], fill, r + 0.6);
+      };
+      if (areaD) line += `<path d="${areaD}" fill="url(#chartAreaGrad)"/>`;
       if (cfg.second && cfg.second.length) {
         const dpPts = seriesPts(cfg.second);
         const dpD = smoothD(dpPts);
         if (dpD) {
-          line += `
-            <path d="${dpD}" fill="none" stroke="#26C6DA" stroke-width="7" stroke-opacity="0.2" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="${dpD}" fill="none" stroke="#26C6DA" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4"/>`;
+          line += `<path d="${dpD}" fill="none" stroke="#26C6DA" stroke-width="2.2" stroke-opacity="0.95" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"/>`;
         }
-        dots += cfg.second.map((t, i) => {
-          if (!Number.isFinite(t)) return '';
-          const cx = x(i).toFixed(1);
-          const cy = y(t).toFixed(1);
-          return `<circle cx="${cx}" cy="${cy}" r="3.4" fill="#26C6DA" stroke="rgba(255,255,255,0.92)" stroke-width="1.2"/>
-                  <circle cx="${cx}" cy="${cy}" r="1.1" fill="rgba(255,255,255,0.95)"/>`;
-        }).join('');
+        dots += marks(dpPts, '#26C6DA', 3.2);
       }
+      if (mainD) {
+        line += `
+          <path d="${mainD}" fill="none" stroke="${stroke}" stroke-width="8" stroke-opacity="0.1" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="${mainD}" fill="none" stroke="${stroke}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+      }
+      dots += marks(mainPts, stroke, 3.8);
     }
 
     const scrubItems = [];
@@ -447,17 +435,17 @@ Object.assign(UI, {
       const px = pos(i);
       const y1 = has1 ? y(v1) : null;
       const y2 = has2 ? y(v2) : null;
-      const barH = cfg.bands ? band(i).h : (cfg.cells && has1) ? Math.max(2, ((v1 - minT) / span) * ih) : 0;
+      const barH = (cfg.cells && has1) ? Math.max(2, ((v1 - minT) / span) * ih) : 0;
       const color1 = has1 ? cfg.color : '#26C6DA';
       scrubItems.push({
         x: px,
         y1,
         y2,
         barX: cellsPos ? px - cellsPos.bw / 2 : 0,
-        barY: cfg.bands ? band(i).top : cfg.cells ? baseYNum - barH : 0,
+        barY: cfg.cells ? baseYNum - barH : 0,
         barW: cellsPos ? cellsPos.bw : 0,
         barH,
-        barRx: cellsPos ? cellsPos.rx : 0,
+        barRx: cellsPos ? Math.min(cellsPos.rx, barH / 2) : 0,
         color1,
         title: scrubTitles[i] || labels[i] || '',
         primary: has1 && cfg.scrubPrimary ? cfg.scrubPrimary(v1) : '',
@@ -479,7 +467,7 @@ Object.assign(UI, {
         <span class="hourly-chart__readout-idle">${this._esc(this._chartState.idle)}</span>
       </div>
       <svg viewBox="0 0 ${W} ${H}" class="hourly-chart__svg" role="img"
-           aria-label="${this._esc(fixed ? `${modeLabel} chart` : `${rangeAria} ${modeLabel} chart`)}">
+           aria-label="${this._esc(`${rangeAria} ${modeLabel} chart`)}">
         <defs>${defs}</defs>
         ${grid}
         ${xlabels}
@@ -510,23 +498,24 @@ Object.assign(UI, {
   },
 
   _chartModeShort(mode) {
-    return { temp: 'Temperature', rain: 'Rain chance', solar: 'Solar', soon: 'Rain next 2 hours', days: '14-day temperatures' }[mode] || 'Temperature';
+    return { temp: 'Temperature', rain: 'Rain chance', solar: 'Solar' }[mode] || 'Temperature';
   },
 
   _chartModeLabel(mode) {
-    if (mode === 'soon' || mode === 'days') return this._chartModeShort(mode);
     return mode === 'rain' ? 'Chance of precipitation'
       : mode === 'solar' ? 'Solar'
       : 'Temperature & dew point';
   },
 
   _chartRangeShort(range) {
+    if (range === '2h') return '2 hours';
     return range === '7d' ? '7 days'
       : range === '14d' ? '14 days'
       : '1 day';
   },
 
   _chartRangeAria(range) {
+    if (range === '2h') return '2-hour';
     return range === '7d' ? '7-day'
       : range === '14d' ? '14-day'
       : '24-hour';

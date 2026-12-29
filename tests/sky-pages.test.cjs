@@ -20,6 +20,7 @@ test('The globe page shows the Sun and Moon for the place', async () => {
   assert.equal(q('.current-weather__arc-sun').classList.contains('is-hidden'), false);
   assert.match(q('[data-earth-facts]').textContent, /Sunshine1h/);
   assert.equal(q('[data-earth-image-note]').textContent, 'Earth image unavailable');
+  assert.equal(q('.current-weather__arc').textContent.trim(), '');
 });
 
 test('The sky pages move forward and back', async () => {

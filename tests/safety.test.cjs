@@ -97,3 +97,10 @@ test('The install manifest points at Weather’s own folder and icons', () => {
   assert.equal(m.scope, '/weather/');
   for (const icon of m.icons) assert.ok(fs.existsSync(path.join(ROOT, icon.src)), icon.src);
 });
+
+test('Star backgrounds are drawn as small tiles so scrolling stays smooth', () => {
+  const css = read('css/style.css');
+  const stars = css.split('\n').filter((l) => /radial-gradient\([\d.]+px [\d.]+px at/.test(l));
+  assert.ok(stars.length > 100);
+  for (const l of stars) assert.match(l, /\/ \d+px \d+px no-repeat[,;]$/, l);
+});
