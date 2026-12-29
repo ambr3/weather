@@ -233,7 +233,7 @@ Object.assign(UI, {
     }
   },
 
-  renderWindCompass(lat, lon, windLabel, windDir, gustLabel, todayWind) {
+  renderWindCompass(windLabel, windDir, gustLabel, todayWind) {
     const container = this.$('compassContainer');
     const section = this.$('compassSection');
     const windSec = this.$('windSection');

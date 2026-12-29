@@ -63,23 +63,8 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .hourly-chart__modes {
-    gap: 0.3rem;
-  }
-
-  .hourly-chart__title {
-    min-width: 0;
-    font-size: 0.68rem;
-    letter-spacing: 0.05em;
-  }
-
-  .hourly-chart__mode {
-    width: 1.7rem;
-    height: 1.7rem;
-  }
-
-  .hourly-chart__range {
-    padding: 0.32rem 0.6rem;
+  .hourly-chart__pick {
+    padding: 0.32rem 0.65rem;
     font-size: 0.72rem;
   }
 
@@ -184,21 +169,12 @@
     width: 100%;
   }
 
+  .daylight__extremes {
+    column-gap: 0.9rem;
+  }
+
   .daylight__core-length {
     font-size: 1.2rem;
-  }
-
-  .outlook {
-    padding: 0.8rem 0.75rem 0.9rem;
-  }
-
-  .outlook__day {
-    font-size: 0.58rem;
-    letter-spacing: -0.03em;
-  }
-
-  .outlook__day svg {
-    width: 6px;
   }
 
   .daylight__core-length.is-polar {
@@ -369,11 +345,16 @@
   }
 
   .daylight__step-row {
-    gap: 0.45rem;
+    gap: 0.35rem;
   }
 
-  .outlook__day {
-    font-size: 0.5rem;
+  .daylight__extremes {
+    column-gap: 0.7rem;
+  }
+
+  .daylight__extreme-label {
+    font-size: 0.62rem;
+    letter-spacing: 0.04em;
   }
 
   .earth-arc__pager.is-middle .forecast-card__pagerlabel {

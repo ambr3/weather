@@ -6,7 +6,6 @@
   <meta name="description" content="Seclusa Weather - No tracking, no ads, no cookies. Just weather.">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0a0a0a">
-  <meta name="theme-color" content="#0a0a0a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Seclusa Weather">
@@ -20,10 +19,9 @@
   <link rel="apple-touch-icon" href="assets/icons/pwa-192.png">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/pwa-192.png">
 
-  <script src="js/theme-boot.js?v=0.9.35"></script>
-  <link rel="stylesheet" href="seclusa-base.css?v=0.9.35">
-  <link rel="stylesheet" href="css/style.css?v=0.9.35">
-  <link rel="stylesheet" href="css/responsive.css?v=0.9.35">
+  <link rel="stylesheet" href="seclusa-base.css?v=0.9.36">
+  <link rel="stylesheet" href="css/style.css?v=0.9.36">
+  <link rel="stylesheet" href="css/responsive.css?v=0.9.36">
 </head>
 <body>
 
@@ -161,8 +159,8 @@
     <ol class="instructions__list">
       <li><strong>Search</strong> — submit a city name to Open-Meteo. If there are several matches, pick the right place. Its coordinates go to Open-Meteo for the forecast and air quality. The app never asks for your device location.</li>
       <li><strong>Saved places</strong> — tap the menu button at the left of the search bar to save the place you are viewing, switch to another saved place, or remove one. You can save up to 5.</li>
-      <li><strong>View the forecast</strong> — the top card shows the selected hour's details and the hourly strip (tap any hour for details). Below it are the 14&nbsp;day forecast (tap any day to expand), Outlook, interactive graphs (hover or tap to inspect 1, 7, and 14&nbsp;days), details, wind compass, and Sun &amp; Moon.</li>
-      <li><strong>Outlook</strong> — compares now with this time yesterday, suggests the best time to be out, shows rain for the next 2 hours, and charts the temperatures ahead.</li>
+      <li><strong>View the forecast</strong> — the top card shows the selected hour's details and the hourly strip (tap any hour for details). Below it are the 14&nbsp;day forecast (tap any day to expand), interactive graphs, details, wind compass, and Sun &amp; Moon.</li>
+      <li><strong>Graphs</strong> — use the left menu to pick temperature, rain chance, solar, rain for the next 2 hours or the 14-day temperatures. Use the right menu to switch between 1, 7 and 14&nbsp;days. Hover or tap a graph to inspect it.</li>
       <li><strong>Sun &amp; Moon</strong> — swipe across the globe for daylight times through the year, then swipe again for the moon calendar. Use the arrows on the calendar to see the Moon's phase on each day of other months.</li>
       <li><strong>Settings</strong> — change units, open Sections to reorder or hide cards, open this guide, or opt in to automatic updates for the saved place while Weather is visible.</li>
       <li><strong>Details</strong> — precipitation, humidity, UV, visibility, pressure (tap Pressure to toggle hPa/inHg), atmospheric instability, air quality, and pollen are grouped on the Details card.</li>
@@ -179,7 +177,7 @@
   <section class="instructions hidden" id="about" aria-label="About Seclusa Weather">
     <button class="instructions__close" id="aboutClose" type="button" aria-label="Close about">&times;</button>
     <h2 class="instructions__title">About Seclusa Weather</h2>
-    <p class="instructions__note instructions__note--lead">Version 0.9.35 · <a href="https://github.com/ambr3/weather" target="_blank" rel="noopener noreferrer">Open source</a> under GPL-3.0</p>
+    <p class="instructions__note instructions__note--lead">Version 0.9.36 · <a href="https://github.com/ambr3/weather" target="_blank" rel="noopener noreferrer">Open source</a> under GPL-3.0</p>
     <ul class="instructions__list">
       <li><strong>What leaves this device</strong> — typing sends nothing. Pressing Search sends the city name to Open-Meteo. When a place is chosen, picked from saved places or refreshed, its coordinates (rounded to 2 decimal places) go to Open-Meteo for weather, air quality and pollen. The weather request also includes your temperature and wind units. Changing units or reordering sections stays on this device.</li>
       <li><strong>Auto-refresh</strong> — off by default. If you turn it on, Weather updates the last place about every 30 minutes while the app is visible, and when you open or return to it.</li>
@@ -259,13 +257,6 @@
         <div class="forecast-cards" id="forecastCards"></div>
       </section>
 
-      <section class="outlook-section hidden" id="outlookSection" data-section="outlook">
-        <div class="section-head">
-          <h2 class="section-title">Outlook</h2>
-        </div>
-        <div class="outlook" id="outlookCard"></div>
-      </section>
-
       <section class="chart-section" data-section="graphs">
         <div class="section-head hourly-chart-head hidden" id="hourlyChartHead">
           <h2 class="section-title">Graphs</h2>
@@ -301,7 +292,7 @@
 
   <footer class="footer">
     <p>
-      Seclusa Weather v0.9.35 &mdash; No tracking. No ads. No cookies.
+      Seclusa Weather v0.9.36 &mdash; No tracking. No ads. No cookies.
       <br>
       Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a> &mdash; <a href="https://open-meteo.com/en/licence" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.
       <br>
@@ -318,24 +309,23 @@
     <button class="install-dismiss" id="installDismiss" type="button" aria-label="Dismiss">&times;</button>
   </div>
 
-  <script src="js/config.js?v=0.9.35"></script>
-  <script src="js/store.js?v=0.9.35"></script>
-  <script src="js/theme.js?v=0.9.35"></script>
-  <script src="js/utils.js?v=0.9.35"></script>
-  <script src="js/icons.js?v=0.9.35"></script>
-  <script src="js/api.js?v=0.9.35"></script>
-  <script src="js/earth-sky.js?v=0.9.35"></script>
-  <script src="js/earth-globe.js?v=0.9.35"></script>
-  <script src="js/ui.js?v=0.9.35"></script>
-  <script src="js/ui-current.js?v=0.9.35"></script>
-  <script src="js/ui-daylight.js?v=0.9.35"></script>
-  <script src="js/ui-moon.js?v=0.9.35"></script>
-  <script src="js/ui-outlook.js?v=0.9.35"></script>
-  <script src="js/ui-layout.js?v=0.9.35"></script>
-  <script src="js/ui-details.js?v=0.9.35"></script>
-  <script src="js/ui-forecast.js?v=0.9.35"></script>
-  <script src="js/ui-modal.js?v=0.9.35"></script>
-  <script src="js/ui-chart.js?v=0.9.35"></script>
-  <script src="js/app.js?v=0.9.35"></script>
+  <script src="js/config.js?v=0.9.36"></script>
+  <script src="js/store.js?v=0.9.36"></script>
+  <script src="js/utils.js?v=0.9.36"></script>
+  <script src="js/icons.js?v=0.9.36"></script>
+  <script src="js/api.js?v=0.9.36"></script>
+  <script src="js/earth-sky.js?v=0.9.36"></script>
+  <script src="js/earth-globe.js?v=0.9.36"></script>
+  <script src="js/ui.js?v=0.9.36"></script>
+  <script src="js/ui-current.js?v=0.9.36"></script>
+  <script src="js/ui-daylight.js?v=0.9.36"></script>
+  <script src="js/ui-moon.js?v=0.9.36"></script>
+  <script src="js/ui-outlook.js?v=0.9.36"></script>
+  <script src="js/ui-layout.js?v=0.9.36"></script>
+  <script src="js/ui-details.js?v=0.9.36"></script>
+  <script src="js/ui-forecast.js?v=0.9.36"></script>
+  <script src="js/ui-modal.js?v=0.9.36"></script>
+  <script src="js/ui-chart.js?v=0.9.36"></script>
+  <script src="js/app.js?v=0.9.36"></script>
 </body>
 </html>

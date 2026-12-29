@@ -2,7 +2,6 @@ Object.assign(UI, {
   SECTIONS: [
     ['hourly', 'Hourly Forecast'],
     ['forecast', 'Forecast'],
-    ['outlook', 'Outlook'],
     ['graphs', 'Graphs'],
     ['details', 'Details'],
     ['wind', 'Wind'],

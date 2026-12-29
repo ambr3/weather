@@ -13,7 +13,7 @@ const App = {
   pressUnit: Utils.safeGet('pressUnit', null) === 'inHg' ? 'inHg' : 'hPa',
   chartMode: (() => {
     const m = Utils.safeGet('chartMode', 'temp');
-    return ['temp', 'rain', 'solar'].includes(m) ? m : 'temp';
+    return ['temp', 'rain', 'solar', 'soon', 'days'].includes(m) ? m : 'temp';
   })(),
   chartRange: (() => {
     const r = Utils.safeGet('chartRange', '1d');
@@ -112,7 +112,6 @@ const App = {
     UI.setWindUnitLabel(this.windUnit);
     UI.setVisLabel(this.visUnit);
     UI.setPressUnit(this.pressUnit);
-    UI.initThemeToggle();
     this._syncRefreshSetting();
     this._initLayout();
 
@@ -218,13 +217,6 @@ const App = {
     this.$('settingsMenuBtn').addEventListener('click', (e) => {
       e.stopPropagation();
       this.toggleSettingsMenu();
-    });
-
-    document.querySelectorAll('[data-theme-opt]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        UI.setThemeMode(btn.getAttribute('data-theme-opt'));
-      });
     });
 
     UI.setChartMode(this.chartMode);
@@ -345,9 +337,9 @@ const App = {
       if (!this._last) return;
       UI.renderHourlyChart(this._last.weather.hourly, this._last.units, this._last.weather.daily);
       UI._updateHourlyScroll();
-      if (typeof UI._syncForecastPageHeight === 'function') UI._syncForecastPageHeight();
+      UI._syncForecastPageHeight();
       if (this._last.lat != null && this._last.lon != null) {
-        UI.renderWindCompass(this._last.lat, this._last.lon, UI._compassWindLabel || '', UI._compassWindDir, UI._compassGustLabel || '', UI._compassTodayWind || '');
+        UI.renderWindCompass(UI._compassWindLabel || '', UI._compassWindDir, UI._compassGustLabel || '', UI._compassTodayWind || '');
       }
     }, 250));
 

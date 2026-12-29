@@ -21,7 +21,7 @@ const UI = {
   _tz: null,
   _chartSwipeBound: false,
   _current: null,
-  CHART_MODES: ['temp', 'rain', 'solar'],
+  CHART_MODES: ['temp', 'rain', 'solar', 'soon', 'days'],
   CHART_RANGES: ['1d', '7d', '14d'],
 
   _getMeasureCtx() {
@@ -108,7 +108,7 @@ const UI = {
       this._liveClockTimer = null;
     }
     this._arc = null;
-    this._outlookWeather = null;
+    this._chartWeather = null;
     this._moon = null;
     this._clearDaylight();
     this._tz = null;
@@ -209,7 +209,6 @@ const UI = {
       temp: cur.temperature_2m != null ? Utils.formatTemp(cur.temperature_2m, units) : null,
       tempRaw: cur.temperature_2m != null ? cur.temperature_2m : null,
       feels: cur.apparent_temperature != null ? Utils.formatTemp(cur.apparent_temperature, units) : null,
-      feelsRaw: cur.apparent_temperature != null ? cur.apparent_temperature : null,
       humidity: cur.relative_humidity_2m != null ? `${Math.round(cur.relative_humidity_2m)}%` : null,
       wind: cur.wind_speed_10m != null ? Math.round(cur.wind_speed_10m) : null,
       windDir: cur.wind_direction_10m != null ? Math.round(cur.wind_direction_10m) : null,
@@ -251,8 +250,8 @@ const UI = {
         this.renderHourlyChart(this._forecastHourly, this._forecastUnits, this._forecastDaily);
       }
     }
-    if (!initialSky && this._outlookWeather && this._outlookSlot !== this._outlookSlotAt(now)) {
-      this.renderOutlook(this._outlookWeather, this._outlookUnits);
+    if (!initialSky && this._chartWeather && this._chartMode === 'soon' && this._outlookSlot !== this._outlookSlotAt(now)) {
+      this.renderHourlyChart(this._chartHourly, this._chartUnits, this._chartDaily);
     }
     if (!this._arc) return;
     const { lat, lon, located, weatherCode } = this._arc;
@@ -322,7 +321,7 @@ const UI = {
     this.renderCurrentWeather(weatherData, units, lat, lon);
     this.renderForecast(weatherData.daily, units, weatherData.hourly);
     this.renderHourly(weatherData.hourly, units);
-    this.renderOutlook(weatherData, units);
+    this._chartWeather = weatherData;
     this.renderHourlyChart(weatherData.hourly, units, weatherData.daily);
     this.renderDetailBoxes(weatherData, aqData, units);
     this._forecastClock = this._forecastClockKey(weatherData.daily, Date.now());
@@ -337,10 +336,8 @@ const UI = {
     UI._compassGustLabel = gust != null ? `${gust} ${windUnit}` : '';
     const todayWind = this._todayWindStats(weatherData.hourly, windUnit);
     UI._compassTodayWind = todayWind;
-    UI._compassCityName = cityName;
-    UI._compassCountry = country;
     if (lat != null && lon != null) {
-      this.renderWindCompass(lat, lon, UI._compassWindLabel, UI._compassWindDir, UI._compassGustLabel, todayWind);
+      this.renderWindCompass(UI._compassWindLabel, UI._compassWindDir, UI._compassGustLabel, todayWind);
     } else {
       this.hideCompass();
     }
@@ -419,23 +416,6 @@ const UI = {
 
   setPressUnit(code) {
     this.pressUnit = code === 'inHg' ? 'inHg' : 'hPa';
-  },
-
-  _paintTheme(mode) {
-    window.Theme.apply(mode);
-    document.querySelectorAll('[data-theme-opt]').forEach((btn) => {
-      btn.setAttribute('aria-checked', String(btn.getAttribute('data-theme-opt') === mode));
-    });
-  },
-
-  initThemeToggle() {
-    this._paintTheme(window.Theme.current());
-  },
-
-  setThemeMode(mode) {
-    const next = mode === 'light' || mode === 'dark' ? mode : 'system';
-    window.Theme.set(next);
-    this._paintTheme(next);
   },
 
   _esc(str) {

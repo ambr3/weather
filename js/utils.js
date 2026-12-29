@@ -671,12 +671,6 @@ const Utils = {
     return 'Waning Crescent';
   },
 
-  getMoonIllumination(phase) {
-    if (phase == null || phase === '' || !Number.isFinite(Number(phase))) return 0;
-    const p = ((Number(phase) % 1) + 1) % 1;
-    return Math.round(((1 - Math.cos(2 * Math.PI * p)) / 2) * 100);
-  },
-
   getPollenLevel(value) {
     if (value == null) return null;
     if (value < 5) return { label: 'Low', tone: 'good' };
@@ -904,7 +898,7 @@ const Utils = {
       return kmh / (toKmh[toWind] || 1);
     };
 
-    const sections = [clone.current, clone.hourly, clone.daily, clone.yesterday, clone.minutely_15].filter(Boolean);
+    const sections = [clone.current, clone.hourly, clone.daily, clone.minutely_15].filter(Boolean);
     for (const sec of sections) {
       for (const k of tempKeys) mapArr(sec, k, convertTemp);
       for (const k of precipKeys) mapArr(sec, k, convertPrecip);
@@ -915,5 +909,5 @@ const Utils = {
   },
 };
 
-/* Classic-script `const` is not a window property — expose like Store/Theme. */
+/* Classic-script `const` is not a window property — expose like Store. */
 if (typeof window !== 'undefined') window.Utils = Utils;

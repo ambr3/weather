@@ -76,35 +76,24 @@ const API = {
       `wind_speed_unit=${wind}`,
       `precipitation_unit=${precipUnit}`,
       `forecast_days=${days}`,
-      'past_days=1',
       'minutely_15=precipitation',
       'forecast_minutely_15=16',
       `timezone=auto`,
     ];
     const weather = await this.fetchJSON(`${CONFIG.WEATHER_BASE}/v1/forecast?${params.join('&')}`, signal);
-    this._splitOutlook(weather, days);
+    this._keepRainSoon(weather);
     if (!Utils.validForecast(weather)) {
       throw new Error('Weather data is incomplete. Try again.');
     }
     return weather;
   },
 
-  // Keeps yesterday's temperatures and the short rain outlook apart from the forecast.
-  _splitOutlook(weather, days) {
+  // Keeps only a well-formed short rain forecast.
+  _keepRainSoon(weather) {
     if (!weather || typeof weather !== 'object') return;
-    const { daily, hourly, minutely_15: rain } = weather;
+    const rain = weather.minutely_15;
     const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
     const stamp = (t) => typeof t === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(t);
-    if (Array.isArray(daily?.time) && daily.time.length === days + 1 && Array.isArray(hourly?.time)) {
-      const today = daily.time[1];
-      const cut = hourly.time.findIndex((t) => typeof t === 'string' && t.slice(0, 10) >= today);
-      if (cut > 0 && cut <= 25) {
-        const temps = Array.isArray(hourly.temperature_2m) ? hourly.temperature_2m : [];
-        weather.yesterday = { time: hourly.time.slice(0, cut), temperature_2m: hourly.time.slice(0, cut).map((_, i) => num(temps[i])) };
-        for (const k of Object.keys(hourly)) if (Array.isArray(hourly[k])) hourly[k] = hourly[k].slice(cut);
-        for (const k of Object.keys(daily)) if (Array.isArray(daily[k])) daily[k] = daily[k].slice(1);
-      }
-    }
     if (Array.isArray(rain?.time) && Array.isArray(rain.precipitation) && rain.time.length <= 32 && rain.time.every(stamp)) {
       weather.minutely_15 = { time: rain.time, precipitation: rain.time.map((_, i) => num(rain.precipitation[i])) };
     } else {

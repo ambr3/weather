@@ -335,5 +335,5 @@ const EarthSky = (() => {
     return { year, count, days, step, clock, before };
   }
 
-  return { at, events, calendar, hasLocation, sunObserver, sunDay, daylightYear, RAD };
+  return { at, events, calendar, hasLocation, sunObserver, daylightYear, RAD };
 })();

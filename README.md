@@ -2,7 +2,7 @@
 
 A private weather app with no tracking, no ads and no cookies.
 
-Search for a city to see the hourly forecast, the next 14 days, an outlook for what's coming, weather graphs, air quality and wind. You can also explore a globe, daylight times through the year and a moon calendar, and save up to 5 places on your device.
+Search for a city to see the hourly forecast, the next 14 days, weather graphs, air quality and wind. You can also explore a globe, daylight times through the year and a moon calendar, and save up to 5 places on your device.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/devices.jpg">

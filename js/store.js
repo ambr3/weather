@@ -165,11 +165,10 @@
     var wind = ["kmh", "mph", "kn", "ms"].indexOf(stored.windUnit) >= 0 ? stored.windUnit : null;
     var vis = stored.visUnit === "mi" || stored.visUnit === "km" ? stored.visUnit : null;
     var press = stored.pressUnit === "inHg" || stored.pressUnit === "hPa" ? stored.pressUnit : null;
-    var chart = ["temp", "rain", "solar"].indexOf(stored.chartMode) >= 0 ? stored.chartMode : null;
+    var chart = ["temp", "rain", "solar", "soon", "days"].indexOf(stored.chartMode) >= 0 ? stored.chartMode : null;
     var chartRange = ["1d", "7d", "14d"].indexOf(stored.chartRange) >= 0 ? stored.chartRange : null;
 
     return {
-      theme: stored.theme === "light" || stored.theme === "dark" ? stored.theme : "system",
       units: units,
       windUnit: wind,
       visUnit: vis,
@@ -191,14 +190,6 @@
       }
     }
     writeJSON(KEY_SETTINGS, stored);
-  }
-
-  function getTheme() {
-    return "dark";
-  }
-
-  function setTheme() {
-    return "dark";
   }
 
   // -------------------------------------------------------------------- data
@@ -247,11 +238,8 @@
     patchData: patchData,
     getSettings: getSettings,
     setSettings: setSettings,
-    getTheme: getTheme,
-    setTheme: setTheme,
     clearAll: clearAll,
     eraseRevision: eraseRevision,
-    eraseKey: ERASE_KEY,
     settingsKey: KEY_SETTINGS
   };
 })();

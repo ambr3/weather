@@ -499,35 +499,6 @@ html[data-theme="dark"] .toolbar__dropdown {
   background: var(--color-card-hover);
 }
 
-.toolbar__mode-row {
-  display: flex;
-  gap: 0.3rem;
-}
-
-.toolbar__option {
-  flex: 1;
-  border: 1px solid var(--color-card-border);
-  background: var(--color-chip-bg, transparent);
-  color: var(--color-text);
-  text-align: center;
-  padding: 0.42rem 0.35rem;
-  border-radius: 8px;
-  font-family: var(--font-body);
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.toolbar__option:hover {
-  background: var(--color-card-hover);
-}
-
-.toolbar__option[aria-checked="true"] {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-accent-text);
-}
-
 .search-btn:active svg {
   transform: scale(0.9);
 }
@@ -977,35 +948,6 @@ html[data-theme="dark"] .toolbar__dropdown {
 html {
   --shell-bg: var(--surface, var(--color-bg-start));
   --shell-shadow: var(--shadow), 0 14px 36px -14px rgba(0, 0, 0, 0.35);
-}
-
-html[data-theme="light"] {
-  --card-glass: color-mix(in srgb, var(--surface, #ffffff) 88%, transparent);
-  --card-border-hi: color-mix(in srgb, var(--color-card-border) 84%, var(--color-text));
-  --card-rim: inset 0 1px 0 rgba(255, 255, 255, 0.88);
-  --card-elev: 0 12px 30px -16px rgba(10, 10, 10, 0.16), 0 2px 6px -2px rgba(10, 10, 10, 0.08);
-  --tile-glass: color-mix(in srgb, var(--surface, #ffffff) 72%, var(--color-chip-bg));
-  --warm-edge: rgba(196, 94, 18, 0.16);
-}
-
-/* Light mode cards that carry weather icons. White clouds disappear on a white card. */
-html[data-theme="light"] .hourly-scroll .forecast-card,
-html[data-theme="light"] .forecast-section .forecast-card {
-  --card-glass: #3a4556;
-  --color-text: #f4f6f8;
-  --color-text-muted: #c5ced8;
-  --color-chip-bg: #2c3542;
-  --color-card-border: #4d5a6c;
-  --tile-glass: color-mix(in srgb, #ffffff 7%, #2c3542);
-  --warm: #e08a3c;
-  --warm-strong: #f0a35f;
-  --warm-tint: rgba(224, 138, 60, 0.18);
-  color: #f4f6f8;
-}
-
-html[data-theme="light"] .hourly-scroll .forecast-card .hourly-strip__rain,
-html[data-theme="light"] .forecast-section .forecast-card .forecast-card__kv.is-accent .forecast-card__kv-v {
-  color: #7dd3fc;
 }
 
 html[data-theme="dark"] {
@@ -1804,7 +1746,7 @@ html[data-theme="dark"] {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 0.2rem 0.25rem;
+  gap: 0.2rem 1.5rem;
   margin: 0.2rem 0 0;
 }
 
@@ -1814,7 +1756,8 @@ html[data-theme="dark"] {
   flex-direction: column;
   align-items: center;
   gap: 0.05rem;
-  width: 100%;
+  width: fit-content;
+  max-width: 100%;
   min-height: 0;
   padding: 0.15rem 0.1rem;
   border: 0;
@@ -1826,11 +1769,13 @@ html[data-theme="dark"] {
 }
 
 .daylight__extreme--long {
+  justify-self: start;
   align-items: flex-start;
   text-align: left;
 }
 
 .daylight__extreme--short {
+  justify-self: end;
   align-items: flex-end;
   text-align: right;
 }
@@ -2009,27 +1954,6 @@ html[data-theme="dark"] {
     drop-shadow(0 0 10px color-mix(in srgb, var(--warm, #e08a3c) 35%, transparent));
 }
 
-html[data-theme="light"] .current-weather__arc {
-  overflow: hidden;
-  background: transparent;
-}
-
-html[data-theme="light"] .current-weather__arc-sun {
-  filter: drop-shadow(0 0 4px rgba(196, 94, 18, 0.35));
-}
-
-html[data-theme="light"] .current-weather__arc-sun.is-below {
-  filter:
-    saturate(0.5)
-    brightness(0.75)
-    drop-shadow(0 0 5px color-mix(in srgb, var(--warm, #c45e12) 28%, transparent));
-}
-
-html[data-theme="light"] .current-weather__compass {
-  fill: #ffffff;
-  stroke: rgba(0, 0, 0, 0.75);
-}
-
 /* Detail Grid */
 .detail-section {
   margin-bottom: 0.7rem;
@@ -2185,8 +2109,7 @@ html[data-theme="light"] .current-weather__compass {
 }
 
 /* Shared press + hover affordances on interactive tiles */
-.conditions-item--press:active,
-.hourly-chart__mode:active {
+.conditions-item--press:active {
   transform: scale(0.98);
 }
 
@@ -2224,12 +2147,9 @@ html[data-theme="light"] .current-weather__compass {
     background: var(--color-card-hover);
   }
 
-  .hourly-chart__mode:hover {
-    background: color-mix(in srgb, #e08a3c 22%, transparent);
-  }
-
-  .hourly-chart__range:hover {
-    background: rgba(255, 255, 255, 0.1);
+  button.hourly-chart__pick:hover,
+  .hourly-chart__option:hover {
+    background: color-mix(in srgb, var(--color-text) 10%, transparent);
   }
 }
 
@@ -2299,12 +2219,6 @@ html[data-theme="light"] .current-weather__compass {
   stroke: var(--color-bg-start, #0a0a0a);
   stroke-width: 1.8;
   filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.6));
-}
-
-html[data-theme="light"] .detail-gauge__dot {
-  fill: #0a0a0a;
-  stroke: #ffffff;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
 }
 
 .detail-gauge__labels {
@@ -2442,10 +2356,6 @@ html[data-theme="light"] .detail-gauge__dot {
   box-shadow: 0 3px 5px rgba(0, 0, 0, 0.35), 0 12px 24px -6px rgba(0, 0, 0, 0.85), 0 0 30px -8px rgba(224, 138, 60, 0.3);
 }
 
-html[data-theme="light"] .weather-compass__rose {
-  box-shadow: 0 2px 4px rgba(60, 35, 15, 0.2), 0 12px 22px -8px rgba(60, 35, 15, 0.4);
-}
-
 .weather-compass__svg {
   display: block;
   width: 100%;
@@ -2547,63 +2457,6 @@ html[data-theme="light"] .weather-compass__rose {
 .weather-compass__tail-light { fill: #e8e2d8; }
 .weather-compass__tail-dark { fill: #8d8981; }
 
-html[data-theme="light"] .weather-compass__svg {
-  --compass-ink: #302e2a;
-}
-
-html[data-theme="light"] .weather-compass__face-1 { stop-color: #ffffff; }
-html[data-theme="light"] .weather-compass__face-2 { stop-color: #f5f3ee; }
-html[data-theme="light"] .weather-compass__face-3 { stop-color: #dedbd3; }
-html[data-theme="light"] .weather-compass__shade { stop-opacity: 0.16; }
-html[data-theme="light"] .weather-compass__label--n { fill: #b85f16; }
-html[data-theme="light"] .weather-compass__rose-light-1 { stop-color: #e2d8c8; }
-html[data-theme="light"] .weather-compass__rose-light-2 { stop-color: #c5b59f; }
-html[data-theme="light"] .weather-compass__star--middle .weather-compass__facet-light { fill: #cbbfae; }
-html[data-theme="light"] .weather-compass__star--middle .weather-compass__facet-dark { fill: #b2a694; }
-html[data-theme="light"] .weather-compass__star--minor .weather-compass__facet-light { fill: #d8d0c3; }
-html[data-theme="light"] .weather-compass__star--minor .weather-compass__facet-dark { fill: #c4baaa; }
-html[data-theme="light"] .weather-compass__facet-dark { fill: #81735f; }
-html[data-theme="light"] .weather-compass__needle {
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3));
-}
-html[data-theme="light"] .weather-compass__tail-light { fill: #77736b; }
-html[data-theme="light"] .weather-compass__tail-dark { fill: #3f3d38; }
-
-.weather-compass__location {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.2rem;
-  width: min(440px, 100%);
-  margin-top: 0.15rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--color-card-border);
-  text-align: center;
-}
-
-.weather-compass__city {
-  font-family: var(--font-heading);
-  font-size: 1.05rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  line-height: 1.2;
-}
-
-.weather-compass__country {
-  margin-left: 0.35rem;
-  color: var(--color-text-muted);
-  font-size: 0.82em;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-}
-
-.weather-compass__coords {
-  font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  color: var(--color-text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
 .weather-compass__wind {
   grid-area: wind;
   align-self: end;
@@ -2629,14 +2482,6 @@ html[data-theme="light"] .weather-compass__tail-dark { fill: #3f3d38; }
   letter-spacing: 0.02em;
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
-}
-
-.weather-compass__now-label {
-  font-size: 0.68rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: var(--color-text-muted);
 }
 
 .weather-compass__wind-dir {
@@ -2758,78 +2603,102 @@ html[data-theme="light"] .weather-compass__tail-dark { fill: #3f3d38; }
 
 .hourly-chart__controls {
   display: flex;
+  min-height: 2rem;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
   margin-bottom: 0.6rem;
 }
 
-.hourly-chart__modes,
-.hourly-chart__ranges {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+.hourly-chart__menu {
+  position: relative;
   min-width: 0;
 }
 
-.hourly-chart__ranges {
+.hourly-chart__menu--range {
   flex: none;
 }
 
-.hourly-chart__title {
-  margin: 0;
-  min-width: 6.2rem;
-  text-align: center;
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text);
-  white-space: nowrap;
-}
-
-.hourly-chart__mode,
-.hourly-chart__range {
+.hourly-chart__pick {
   appearance: none;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  flex: none;
+  gap: 0.4rem;
+  max-width: 100%;
+  min-height: 2rem;
   margin: 0;
+  padding: 0.35rem 0.8rem;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, #e08a3c 35%, transparent);
   border-radius: 999px;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: background 0.16s ease, color 0.16s ease, transform 0.15s ease;
-}
-
-.hourly-chart__mode {
-  width: 1.9rem;
-  height: 1.9rem;
-  padding: 0;
-  border: 1px solid color-mix(in srgb, #e08a3c 45%, transparent);
-  background: color-mix(in srgb, #e08a3c 12%, transparent);
-  color: #e08a3c;
-}
-
-.hourly-chart__range {
-  gap: 0.35rem;
-  padding: 0.35rem 0.7rem;
-  border: 0;
-  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, #e08a3c 8%, transparent);
   color: var(--color-text);
   font-family: var(--font-heading);
-  font-size: 0.74rem;
-  font-weight: 700;
+  font-size: 0.76rem;
+  font-weight: 800;
   line-height: 1.2;
   white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.16s ease, transform 0.15s ease;
 }
 
-.hourly-chart__range svg {
+.hourly-chart__pick svg {
+  flex: none;
   color: #e08a3c;
+  transition: transform 0.16s ease;
 }
 
-.hourly-chart__mode:focus-visible,
-.hourly-chart__range:focus-visible {
+.hourly-chart__pick[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.hourly-chart__list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 20;
+  min-width: max(100%, 9rem);
+  margin-top: 0.35rem;
+  padding: 0.3rem;
+  box-sizing: border-box;
+  background: var(--color-card);
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius);
+  box-shadow: 0 18px 44px -14px rgba(0, 0, 0, 0.6);
+}
+
+.hourly-chart__menu--range .hourly-chart__list {
+  left: auto;
+  right: 0;
+  min-width: 7rem;
+}
+
+.hourly-chart__option {
+  appearance: none;
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0.6rem 0.7rem;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-text);
+  font-family: var(--font-heading);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.hourly-chart__option[aria-pressed="true"] {
+  background: color-mix(in srgb, #e08a3c 16%, transparent);
+  color: var(--warm-strong, #e08a3c);
+}
+
+.hourly-chart__pick:focus-visible,
+.hourly-chart__option:focus-visible {
   outline: 2px solid var(--color-text);
   outline-offset: 2px;
 }
@@ -2845,14 +2714,9 @@ html[data-theme="light"] .weather-compass__tail-dark { fill: #3f3d38; }
   color: var(--color-text-muted);
 }
 
-.hourly-chart__empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1.2rem 0 0.6rem;
-  font-size: 0.95rem;
-  font-weight: 600;
+.hourly-chart__svg.hourly-chart__empty {
   color: var(--color-text-muted);
+  cursor: default;
 }
 
 .hourly-chart:focus {
@@ -2941,11 +2805,6 @@ html[data-theme="dark"] .hourly-chart__readout-sub {
   stroke-width: 2;
 }
 
-html[data-theme="light"] .hourly-chart__scrub-bar {
-  fill: rgba(14, 165, 233, 0.22);
-  stroke: #0284c7;
-}
-
 .hourly-chart__scrub-halo {
   fill-opacity: 0.28;
 }
@@ -2988,6 +2847,7 @@ html[data-theme="light"] .hourly-chart__scrub-bar {
 .hourly-chart__legend-swatch--dew { background: #26C6DA; }
 .hourly-chart__legend-swatch--rain { background: #38BDF8; }
 .hourly-chart__legend-swatch--solar { background: #FACC15; }
+.hourly-chart__legend-swatch--days { background: linear-gradient(#f0a865, #5b9cf5); }
 
 /* Hourly — Now→forward horizontal strip */
 .hourly-section {
@@ -3391,7 +3251,7 @@ html[data-theme="dark"] .hourly-now__icon {
 }
 
 .hourly-now__reset:active,
-.hourly-chart__range:active {
+button.hourly-chart__pick:active {
   transform: scale(0.97);
 }
 
@@ -3519,13 +3379,6 @@ html[data-theme="dark"] .hourly-now__icon {
     font-size: 0.76rem;
     padding: 0.32rem 0.75rem;
   }
-}
-
-.hourly-card__hinticon {
-  width: 13px;
-  height: 13px;
-  flex-shrink: 0;
-  color: var(--color-accent);
 }
 
 /* Forecast — single card, days listed vertically */
@@ -3976,14 +3829,6 @@ html[data-theme="dark"] .forecast-card__kv.is-accent .forecast-card__kv-v {
   text-overflow: ellipsis;
 }
 
-html[data-theme="light"] .wi-wind--breezy {
-  stroke: #087f9c;
-}
-
-html[data-theme="light"] .wi-wind--strong {
-  stroke: #d9480f;
-}
-
 .forecast-card__wind {
   font-size: 0.75rem;
   font-weight: 700;
@@ -4412,130 +4257,6 @@ body:has(.offline-box) {
   color: #f0a865;
 }
 
-/* Outlook */
-.outlook-section {
-  margin-bottom: 0.7rem;
-}
-
-.outlook {
-  padding: 0.9rem 1rem 1rem;
-  background: var(--card-glass, var(--color-card));
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  border: 1px solid var(--card-border-hi, var(--color-card-border));
-  border-radius: calc(var(--radius) + 2px);
-  box-shadow: var(--card-rim, none), var(--card-elev, var(--shadow));
-}
-
-.outlook__title {
-  margin: 0 0 0.5rem;
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
-.outlook__tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
-  gap: 0.7rem;
-}
-
-.outlook__tile {
-  min-width: 0;
-  padding: 0.7rem 0.8rem;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.outlook__tile strong {
-  display: block;
-  font-family: var(--font-heading);
-  font-size: 1.15rem;
-  font-weight: 800;
-  line-height: 1.2;
-}
-
-.outlook__tile span,
-.outlook__note {
-  display: block;
-  margin-top: 0.2rem;
-  font-size: 0.76rem;
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--color-text-muted);
-}
-
-.outlook__note {
-  margin: 0;
-  font-size: 0.86rem;
-}
-
-.outlook__block {
-  margin-top: 1rem;
-}
-
-.outlook__block:first-child {
-  margin-top: 0;
-}
-
-.outlook__rain {
-  display: block;
-  width: 100%;
-  height: 64px;
-  border-bottom: 1px solid var(--color-card-border);
-}
-
-.outlook__axis {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 0.3rem;
-  font-size: 0.68rem;
-  font-weight: 600;
-  color: var(--color-text-muted);
-}
-
-.outlook__range {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.outlook__day {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  min-width: 0;
-  font-size: 0.72rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.outlook__day b {
-  font-weight: 800;
-}
-
-.outlook__day span {
-  color: var(--color-text-muted);
-}
-
-.outlook__day svg {
-  width: 8px;
-  height: 90px;
-}
-
-.outlook__day.is-today b,
-.outlook__day.is-today .outlook__weekday {
-  color: #e08a3c;
-}
-
 /* Moon calendar */
 [data-earth-page="moon"] {
   align-self: stretch;
@@ -4648,10 +4369,6 @@ body:has(.offline-box) {
   .moon-cal__day svg {
     width: 38px;
     height: 38px;
-  }
-
-  .outlook__day svg {
-    width: 10px;
   }
 }
 

@@ -1,7 +1,7 @@
 const CACHE_PREFIX = 'seclusaweather-';
-const VERSION = 'v0.9.35';
+const VERSION = 'v0.9.36';
 const CACHE_NAME = CACHE_PREFIX + VERSION;
-const ASSET_VER = '0.9.35';
+const ASSET_VER = '0.9.36';
 
 function ownCache() {
   return caches.open(CACHE_NAME);
@@ -24,9 +24,7 @@ const CORE_ASSETS = [
   `./css/style.css?v=${ASSET_VER}`,
   `./css/responsive.css?v=${ASSET_VER}`,
   `./js/config.js?v=${ASSET_VER}`,
-  `./js/theme-boot.js?v=${ASSET_VER}`,
   `./js/store.js?v=${ASSET_VER}`,
-  `./js/theme.js?v=${ASSET_VER}`,
   `./js/utils.js?v=${ASSET_VER}`,
   `./js/icons.js?v=${ASSET_VER}`,
   `./js/api.js?v=${ASSET_VER}`,
