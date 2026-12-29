@@ -316,6 +316,7 @@ Object.assign(UI, {
         <div class="daylight__core">
           <canvas class="daylight__earth" width="360" height="360" aria-hidden="true"></canvas>
         </div>
+        <div class="daylight__grab" aria-hidden="true"></div>
       </div>`;
 
     const dial = body.querySelector('.daylight__dial');
@@ -330,16 +331,60 @@ Object.assign(UI, {
       this._cancelDaylightYear();
       this._selectDaylight(body, state, Math.floor((t / (Math.PI * 2)) * days.length));
     };
-    let dragging = false;
+    let touch = null;
+    let tap = null;
     dial.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0) return;
-      if (e.target.closest('.daylight__back')) return;
-      dragging = true;
+      tap = null;
+      if (e.button !== 0 || touch) return;
+      if (!this._onDaylightRing(dial, e)) {
+        tap = { x: e.clientX, y: e.clientY };
+        return;
+      }
+      const rect = dial.getBoundingClientRect();
+      touch = {
+        id: e.pointerId, x: e.clientX, y: e.clientY, lastY: e.clientY,
+        rx: e.clientX - rect.left - rect.width / 2, ry: e.clientY - rect.top - rect.height / 2,
+        mode: e.pointerType === 'touch' ? null : 'day', drag: null,
+      };
       dial.setPointerCapture(e.pointerId);
-      pick(e);
+      if (touch.mode === 'day') pick(e);
     });
-    dial.addEventListener('pointermove', (e) => { if (dragging) pick(e); });
-    const stop = () => { dragging = false; };
+    dial.addEventListener('pointermove', (e) => {
+      if (!touch || e.pointerId !== touch.id) return;
+      const dx = e.clientX - touch.x;
+      const dy = e.clientY - touch.y;
+      if (!touch.mode) {
+        const moved = Math.hypot(dx, dy);
+        if (moved < 10) return;
+        // A finger moving across the ring swipes or scrolls. Along the ring picks a day.
+        const across = Math.abs(dx * touch.rx + dy * touch.ry) / (moved * (Math.hypot(touch.rx, touch.ry) || 1));
+        const pagesEl = dial.closest('[data-earth-pages]');
+        if (across > 0.7 && pagesEl && Math.abs(dx) > Math.abs(dy)) {
+          touch.mode = 'page';
+          touch.drag = this._earthDrag(pagesEl);
+        } else if (across > 0.7) touch.mode = 'scroll';
+        else touch.mode = 'day';
+      }
+      if (touch.mode === 'day') pick(e);
+      else if (touch.mode === 'page') touch.drag.move(dx);
+      else {
+        window.scrollBy({ top: touch.lastY - e.clientY, behavior: 'instant' });
+        touch.lastY = e.clientY;
+      }
+    });
+    const stop = (e) => {
+      if (tap && e.type === 'pointerup') {
+        const still = Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 10;
+        tap = null;
+        if (still) pick(e);
+      }
+      if (!touch || e.pointerId !== touch.id) return;
+      const done = touch;
+      touch = null;
+      const cancel = e.type !== 'pointerup';
+      if (done.drag) done.drag.end(cancel);
+      else if (!done.mode && !cancel) pick(e);
+    };
     dial.addEventListener('pointerup', stop);
     dial.addEventListener('pointercancel', stop);
     dial.addEventListener('lostpointercapture', stop);
@@ -377,6 +422,14 @@ Object.assign(UI, {
       });
     });
     this._selectDaylight(body, state, state.sel);
+  },
+
+  // Only the ring picks days, so the globe and the edges stay free for swiping.
+  _onDaylightRing(dial, e) {
+    const rect = dial.getBoundingClientRect();
+    if (!rect.width) return false;
+    const r = Math.hypot(e.clientX - rect.left - rect.width / 2, e.clientY - rect.top - rect.height / 2) / rect.width;
+    return r >= 0.23 && r <= 0.44;
   },
 
   _selectDaylight(body, state, idx) {

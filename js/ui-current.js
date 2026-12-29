@@ -214,6 +214,7 @@ Object.assign(UI, {
       pagesEl.scrollTo({ left: page * pagesEl.clientWidth, behavior: 'smooth' });
       this._earthPage = page;
     });
+    this._bindEarthDrag(pagesEl);
     const restore = this._earthPage || 0;
     if (restore) pagesEl.scrollLeft = restore * pagesEl.clientWidth;
     syncHint();
@@ -222,6 +223,90 @@ Object.assign(UI, {
       this._earthPageObserver = new ResizeObserver(() => this._syncEarthPageHeight());
       pagesEl.querySelectorAll('.earth-arc__page:not([data-earth-page="moon"]), [data-moon]').forEach((page) => this._earthPageObserver.observe(page));
     }
+  },
+
+  // Follows a drag across the pages, then settles on the nearest page.
+  _earthDrag(pagesEl) {
+    const w = pagesEl.clientWidth || 1;
+    const from = this._earthSettle?.pagesEl === pagesEl ? this._earthSettle.to : Math.round(pagesEl.scrollLeft / w);
+    const last = pagesEl.children.length - 1;
+    let dx = 0;
+    clearTimeout(this._earthSettle?.timer);
+    this._earthSettle = null;
+    pagesEl.classList.remove('is-settling');
+    pagesEl.classList.add('is-dragging');
+    return {
+      move(d) {
+        dx = d;
+        pagesEl.scrollLeft = Math.max(0, Math.min(last * w, from * w - d));
+      },
+      end(cancel = false) {
+        const far = !cancel && Math.abs(dx) > Math.min(80, w * 0.18);
+        const to = Math.max(0, Math.min(last, from + (far ? (dx < 0 ? 1 : -1) : 0)));
+        pagesEl.classList.remove('is-dragging');
+        // Snapping stays off until the page has slid into place.
+        pagesEl.classList.add('is-settling');
+        pagesEl.scrollTo({ left: to * w, behavior: 'smooth' });
+        const settle = { pagesEl, to, tries: 0 };
+        const check = () => {
+          if (this._earthSettle !== settle) return;
+          settle.tries += 1;
+          if (pagesEl.isConnected && Math.abs(pagesEl.scrollLeft - to * w) > 1 && settle.tries < 20) {
+            settle.timer = setTimeout(check, 60);
+            return;
+          }
+          this._earthSettle = null;
+          pagesEl.classList.remove('is-settling');
+        };
+        this._earthSettle = settle;
+        settle.timer = setTimeout(check, 60);
+      },
+    };
+  },
+
+  // Mouse and pen drags turn the pages, except on the daylight ring.
+  _bindEarthDrag(pagesEl) {
+    let start = null;
+    let drag = null;
+    let dragged = false;
+    pagesEl.addEventListener('dragstart', (e) => e.preventDefault());
+    pagesEl.addEventListener('pointerdown', (e) => {
+      dragged = false;
+      start = null;
+      if (e.pointerType === 'touch' || e.button !== 0) return;
+      if (e.target.closest('button, summary, a')) return;
+      const dial = e.target.closest('.daylight__dial');
+      if (dial && this._onDaylightRing(dial, e)) return;
+      start = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    });
+    pagesEl.addEventListener('pointermove', (e) => {
+      if (!start || e.pointerId !== start.id) return;
+      if ((e.buttons & 1) === 0) { finish(true); return; }
+      const dx = e.clientX - start.x;
+      const dy = e.clientY - start.y;
+      if (!drag) {
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+        if (Math.abs(dx) <= Math.abs(dy)) { start = null; return; }
+        drag = this._earthDrag(pagesEl);
+        dragged = true;
+        pagesEl.setPointerCapture(e.pointerId);
+      }
+      e.preventDefault();
+      drag.move(dx);
+    });
+    const finish = (cancel) => {
+      start = null;
+      if (drag) drag.end(cancel);
+      drag = null;
+    };
+    pagesEl.addEventListener('pointerup', () => finish(false));
+    pagesEl.addEventListener('pointercancel', () => finish(true));
+    pagesEl.addEventListener('click', (e) => {
+      if (!dragged) return;
+      dragged = false;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
   },
 
   _syncEarthPageHeight() {

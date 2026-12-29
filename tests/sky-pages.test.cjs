@@ -81,7 +81,8 @@ test('The daylight ring starts on today and can be moved', async () => {
   assert.equal(date(), '1 Jan');
   dial.fire('keydown', { key: 'PageUp' });
   assert.equal(date(), '31 Jan');
-  dial.fire('pointerdown', { clientX: 300, clientY: 320 });
+  dial.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 400 });
+  dial.fire('pointerdown', { clientX: 200, clientY: 330 });
   dial.fire('pointerup');
   assert.equal(state.data.days[state.sel].key.slice(5, 7), '07');
   assert.equal(dial.getAttribute('aria-valuenow'), String(state.sel + 1));
@@ -140,4 +141,37 @@ test('The next new and full moons are found', () => {
   assert.equal(new Date(full).toISOString().slice(0, 10), '2027-01-22');
   assert.ok(EarthSky.at(full, 51.51, -0.13).moonIllumination > 0.98);
   assert.deepEqual([0, 0.25, 0.5, 0.75].map((p) => Utils.getMoonPhaseName(p)), ['New Moon', 'First Quarter', 'Full Moon', 'Last Quarter']);
+});
+
+test('Swiping on the daylight page turns pages, and the ring still picks days', async () => {
+  const { a, q } = await sky({ timers: true });
+  a.flush();
+  const pages = q('[data-earth-pages]');
+  const dial = q('.daylight__dial');
+  dial.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 400 });
+  const state = a.UI._daylight;
+  const swipe = (el, type, x, y, dx, dy = 0) => {
+    pages.scrollLeft = 600;
+    const ev = (mx, my) => ({ pointerId: 1, pointerType: type, buttons: 1, clientX: mx, clientY: my });
+    el.fire('pointerdown', ev(x, y));
+    el.fire('pointermove', ev(x + dx / 2, y + dy / 2));
+    el.fire('pointermove', ev(x + dx, y + dy));
+    el.fire('pointerup', ev(x + dx, y + dy));
+    return pages.scrollLeft / 600;
+  };
+  const start = state.sel;
+  assert.equal(a.UI._onDaylightRing(dial, { clientX: 200, clientY: 200 }), false);
+  assert.equal(a.UI._onDaylightRing(dial, { clientX: 200, clientY: 10 }), false);
+  assert.equal(swipe(dial, 'touch', 330, 200, -150), 2);
+  assert.equal(swipe(dial, 'touch', 70, 200, 150), 0);
+  assert.equal(swipe(dial, 'touch', 200, 70, 0, -100), 1);
+  assert.equal(a.win.scrollY, 100);
+  assert.equal(state.sel, start);
+  assert.equal(swipe(dial, 'touch', 330, 200, 0, 60), 1);
+  assert.notEqual(state.sel, start);
+
+  assert.equal(swipe(dial, 'mouse', 200, 200, -150), 2);
+  assert.equal(swipe(q('[data-earth-page="globe"]'), 'mouse', 300, 200, 150), 0);
+  assert.equal(swipe(q('[data-earth-page="globe"]'), 'mouse', 300, 200, -30), 1);
+  assert.equal(swipe(dial, 'mouse', 330, 200, -150), 1);
 });

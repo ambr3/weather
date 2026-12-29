@@ -1436,6 +1436,17 @@ html[data-theme="dark"] {
   scrollbar-width: none;
 }
 
+.earth-arc__pages.is-dragging,
+.earth-arc__pages.is-settling {
+  scroll-snap-type: none;
+}
+
+.earth-arc__pages.is-dragging {
+  cursor: grabbing;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 .earth-arc__pages::-webkit-scrollbar {
   display: none;
 }
@@ -1515,14 +1526,21 @@ html[data-theme="dark"] {
   width: min(100%, 380px);
   margin: 0.05rem auto 0.6rem;
   aspect-ratio: 1 / 1;
-  cursor: grab;
-  touch-action: none;
   -webkit-user-select: none;
   user-select: none;
   border-radius: 50%;
 }
 
-.daylight__dial:active {
+/* Only the ring holds on to a finger. The globe and edges let swipes through. */
+.daylight__grab {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+  clip-path: polygon(94.0% 50.0%, 93.2% 58.6%, 90.7% 66.8%, 86.6% 74.4%, 81.1% 81.1%, 74.4% 86.6%, 66.8% 90.7%, 58.6% 93.2%, 50.0% 94.0%, 41.4% 93.2%, 33.2% 90.7%, 25.6% 86.6%, 18.9% 81.1%, 13.4% 74.4%, 9.3% 66.8%, 6.8% 58.6%, 6.0% 50.0%, 6.8% 41.4%, 9.3% 33.2%, 13.4% 25.6%, 18.9% 18.9%, 25.6% 13.4%, 33.2% 9.3%, 41.4% 6.8%, 50.0% 6.0%, 58.6% 6.8%, 66.8% 9.3%, 74.4% 13.4%, 81.1% 18.9%, 86.6% 25.6%, 90.7% 33.2%, 93.2% 41.4%, 94.0% 50.0%, 73.0% 50.0%, 72.6% 45.5%, 71.2% 41.2%, 69.1% 37.2%, 66.3% 33.7%, 62.8% 30.9%, 58.8% 28.8%, 54.5% 27.4%, 50.0% 27.0%, 45.5% 27.4%, 41.2% 28.8%, 37.2% 30.9%, 33.7% 33.7%, 30.9% 37.2%, 28.8% 41.2%, 27.4% 45.5%, 27.0% 50.0%, 27.4% 54.5%, 28.8% 58.8%, 30.9% 62.8%, 33.7% 66.3%, 37.2% 69.1%, 41.2% 71.2%, 45.5% 72.6%, 50.0% 73.0%, 54.5% 72.6%, 58.8% 71.2%, 62.8% 69.1%, 66.3% 66.3%, 69.1% 62.8%, 71.2% 58.8%, 72.6% 54.5%, 73.0% 50.0%);
+}
+
+.daylight__grab:active {
   cursor: grabbing;
 }
 

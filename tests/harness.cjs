@@ -302,7 +302,7 @@ function boot({ storage = new Map(), online = true, weather = forecast(), blocke
     getComputedStyle: () => ({}),
     matchMedia: () => ({ matches: true, addEventListener() {} }),
     Image: class {},
-    innerWidth: 1000, scrollY: 0, scrollTo() {},
+    innerWidth: 1000, scrollY: 0, scrollTo() {}, scrollBy(o) { ctx.scrollY += o.top || 0; },
     confirm: () => true,
     location: { reloaded: false, reload() { this.reloaded = true; } },
   });
