@@ -511,6 +511,8 @@ const Utils = {
           year: y,
           summer: summerEv ? summerEv.label : null,
           winter: winterEv ? winterEv.label : null,
+          summerAt: summerEv ? summerEv.at.getTime() : null,
+          winterAt: winterEv ? winterEv.at.getTime() : null,
           observes: !!(summerEv || winterEv),
         };
       }

@@ -11,7 +11,7 @@ const scripts = fs.readdirSync(path.join(ROOT, 'js')).map((f) => [`js/${f}`, rea
 const csp = (html) => Object.fromEntries(html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1]
   .split(';').map((d) => d.trim().split(/\s+/)).map(([k, ...v]) => [k, v]));
 
-test('Only the three weather services can be contacted', () => {
+test('Only the named weather services can be contacted', () => {
   const { CONFIG } = boot();
   const policy = csp(index);
   assert.deepEqual(policy['default-src'], ["'none'"]);
@@ -19,7 +19,7 @@ test('Only the three weather services can be contacted', () => {
   assert.deepEqual(policy['style-src'], ["'self'"]);
   assert.deepEqual(policy['img-src'], ["'self'"]);
   assert.deepEqual(policy['font-src'], ["'none'"]);
-  assert.deepEqual(policy['connect-src'].sort(), ["'self'", CONFIG.WEATHER_BASE, CONFIG.AIR_QUALITY_BASE, CONFIG.GEOCODING_BASE].sort());
+  assert.deepEqual(policy['connect-src'].sort(), ["'self'", CONFIG.WEATHER_BASE, CONFIG.AIR_QUALITY_BASE, CONFIG.GEOCODING_BASE, CONFIG.MARINE_BASE, CONFIG.ARCHIVE_BASE, CONFIG.SEASONAL_BASE].sort());
   assert.deepEqual(csp(offline)['connect-src'], ["'none'"]);
   for (const html of [index, offline]) {
     assert.doesNotMatch(html.match(/Content-Security-Policy" content="([^"]+)"/)[1], /unsafe|\*/);

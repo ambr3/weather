@@ -339,7 +339,7 @@ const App = {
       UI._updateHourlyScroll();
       UI._syncForecastPageHeight();
       if (this._last.lat != null && this._last.lon != null) {
-        UI.renderWindCompass(UI._compassWindLabel || '', UI._compassWindDir, UI._compassGustLabel || '', UI._compassTodayWind || '');
+        UI.renderWindCompass(UI._compassWindLabel || '', UI._compassWindDir, UI._compassGustLabel || '', UI._compassTodayWind || '', UI._compassTrail || []);
       }
     }, 250));
 
@@ -377,6 +377,9 @@ const App = {
         UI.setUnitLabel(this.units);
         UI.setWindUnitLabel(this.windUnit);
         UI.setVisLabel(this.visUnit);
+        UI._lastSea = cached.sea || null;
+        UI._lastHistory = cached.history || null;
+        UI._lastSeasonal = cached.seasonal || null;
         UI.renderWeather(weather, cached.aq || null, this.units, name, country, lat, lon);
         this._last = { weather, aq: cached.aq || null, units: this.units, name, country, lat, lon };
         UI.setUpdatedAt(cached.savedAt);
@@ -504,6 +507,13 @@ const App = {
     if (save) Utils.safeSet('sections', UI.writeSections(this.sections));
     UI.applySections(this.sections);
     if (this.sections.some((s) => !s.off && before.has(s.id))) this.rerenderLocal();
+    if (this._last && this.sections.some((s) => !s.off && before.has(s.id) && (s.id === 'waves' || s.id === 'history' || s.id === 'seasonal'))) {
+      this._loadPlaceCards(this._last.lat, this._last.lon, this._weatherSeq);
+    }
+  },
+
+  _sectionOn(id) {
+    return !this.sections.some((s) => s.id === id && s.off);
   },
 
   _cleanPlace(p) {
@@ -693,7 +703,8 @@ const App = {
       UI.renderWeather(weather, aq, units, city, country, lat, lon);
       this._last = { weather, aq, units, name: city, country, lat, lon };
       UI.setUpdatedAt(Date.now());
-      Utils.saveWeatherCache({ savedAt: Date.now(), units, windUnit, name: city, country, lat, lon, weather, aq });
+      Utils.saveWeatherCache({ savedAt: Date.now(), units, windUnit, name: city, country, lat, lon, weather, aq, sea: UI._lastSea, history: UI._lastHistory, seasonal: UI._lastSeasonal });
+      this._loadPlaceCards(lat, lon, this._weatherSeq);
     } catch (e) {
       /* silent background refresh; keep existing data on failure */
     } finally {
@@ -905,6 +916,17 @@ const App = {
     const soft = !!(opts && opts.soft);
     const content = this.$('weatherContent');
     const alreadyShowing = content && !content.classList.contains('hidden');
+    const samePlace = this._last && this._last.lat === lat && this._last.lon === lon;
+    if (!samePlace) {
+      UI._lastSea = null;
+      UI._lastHistory = null;
+      UI._lastSeasonal = null;
+      UI._historyToday = null;
+      UI._historyDay = null;
+      UI._historyYear = null;
+      UI._historyYearOpen = false;
+      UI.hidePlaceCards();
+    }
     if (!(soft && alreadyShowing)) UI.showLoading();
     let weather;
     let aq = null;
@@ -943,6 +965,9 @@ const App = {
             }
             UI.setUnitLabel(cacheUnits);
             UI.setWindUnitLabel(cacheWind);
+            UI._lastSea = cached.sea || null;
+            UI._lastHistory = cached.history || null;
+            UI._lastSeasonal = cached.seasonal || null;
             UI.renderWeather(weather, aq, cacheUnits, name, country, cached.lat, cached.lon);
             this._last = { weather, aq, units: cacheUnits, name, country, lat: cached.lat, lon: cached.lon };
             UI.setUpdatedAt(cached.savedAt);
@@ -998,6 +1023,7 @@ const App = {
         Utils.safeSet('lastLon', lon);
         Utils.safeSet('lastPlaceAt', Date.now());
         Utils.saveWeatherCache({ savedAt: Date.now(), units: this.units, windUnit: this.windUnit, name, country, lat, lon, weather, aq });
+        this._loadPlaceCards(lat, lon, seq);
         this.startAutoRefresh();
       } catch {
         UI.showError('Something went wrong.');
@@ -1007,6 +1033,35 @@ const App = {
       document.querySelector('[data-refresh]')?.classList.remove('is-busy');
       this._renderPlaces();
     }
+  },
+
+  async _loadPlaceCards(lat, lon, seq) {
+    const [sea, history, seasonal] = await Promise.all([
+      this._sectionOn('waves') ? API.getMarine(lat, lon, this._network.signal).catch(() => null) : Promise.resolve(UI._lastSea || null),
+      this._sectionOn('history') ? API.getHistory(lat, lon, this._network.signal).catch(() => null) : Promise.resolve(UI._lastHistory || null),
+      this._sectionOn('seasonal') ? API.getSeasonal(lat, lon, this._network.signal).catch(() => null) : Promise.resolve(UI._lastSeasonal || null),
+    ]);
+    if (this._checkErased() || seq !== this._weatherSeq) return;
+    UI.renderSeaCard(sea, this.units);
+    UI.renderHistoryCard(history, this.units);
+    UI.renderSeasonalCard(seasonal, this.units);
+    if (!this._last) return;
+    const cached = Utils.loadWeatherCache() || {};
+    Utils.saveWeatherCache({
+      ...cached,
+      savedAt: cached.savedAt || Date.now(),
+      units: this.units,
+      windUnit: this.windUnit,
+      name: this._last.name,
+      country: this._last.country || '',
+      lat: this._last.lat,
+      lon: this._last.lon,
+      weather: this._last.weather,
+      aq: this._last.aq || null,
+      sea,
+      history,
+      seasonal,
+    });
   },
 
   $(id) {

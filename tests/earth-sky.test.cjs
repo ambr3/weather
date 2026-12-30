@@ -188,3 +188,41 @@ test('Daylight year handles leap years and wall-clock times', () => {
   assert.equal(year.clock(Date.parse('2028-07-01T12:30Z')), 13 * 60 + 30);
   assert.ok(Math.abs(year.before() - year.days[0].seconds) < 300);
 });
+
+test('World places keep the Sun up or down, with matching rise, set and globe', () => {
+  const when = Date.parse('2026-12-30T14:31:00Z');
+  const places = [
+    ['Portsmouth', 50.80, -1.09, 'Europe/London', true, null],
+    ['London', 51.51, -0.13, 'Europe/London', true, null],
+    ['New York', 40.71, -74.01, 'America/New_York', true, null],
+    ['Quito', -0.18, -78.47, 'America/Guayaquil', true, null],
+    ['Tokyo', 35.68, 139.69, 'Asia/Tokyo', false, null],
+    ['Sydney', -33.87, 151.21, 'Australia/Sydney', false, null],
+    ['Honolulu', 21.31, -157.86, 'Pacific/Honolulu', false, null],
+    ['Tromsø', 69.65, 18.96, 'Europe/Oslo', false, 'below'],
+    ['McMurdo', -77.85, 166.67, 'Antarctica/McMurdo', true, 'above'],
+  ];
+  for (const [name, lat, lon, tz, up, polar] of places) {
+    const now = sky.at(when, lat, lon);
+    assert.equal(now.sun.horizon >= 0, up, `${name} horizon`);
+    const calendar = sky.calendar(tz);
+    const [start, end] = calendar.bounds(calendar.key(when));
+    const day = sky.events(start, end, sky.sunObserver(lat, lon).horizon);
+    assert.equal(day.allDay, polar, `${name} polar`);
+    if (polar) {
+      assert.equal(day.rises.length + day.sets.length, 0, `${name} polar times`);
+    } else {
+      assert.equal(day.rises.length, 1, `${name} rise`);
+      assert.equal(day.sets.length, 1, `${name} set`);
+      assert.ok(sky.at(day.rises[0] - 60000, lat, lon).sun.horizon < 0, `${name} before rise`);
+      assert.ok(sky.at(day.rises[0] + 60000, lat, lon).sun.horizon >= 0, `${name} after rise`);
+      assert.ok(sky.at(day.sets[0] - 60000, lat, lon).sun.horizon >= 0, `${name} before set`);
+      assert.ok(sky.at(day.sets[0] + 60000, lat, lon).sun.horizon < 0, `${name} after set`);
+      const between = when >= day.rises[0] && when < day.sets[0];
+      assert.equal(now.sun.horizon >= 0, between, `${name} between rise and set`);
+    }
+    const pos = globe.pathPosition(globe.basis(lat, lon), now.sun.direction);
+    assert.ok(Number.isFinite(pos.x) && Number.isFinite(pos.y), `${name} globe`);
+    assert.equal(typeof pos.behind, 'boolean', `${name} globe side`);
+  }
+});

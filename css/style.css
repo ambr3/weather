@@ -1203,24 +1203,20 @@ html[data-theme="dark"] {
 }
 
 .earth-arc__more {
-  max-width: 560px;
-  margin: 0.35rem auto 0.4rem;
+  margin: 0.85rem 0 0;
+  gap: 0.35rem;
 }
 
 .earth-arc__more-toggle {
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  min-height: 40px;
-  padding: 0.35rem 0.7rem;
-  box-sizing: border-box;
-  border-radius: var(--radius);
-  background: color-mix(in srgb, var(--color-card-hover) 70%, transparent);
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  font-weight: 800;
   color: var(--color-text);
-  font-size: 0.9rem;
-  font-weight: 700;
   cursor: pointer;
   list-style: none;
 }
@@ -1250,8 +1246,7 @@ html[data-theme="dark"] {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.4rem;
-  max-width: 560px;
-  margin: 0.35rem auto 0;
+  margin: 0.35rem 0 0;
 }
 
 .earth-arc__explain-item {
@@ -1294,6 +1289,40 @@ html[data-theme="dark"] {
 
 .earth-arc__asset-note:empty {
   display: none;
+}
+
+[data-earth-page="globe"] [data-earth-sun] {
+  margin: 1rem 0.1rem 0;
+}
+
+[data-earth-page="globe"] [data-earth-sun]:empty {
+  display: none;
+}
+
+[data-earth-page="globe"] .earth-arc__panel--sun {
+  padding: 0.1rem 0.15rem 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  text-align: center;
+}
+
+[data-earth-page="globe"] .earth-arc__panel-head {
+  justify-content: center;
+}
+
+[data-earth-page="globe"] .earth-arc__list {
+  width: max-content;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  grid-auto-columns: minmax(6.5rem, 8.5rem);
+}
+
+[data-earth-page="globe"] .earth-arc__row {
+  align-items: center;
+  text-align: center;
 }
 
 .earth-arc__key {
@@ -1404,19 +1433,111 @@ html[data-theme="dark"] {
   font-variant-numeric: tabular-nums;
 }
 
+.earth-arc__sunfacts {
+  margin-top: 0.45rem;
+}
+
 .earth-arc__clocks {
   margin: 0.85rem 0 0;
-  padding: 0 0.4rem 0.2rem;
-  text-align: center;
+  gap: 0.35rem;
+}
+
+.earth-arc__clocks-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--color-text);
+  cursor: pointer;
+  list-style: none;
+}
+
+.earth-arc__clocks-title::-webkit-details-marker {
+  display: none;
+}
+
+.earth-arc__clocks-title:focus-visible {
+  outline: 2px solid var(--warm, #e08a3c);
+  outline-offset: 2px;
+}
+
+.earth-arc__clocks-arrow {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  color: var(--warm, #e08a3c);
+  transition: transform 0.2s ease;
+}
+
+.earth-arc__clocks[open] .earth-arc__clocks-arrow {
+  transform: rotate(180deg);
+}
+
+.earth-arc__clocks-note,
+.earth-arc__clocks p {
+  margin: 0;
   font-size: 0.76rem;
   font-weight: 600;
-  line-height: 1.5;
   color: var(--color-text-muted);
 }
 
-.earth-arc__clocks strong {
+.earth-arc__clock-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.earth-arc__clock-row strong {
   color: var(--color-text);
-  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.moon-cal__today-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.moon-cal__today-side--left {
+  text-align: right;
+}
+
+.moon-cal__today-side--right {
+  text-align: left;
+}
+
+.moon-cal__fact strong {
+  display: block;
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--color-text);
+}
+
+.moon-cal__fact span {
+  display: block;
+  margin-top: 0.08rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--color-text-muted);
+}
+
+.moon-cal__fact--next span {
+  margin-top: 0;
+}
+
+.moon-cal__fact--next strong {
+  margin-top: 0.08rem;
 }
 
 .earth-arc__stage {
@@ -1549,40 +1670,23 @@ html[data-theme="dark"] {
   display: block;
   width: 100%;
   height: 100%;
+  overflow: visible;
 }
 
-.daylight__orbit {
-  fill: none;
-  stroke: rgba(255, 200, 90, 0.28);
-  stroke-width: 1;
-  stroke-dasharray: 1.2 4.2;
-}
-
-.daylight__hub {
-  fill: #0b101a;
-  stroke: rgba(255, 210, 122, 0.22);
-  stroke-width: 1;
-}
-
-.daylight__tick {
-  stroke: #ffc85a;
-  stroke-opacity: 0.28;
-  stroke-width: 1.15;
-  stroke-linecap: butt;
-}
-
-.daylight__tick.is-picked {
-  stroke: #ffe7a8;
-  stroke-opacity: 1;
-  stroke-width: 2.2;
+/* One repeating tile, so the dial does not add a paint layer per star. */
+.daylight__stars {
+  fill: url(#dlDialStars);
+  mask: url(#dlDialStarMask);
+  pointer-events: none;
 }
 
 .daylight__rim {
   fill: none;
   stroke: #ffd27a;
-  stroke-width: 1.6;
+  stroke-width: 6;
   stroke-linejoin: round;
-  filter: drop-shadow(0 0 2px rgba(255, 200, 90, 0.9)) drop-shadow(0 0 5px rgba(255, 170, 60, 0.55));
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 8px rgba(255, 196, 90, 0.95)) drop-shadow(0 0 20px rgba(255, 150, 40, 0.62));
 }
 
 .daylight__today {
@@ -1593,7 +1697,7 @@ html[data-theme="dark"] {
 }
 
 .daylight__month {
-  fill: #8f9bb0;
+  fill: #e7edf6;
   font-size: 9px;
   font-weight: 700;
 }
@@ -1830,7 +1934,7 @@ html[data-theme="dark"] {
   }
 
   .earth-arc__stage .current-weather__arc {
-    width: min(100%, 530px);
+    width: min(100%, 680px);
   }
 
   .earth-arc__stage .daylight__dial {
@@ -1857,8 +1961,8 @@ html[data-theme="dark"] {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 82%;
-  height: 82%;
+  width: 86%;
+  height: 86%;
   transform: translate(-50%, -50%);
   border-radius: 50%;
   overflow: visible;
@@ -1903,8 +2007,8 @@ html[data-theme="dark"] {
   --orb-x: var(--sun-x, 50%);
   --orb-y: var(--sun-y, 50%);
   --orb-fade: var(--sun-fade, 0);
-  width: 23%;
-  height: 23%;
+  width: 17%;
+  height: 17%;
   color: #FFD93D;
   z-index: 4;
   filter: drop-shadow(0 0 8px rgba(255, 200, 80, 0.55));
@@ -1914,8 +2018,8 @@ html[data-theme="dark"] {
   --orb-x: var(--moon-x, 50%);
   --orb-y: var(--moon-y, 50%);
   --orb-fade: var(--moon-fade, 0);
-  width: 16%;
-  height: 16%;
+  width: 14%;
+  height: 14%;
   z-index: 4;
   filter: drop-shadow(0 0 3px rgba(220, 220, 210, 0.35));
 }
@@ -1957,6 +2061,223 @@ html[data-theme="dark"] {
 .detail-box.wind-card {
   width: 100%;
   padding: 1rem;
+}
+
+.place-card {
+  gap: 0.55rem;
+  padding: 0.9rem 1rem;
+}
+
+.place-card__kicker {
+  margin: 0.35rem 0 0;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.place-card__kicker:first-child {
+  margin-top: 0;
+}
+
+.place-card__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: baseline;
+}
+
+.place-card__label {
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+#historyCard .place-card__row {
+  align-items: center;
+}
+
+#historyCard .place-card__value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
+.place-card__value {
+  color: var(--color-text);
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.place-card__note {
+  margin: 0.2rem 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.seasonal-card__row {
+  display: grid;
+  grid-template-columns: 6.2rem minmax(0, 1fr);
+  gap: 0.35rem 1rem;
+  align-items: center;
+  padding: 0.2rem 0;
+}
+
+.seasonal-card__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  min-width: 0;
+}
+
+@media (max-width: 639px) {
+  #seasonalCard {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem 0.7rem;
+  }
+
+  .seasonal-card__row {
+    grid-template-columns: 1fr;
+    gap: 0.2rem;
+    align-items: start;
+    padding: 0;
+  }
+
+  #seasonalCard .place-card__note {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 640px) {
+  .seasonal-card__text {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem 1.5rem;
+  }
+}
+
+.seasonal-card__bit {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--color-text);
+  font-size: 0.86rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.seasonal-card__icon {
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 auto;
+  color: var(--warm, #e08a3c);
+}
+
+.history-card__date {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem 0.7rem;
+  margin: 0 0 0.35rem;
+}
+
+.history-card__date strong {
+  min-width: 7.5rem;
+  text-align: center;
+  font-size: 0.92rem;
+}
+
+#historyCard {
+  content-visibility: visible;
+  overflow: visible;
+}
+
+.history-card__year {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.history-card__year-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 5.6rem;
+  height: 1.7rem;
+  padding: 0 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--warm, #e08a3c) 55%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--warm, #e08a3c) 14%, transparent);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.history-card__year-btn svg {
+  width: 14px;
+  height: 14px;
+  color: var(--warm, #e08a3c);
+}
+
+.history-card__year-btn[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.history-card__year-btn:focus-visible,
+.history-card__year-pick:focus-visible {
+  outline: 2px solid #ffe08a;
+  outline-offset: 2px;
+}
+
+.history-card__year-list {
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  right: 0;
+  z-index: 6;
+  min-width: 7.2rem;
+  max-height: 14rem;
+  overflow-y: auto;
+  padding: 0.25rem;
+  border: 1px solid var(--card-border-hi, var(--color-card-border));
+  border-radius: var(--radius-sm);
+  background: var(--surface, #111111);
+  box-shadow: var(--card-elev, var(--shadow));
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-card-border) transparent;
+}
+
+.history-card__year-pick {
+  display: block;
+  width: 100%;
+  padding: 0.4rem 0.65rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.history-card__year-pick:hover,
+.history-card__year-pick[aria-selected="true"] {
+  background: color-mix(in srgb, var(--warm, #e08a3c) 22%, transparent);
+  color: var(--color-text);
+}
+
+.history-card__date .daylight__step[aria-disabled="true"] {
+  opacity: 0.35;
 }
 
 .detail-box--compass .compass-container {
@@ -2344,7 +2665,6 @@ html[data-theme="dark"] {
   padding: 0;
   border-radius: 50%;
   background: none;
-  box-shadow: 0 3px 5px rgba(0, 0, 0, 0.35), 0 12px 24px -6px rgba(0, 0, 0, 0.85), 0 0 30px -8px rgba(224, 138, 60, 0.3);
 }
 
 .weather-compass__svg {
@@ -2355,11 +2675,6 @@ html[data-theme="dark"] {
   color: var(--color-text-muted);
   --compass-ink: #e9dfd0;
 }
-
-.weather-compass__face-1 { stop-color: #41413e; }
-.weather-compass__face-2 { stop-color: #242524; }
-.weather-compass__face-3 { stop-color: #111211; }
-.weather-compass__shade { stop-color: #000; stop-opacity: 0.5; }
 
 .weather-compass__tick {
   fill: none;
@@ -2404,29 +2719,6 @@ html[data-theme="dark"] {
   stroke-width: 0.25;
 }
 
-.weather-compass__facet-light { fill: url(#compassRoseLight); }
-.weather-compass__facet-dark { fill: #343330; }
-.weather-compass__rose-light-1 { stop-color: #a99b85; }
-.weather-compass__rose-light-2 { stop-color: #756b5c; }
-.weather-compass__star--middle .weather-compass__facet-light { fill: #756b5c; }
-.weather-compass__star--middle .weather-compass__facet-dark { fill: #2d2c29; }
-.weather-compass__star--minor .weather-compass__facet-light { fill: #514c43; }
-.weather-compass__star--minor .weather-compass__facet-dark { fill: #292927; }
-
-.weather-compass__flow {
-  fill: none;
-  stroke: url(#compassFlow);
-  stroke-width: 0.55;
-  stroke-linecap: round;
-}
-
-.weather-compass__bearing {
-  fill: none;
-  stroke: var(--warm, #e08a3c);
-  stroke-width: 1.1;
-  stroke-linecap: round;
-}
-
 .weather-compass__needle {
   filter: drop-shadow(0 1px 1.2px rgba(0, 0, 0, 0.65));
 }
@@ -2445,8 +2737,10 @@ html[data-theme="dark"] {
 
 .weather-compass__shaft-light { fill: #ffdbad; }
 .weather-compass__shaft-dark { fill: #d58b45; }
-.weather-compass__tail-light { fill: #e8e2d8; }
-.weather-compass__tail-dark { fill: #8d8981; }
+.weather-compass__trail {
+  fill: var(--warm, #e08a3c);
+  opacity: 0.38;
+}
 
 .weather-compass__wind {
   grid-area: wind;
@@ -4269,6 +4563,66 @@ body:has(.offline-box) {
   text-align: center;
 }
 
+.moon-cal__month {
+  min-width: 0;
+  margin-top: 0.7rem;
+}
+
+.moon-cal__today {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.35rem 0.45rem;
+}
+
+.moon-cal__today-main {
+  min-width: 0;
+  text-align: center;
+}
+
+.moon-cal__today-disc {
+  width: 92px;
+  height: 92px;
+  margin: 0 auto 0.45rem;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 0 22px -8px rgba(240, 196, 140, 0.5),
+    0 12px 22px -14px rgba(0, 0, 0, 0.9);
+}
+
+.moon-cal__today-disc svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.moon-cal__today-kicker {
+  margin: 0;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--warm, #e08a3c) 82%, #fff);
+}
+
+.moon-cal__today-phase {
+  display: block;
+  margin-top: 0.12rem;
+  font-family: var(--font-heading);
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.moon-cal__today-lit {
+  display: block;
+  margin-top: 0.08rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
 .moon-cal__defs {
   position: absolute;
 }
@@ -4294,26 +4648,8 @@ body:has(.offline-box) {
   grid-template-rows: auto repeat(6, 1fr);
   gap: 2px;
   margin: 0.55rem 0 0.45rem;
-  padding: 0.5rem 0.35rem 0.4rem;
-  border: 1px solid color-mix(in srgb, var(--warm, #e08a3c) 28%, transparent);
-  border-radius: calc(var(--radius) + 2px);
-  background:
-    radial-gradient(1px 1px at 50% 50%, rgba(255, 255, 255, 0.55), transparent) calc(12% - 1.52px) calc(22% - 1.12px) / 4px 4px no-repeat,
-    radial-gradient(1px 1px at 50% 50%, rgba(255, 255, 255, 0.45), transparent) calc(78% + 1.12px) calc(14% - 1.44px) / 4px 4px no-repeat,
-    radial-gradient(1.2px 1.2px at 50% 50%, rgba(255, 255, 255, 0.5), transparent) calc(91% + 1.64px) calc(46% - 0.16px) / 4px 4px no-repeat,
-    radial-gradient(1px 1px at 50% 50%, rgba(255, 255, 255, 0.4), transparent) calc(7% - 1.72px) calc(63% + 0.52px) / 4px 4px no-repeat,
-    radial-gradient(1.2px 1.2px at 50% 50%, rgba(255, 255, 255, 0.45), transparent) calc(64% + 0.56px) calc(88% + 1.52px) / 4px 4px no-repeat,
-    radial-gradient(1px 1px at 50% 50%, rgba(255, 255, 255, 0.35), transparent) calc(34% - 0.64px) calc(94% + 1.76px) / 4px 4px no-repeat,
-    radial-gradient(1px 1px at 50% 50%, rgba(255, 255, 255, 0.35), transparent) calc(47% - 0.12px) calc(38% - 0.48px) / 4px 4px no-repeat,
-    radial-gradient(1px 1px at 50% 50%, rgba(255, 255, 255, 0.35), transparent) calc(26% - 0.96px) calc(71% + 0.84px) / 4px 4px no-repeat,
-    radial-gradient(1px 1px at 50% 50%, rgba(255, 255, 255, 0.4), transparent) calc(83% + 1.32px) calc(76% + 1.04px) / 4px 4px no-repeat,
-    radial-gradient(90% 45% at 50% 0%, color-mix(in srgb, var(--warm, #e08a3c) 16%, transparent), transparent 75%),
-    radial-gradient(120% 90% at 50% 30%, #1a2233, #070b14);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    inset 0 0 28px rgba(0, 0, 0, 0.45),
-    0 0 22px -8px color-mix(in srgb, var(--warm, #e08a3c) 55%, transparent),
-    0 12px 24px -14px rgba(0, 0, 0, 0.8);
+  padding: 0.15rem 0 0.1rem;
+  background: transparent;
 }
 
 .moon-cal__weekday {
@@ -4349,10 +4685,6 @@ body:has(.offline-box) {
     max-width: 520px;
   }
 
-  .moon-cal__grid {
-    padding: 0.7rem 0.7rem 0.55rem;
-  }
-
   .moon-cal__weekday {
     padding-bottom: 0.35rem;
     font-size: 0.7rem;
@@ -4375,27 +4707,80 @@ body:has(.offline-box) {
   color: #f0a35e;
 }
 
-.moon-cal__foot {
-  display: flex;
-  justify-content: space-around;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--color-text-muted);
-}
 
-.moon-cal__foot strong {
-  display: block;
-  font-size: 0.92rem;
-  color: var(--color-text);
-}
+@media (min-width: 820px) {
+  .daylight__body {
+    display: grid;
+    grid-template-columns: auto minmax(200px, 240px);
+    justify-content: center;
+    align-items: center;
+    gap: 0.35rem 1.5rem;
+  }
 
-.moon-cal__foot {
-  align-items: center;
-  height: 2.8rem;
-  white-space: nowrap;
+  .daylight__dial {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0;
+  }
+
+  .daylight__read {
+    grid-column: 2;
+    grid-row: 1;
+    max-width: 240px;
+    margin: 0;
+  }
+
+  .daylight__extremes {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.7rem;
+  }
+
+  .daylight__mid {
+    order: -1;
+  }
+
+  .daylight__extreme--long,
+  .daylight__extreme--short {
+    align-self: center;
+    align-items: center;
+    text-align: center;
+  }
+
+  .moon-cal {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
+    justify-content: center;
+    align-items: center;
+    gap: 0.4rem 1.2rem;
+    max-width: none;
+    padding: 0.35rem 0.8rem 0.45rem;
+  }
+
+  .moon-cal__month {
+    order: 0;
+    margin-top: 0;
+  }
+
+  .moon-cal__today {
+    order: 1;
+    margin-top: 0;
+  }
+
+  .moon-cal__today-disc {
+    width: 132px;
+    height: 132px;
+    margin-bottom: 0.55rem;
+  }
+
+  .moon-cal__today-phase {
+    font-size: 1.15rem;
+  }
 }
 
 .moon-cal__back {
+  margin-top: 0.55rem;
   padding: 0.3rem 0.8rem;
   font-size: 0.76rem;
 }

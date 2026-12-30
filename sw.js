@@ -1,7 +1,7 @@
 const CACHE_PREFIX = 'seclusaweather-';
-const VERSION = 'v0.9.38';
+const VERSION = 'v0.9.39';
 const CACHE_NAME = CACHE_PREFIX + VERSION;
-const ASSET_VER = '0.9.38';
+const ASSET_VER = '0.9.39';
 
 function ownCache() {
   return caches.open(CACHE_NAME);
@@ -37,6 +37,7 @@ const CORE_ASSETS = [
   `./js/ui-outlook.js?v=${ASSET_VER}`,
   `./js/ui-layout.js?v=${ASSET_VER}`,
   `./js/ui-details.js?v=${ASSET_VER}`,
+  `./js/ui-cards.js?v=${ASSET_VER}`,
   `./js/ui-forecast.js?v=${ASSET_VER}`,
   `./js/ui-modal.js?v=${ASSET_VER}`,
   `./js/ui-chart.js?v=${ASSET_VER}`,

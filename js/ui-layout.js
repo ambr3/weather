@@ -2,16 +2,21 @@ Object.assign(UI, {
   SECTIONS: [
     ['hourly', 'Hourly Forecast'],
     ['forecast', 'Forecast'],
+    ['seasonal', 'Looking Ahead'],
     ['graphs', 'Graphs'],
     ['details', 'Details'],
     ['wind', 'Wind'],
+    ['waves', 'Waves & Swell'],
     ['sky', 'Sun & Moon'],
+    ['history', 'History'],
   ],
 
   // Stored as "hourly,-wind,..." where a leading minus hides the section.
   readSections(raw) {
     const known = this.SECTIONS.map(([id]) => id);
     const list = [];
+    // The previous default kept Looking Ahead near the bottom and History above it.
+    if (String(raw || '') === 'hourly,forecast,graphs,details,wind,waves,history,seasonal,sky') raw = '';
     for (const part of String(raw || '').split(',')) {
       const off = part.startsWith('-');
       const id = off ? part.slice(1) : part;

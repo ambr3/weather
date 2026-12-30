@@ -214,16 +214,11 @@ Object.assign(UI, {
     const pt = (a, r) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
     const dayLen = (day) => (day.allDay === 'above' ? reach : day.seconds > 0 ? 4 + (day.seconds / 86400) * (reach - 4) : 0);
 
-    let ticks = '';
     const rim = [];
     days.forEach((day, i) => {
       const a = this._daylightAngle(i, days.length);
       const len = dayLen(day);
       rim.push(pt(a, inner + Math.max(len, 1.5)));
-      if (!len) return;
-      const [x1, y1] = pt(a, inner);
-      const [x2, y2] = pt(a, inner + len);
-      ticks += `<line class="daylight__tick" data-daylight-tick="${i}" x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}"/>`;
     });
     const rimPath = `M${rim.map(([x, y]) => `${f(x)} ${f(y)}`).join('L')}Z`;
 
@@ -238,7 +233,7 @@ Object.assign(UI, {
 
     const todayMark = todayIdx < 0 ? '' : (() => {
       const a = this._daylightAngle(todayIdx, days.length);
-      const [x1, y1] = pt(a, inner - 7);
+      const [x1, y1] = pt(a, inner - 8);
       const [x2, y2] = pt(a, inner - 2);
       return `<line class="daylight__today" x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}"/>`;
     })();
@@ -299,15 +294,26 @@ Object.assign(UI, {
            aria-valuemin="1" aria-valuemax="${days.length}">
         <svg class="daylight__dial-svg" viewBox="0 0 320 320" aria-hidden="true" focusable="false">
           <defs>
-            <radialGradient id="dlDialFace" cx="50%" cy="42%" r="62%">
-              <stop offset="0" stop-color="#1a2233"/>
-              <stop offset="1" stop-color="#070b14"/>
+            <pattern id="dlDialStars" width="120" height="120" patternUnits="userSpaceOnUse">
+              <circle cx="18" cy="22" r="0.75" fill="rgba(255,255,255,0.5)"/>
+              <circle cx="54" cy="14" r="0.48" fill="rgba(255,255,255,0.32)"/>
+              <circle cx="92" cy="36" r="0.85" fill="rgba(255,244,220,0.55)"/>
+              <circle cx="28" cy="68" r="0.55" fill="rgba(210,226,255,0.38)"/>
+              <circle cx="71" cy="58" r="0.62" fill="rgba(255,255,255,0.4)"/>
+              <circle cx="104" cy="88" r="0.5" fill="rgba(255,255,255,0.3)"/>
+              <circle cx="46" cy="98" r="0.7" fill="rgba(255,255,255,0.42)"/>
+              <circle cx="86" cy="108" r="0.45" fill="rgba(255,255,255,0.28)"/>
+            </pattern>
+            <radialGradient id="dlDialStarFade" cx="50%" cy="50%" r="50%">
+              <stop offset="0.52" stop-color="#fff" stop-opacity="1"/>
+              <stop offset="0.86" stop-color="#fff" stop-opacity="0.35"/>
+              <stop offset="1" stop-color="#fff" stop-opacity="0"/>
             </radialGradient>
+            <mask id="dlDialStarMask">
+              <circle cx="160" cy="160" r="150" fill="url(#dlDialStarFade)"/>
+            </mask>
           </defs>
-          <circle cx="160" cy="160" r="138" fill="url(#dlDialFace)"/>
-          <circle class="daylight__orbit" cx="160" cy="160" r="136"/>
-          <circle class="daylight__hub" cx="160" cy="160" r="74"/>
-          ${ticks}
+          <circle class="daylight__stars" cx="160" cy="160" r="150" mask="url(#dlDialStarMask)"/>
           <path class="daylight__rim" d="${rimPath}"/>
           ${todayMark}
           ${months}
@@ -466,7 +472,6 @@ Object.assign(UI, {
     field('length').classList.toggle('is-polar', !!day.allDay);
     body.querySelector('.daylight__core-times').classList.toggle('hidden', !!day.allDay);
 
-    body.querySelectorAll('[data-daylight-tick]').forEach((tick) => tick.classList.toggle('is-picked', Number(tick.dataset.daylightTick) === state.sel));
     const month = Number(day.key.slice(5, 7)) - 1;
     body.querySelectorAll('[data-daylight-month]').forEach((el, k) => el.classList.toggle('is-active', k === month));
 

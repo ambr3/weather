@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="Seclusa Weather">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; child-src 'none'; connect-src 'self' https://api.open-meteo.com https://air-quality-api.open-meteo.com https://geocoding-api.open-meteo.com; img-src 'self'; font-src 'none'; style-src 'self'; script-src 'self'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; child-src 'none'; connect-src 'self' https://api.open-meteo.com https://air-quality-api.open-meteo.com https://geocoding-api.open-meteo.com https://marine-api.open-meteo.com https://archive-api.open-meteo.com https://seasonal-api.open-meteo.com; img-src 'self'; font-src 'none'; style-src 'self'; script-src 'self'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 
   <title>Seclusa Weather — Private Weather</title>
 
@@ -19,9 +19,9 @@
   <link rel="apple-touch-icon" href="assets/icons/pwa-192.png">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/pwa-192.png">
 
-  <link rel="stylesheet" href="seclusa-base.css?v=0.9.38">
-  <link rel="stylesheet" href="css/style.css?v=0.9.38">
-  <link rel="stylesheet" href="css/responsive.css?v=0.9.38">
+  <link rel="stylesheet" href="seclusa-base.css?v=0.9.39">
+  <link rel="stylesheet" href="css/style.css?v=0.9.39">
+  <link rel="stylesheet" href="css/responsive.css?v=0.9.39">
 </head>
 <body>
 
@@ -93,11 +93,11 @@
             </div>
             <button class="settings-help-btn" id="helpToggle" type="button" aria-expanded="false" aria-controls="instructions">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-              <span>How to use &amp; Erase data</span>
+              <span>How to Use &amp; Erase Data</span>
             </button>
             <button class="settings-help-btn" id="aboutToggle" type="button" aria-expanded="false" aria-controls="about">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-              <span>About &amp; privacy</span>
+              <span>About &amp; Privacy</span>
             </button>
             <button class="settings-help-btn" id="termsToggle" type="button" aria-expanded="false" aria-controls="terms">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h6"></path></svg>
@@ -153,13 +153,15 @@
     </section>
   </header>
 
-  <section class="instructions hidden" id="instructions" aria-label="How to use">
+  <section class="instructions hidden" id="instructions" aria-label="How to Use">
     <button class="instructions__close" id="helpClose" type="button" aria-label="Close instructions">&times;</button>
-    <h2 class="instructions__title">How to use Seclusa Weather</h2>
+    <h2 class="instructions__title">How to Use Seclusa Weather</h2>
     <ol class="instructions__list">
-      <li><strong>Search</strong> — submit a city name to Open-Meteo. If there are several matches, pick the right place. Its coordinates go to Open-Meteo for the forecast and air quality. The app never asks for your device location.</li>
+      <li><strong>Search</strong> — submit a city name to Open-Meteo. If there are several matches, pick the right place. Its coordinates go to Open-Meteo for the forecast, air quality, waves, history and the months ahead. The app never asks for your device location.</li>
       <li><strong>Saved places</strong> — tap the menu button at the left of the search bar to save the place you are viewing, switch to another saved place, or remove one. You can save up to 5.</li>
-      <li><strong>View the forecast</strong> — the top card shows the selected hour's details and the hourly strip (tap any hour for details). Below it are the 14&nbsp;day forecast (tap any day to expand), interactive graphs, details, wind compass, and Sun &amp; Moon.</li>
+      <li><strong>View the forecast</strong> — the top card shows the selected hour's details and the hourly strip (tap any hour for details). Below it are the 14&nbsp;day forecast (tap any day to expand), the months ahead, interactive graphs, details, wind compass, waves, Sun &amp; Moon, and history for this date.</li>
+      <li><strong>Waves &amp; Swell</strong> — this card uses the same place as the forecast. The coordinates are rounded to 2 decimal places, and Open-Meteo uses a nearby sea point. It shows waves, swell, and sea temperature, and it is not for navigation. If there is no wave height, including inland places, the card stays hidden.</li>
+      <li><strong>History</strong> — use the arrows to see earlier dates. Average shows the usual weather for that date. Open the year list to see one year’s high, low, and rain for that date.</li>
       <li><strong>Graphs</strong> — use the left menu to pick temperature, rain chance or solar. Use the right menu to switch between 2&nbsp;hours and 1, 7 or 14&nbsp;days. Rain chance over 2&nbsp;hours shows the rain expected every 15&nbsp;minutes. Hover or tap a graph to inspect it.</li>
       <li><strong>Sun &amp; Moon</strong> — swipe across the globe for daylight times through the year, then swipe again for the moon calendar. Use the arrows on the calendar to see the Moon's phase on each day of other months.</li>
       <li><strong>Settings</strong> — change units, open Sections to reorder or hide cards, open this guide, or opt in to automatic updates for the saved place while Weather is visible.</li>
@@ -177,13 +179,13 @@
   <section class="instructions hidden" id="about" aria-label="About Seclusa Weather">
     <button class="instructions__close" id="aboutClose" type="button" aria-label="Close about">&times;</button>
     <h2 class="instructions__title">About Seclusa Weather</h2>
-    <p class="instructions__note instructions__note--lead">Version 0.9.38 · <a href="https://github.com/ambr3/weather" target="_blank" rel="noopener noreferrer">Open source</a> under GPL-3.0</p>
+    <p class="instructions__note instructions__note--lead">Version 0.9.39 · <a href="https://github.com/ambr3/weather" target="_blank" rel="noopener noreferrer">Open source</a> under GPL-3.0</p>
     <ul class="instructions__list">
-      <li><strong>What leaves this device</strong> — typing sends nothing. Pressing Search sends the city name to Open-Meteo. When a place is chosen, picked from saved places or refreshed, its coordinates (rounded to 2 decimal places) go to Open-Meteo for weather, air quality and pollen. The weather request also includes your temperature and wind units. Changing units or reordering sections stays on this device.</li>
+      <li><strong>What leaves this device</strong> — typing sends nothing. Pressing Search sends the city name to Open-Meteo. When a place is chosen, picked from saved places or refreshed, its coordinates (rounded to 2 decimal places) go to Open-Meteo for weather, air quality, pollen, waves, history and the months ahead. The weather request also includes your temperature and wind units. Changing units or reordering sections stays on this device.</li>
       <li><strong>Auto-refresh</strong> — off by default. If you turn it on, Weather updates the last place about every 30 minutes while the app is visible, and when you open or return to it.</li>
       <li><strong>No tracking or permissions</strong> — no accounts, ads, analytics, cookies, or third-party scripts. Weather never asks for your device location (GPS), camera, microphone, or notifications. I do not receive anything about how you use Weather.</li>
-      <li><strong>Offline &amp; globe</strong> — the globe and its NASA maps are bundled in the app. Sun and Moon positions, daylight times and the moon calendar are calculated on your device.</li>
-      <li><strong>What stays on this device</strong> — the last place with its forecast and air quality, up to 5 saved places, and your settings, kept until you erase them. Erase them any time from How to use &amp; Erase data. This also clears other open Weather tabs and leaves other Seclusa apps untouched. A timestamp of when you erased stays behind so old data is not imported again.</li>
+      <li><strong>Offline &amp; Globe</strong> — the globe and its NASA maps are bundled in the app. Sun and Moon positions, daylight times and the moon calendar are calculated on your device.</li>
+      <li><strong>What stays on this device</strong> — the last place with its forecast and air quality, up to 5 saved places, and your settings, kept until you erase them. Erase them any time from How to Use &amp; Erase Data. This also clears other open Weather tabs and leaves other Seclusa apps untouched. A timestamp of when you erased stays behind so old data is not imported again.</li>
       <li><strong>Hosting</strong> — served as static files on GitHub Pages. GitHub may receive your IP address and browser details when loading the app. Open-Meteo receives your IP address with each search or forecast request and may keep logs for up to 90 days under its <a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener noreferrer">privacy terms</a>.</li>
       <li><strong>Inside other websites</strong> — GitHub Pages can’t send framing headers. If another site loads Weather in a box, Weather tries to blank itself. There is no login, and the only saved data is what is listed above.</li>
       <li><strong>Shared web address</strong> — all Seclusa web apps live on ambr3.github.io, so the browser keeps their saved data in one shared store. Each app uses its own labelled keys, but that labelling does not lock one app’s data away from another app on that address.</li>
@@ -200,7 +202,7 @@
       <li><strong>How Weather is made</strong> — I design and create open-source apps in my own time as a hobby, using AI coding tools. I review the code as well as I can, but it has not been independently security audited.</li>
       <li><strong>Not for safety decisions</strong> — forecasts, air quality, pollen, and Sun and Moon times may be late, incomplete or wrong. Weather is for everyday information only. Do not rely on it for emergencies, health decisions, navigation, aviation, sailing or anything else where safety depends on accurate information. Follow official weather warnings.</li>
       <li><strong>Outside services</strong> — Weather depends on Open-Meteo and GitHub Pages, which have their own terms and may limit access, change or become unavailable. Neither endorses Weather. Open-Meteo’s free service is for non-commercial use only.</li>
-      <li><strong>Your data</strong> — saved places and settings live only in your browser. They can be lost if browser data is cleared or the app fails. I do not keep a copy and cannot restore them. See About &amp; privacy for details.</li>
+      <li><strong>Your data</strong> — saved places and settings live only in your browser. They can be lost if browser data is cleared or the app fails. I do not keep a copy and cannot restore them. See About &amp; Privacy for details.</li>
       <li><strong>Open-source licence</strong> — the code is licensed under <a href="https://github.com/ambr3/weather/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">GPL-3.0</a>. These terms do not reduce any rights that licence gives you. Weather data and NASA imagery keep their own terms.</li>
       <li><strong>No warranty</strong> — Weather is provided free of charge, as it is. There is no guarantee that it will be free of errors, always available, secure against every threat, or suitable for a particular purpose. I may change, stop updating or remove it at any time.</li>
       <li><strong>UK and EU product rules</strong> — Weather is free and open-source software shared outside any business or commercial activity. I do not charge for it, show ads, sell support, or collect your personal data. On that basis it is intended to fall outside the <a href="https://eur-lex.europa.eu/eli/dir/2024/2853/oj" target="_blank" rel="noopener noreferrer">EU Product Liability Directive</a> (Article 2(2)) and the <a href="https://digital-strategy.ec.europa.eu/en/policies/cra-open-source" target="_blank" rel="noopener noreferrer">EU Cyber Resilience Act</a>. In the UK, the <a href="https://www.legislation.gov.uk/ukpga/1987/43/section/4" target="_blank" rel="noopener noreferrer">Consumer Protection Act 1987</a> (section 4(1)(c)) gives a defence for products supplied outside the course of a business and not with a view to profit. If you reuse this code in a commercial product, you are responsible for meeting the rules that apply to that product.</li>
@@ -257,6 +259,13 @@
         <div class="forecast-cards" id="forecastCards"></div>
       </section>
 
+      <section class="place-section hidden" id="seasonalSection" data-section="seasonal">
+        <div class="section-head">
+          <h2 class="section-title">Looking Ahead</h2>
+        </div>
+        <div class="detail-box place-card" id="seasonalCard"></div>
+      </section>
+
       <section class="chart-section" data-section="graphs">
         <div class="section-head hourly-chart-head hidden" id="hourlyChartHead">
           <h2 class="section-title">Graphs</h2>
@@ -280,6 +289,13 @@
         </div>
       </section>
 
+      <section class="place-section hidden" id="seaSection" data-section="waves">
+        <div class="section-head">
+          <h2 class="section-title">Waves &amp; Swell</h2>
+        </div>
+        <div class="detail-box place-card" id="seaCard"></div>
+      </section>
+
       <section class="earth-section hidden" id="earthArcSection" data-section="sky">
         <div class="section-head">
           <h2 class="section-title">Sun &amp; Moon</h2>
@@ -287,12 +303,19 @@
         <div class="earth-arc" id="earthArc" aria-label="Sun and moon path"></div>
       </section>
 
+      <section class="place-section hidden" id="historySection" data-section="history">
+        <div class="section-head">
+          <h2 class="section-title">History</h2>
+        </div>
+        <div class="detail-box place-card" id="historyCard"></div>
+      </section>
+
     </div>
   </main>
 
   <footer class="footer">
     <p>
-      Seclusa Weather v0.9.38 &mdash; No tracking. No ads. No cookies.
+      Seclusa Weather v0.9.39 &mdash; No tracking. No ads. No cookies.
       <br>
       Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a> &mdash; <a href="https://open-meteo.com/en/licence" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.
       <br>
@@ -309,23 +332,24 @@
     <button class="install-dismiss" id="installDismiss" type="button" aria-label="Dismiss">&times;</button>
   </div>
 
-  <script src="js/config.js?v=0.9.38"></script>
-  <script src="js/store.js?v=0.9.38"></script>
-  <script src="js/utils.js?v=0.9.38"></script>
-  <script src="js/icons.js?v=0.9.38"></script>
-  <script src="js/api.js?v=0.9.38"></script>
-  <script src="js/earth-sky.js?v=0.9.38"></script>
-  <script src="js/earth-globe.js?v=0.9.38"></script>
-  <script src="js/ui.js?v=0.9.38"></script>
-  <script src="js/ui-current.js?v=0.9.38"></script>
-  <script src="js/ui-daylight.js?v=0.9.38"></script>
-  <script src="js/ui-moon.js?v=0.9.38"></script>
-  <script src="js/ui-outlook.js?v=0.9.38"></script>
-  <script src="js/ui-layout.js?v=0.9.38"></script>
-  <script src="js/ui-details.js?v=0.9.38"></script>
-  <script src="js/ui-forecast.js?v=0.9.38"></script>
-  <script src="js/ui-modal.js?v=0.9.38"></script>
-  <script src="js/ui-chart.js?v=0.9.38"></script>
-  <script src="js/app.js?v=0.9.38"></script>
+  <script src="js/config.js?v=0.9.39"></script>
+  <script src="js/store.js?v=0.9.39"></script>
+  <script src="js/utils.js?v=0.9.39"></script>
+  <script src="js/icons.js?v=0.9.39"></script>
+  <script src="js/api.js?v=0.9.39"></script>
+  <script src="js/earth-sky.js?v=0.9.39"></script>
+  <script src="js/earth-globe.js?v=0.9.39"></script>
+  <script src="js/ui.js?v=0.9.39"></script>
+  <script src="js/ui-current.js?v=0.9.39"></script>
+  <script src="js/ui-daylight.js?v=0.9.39"></script>
+  <script src="js/ui-moon.js?v=0.9.39"></script>
+  <script src="js/ui-outlook.js?v=0.9.39"></script>
+  <script src="js/ui-layout.js?v=0.9.39"></script>
+  <script src="js/ui-details.js?v=0.9.39"></script>
+  <script src="js/ui-cards.js?v=0.9.39"></script>
+  <script src="js/ui-forecast.js?v=0.9.39"></script>
+  <script src="js/ui-modal.js?v=0.9.39"></script>
+  <script src="js/ui-chart.js?v=0.9.39"></script>
+  <script src="js/app.js?v=0.9.39"></script>
 </body>
 </html>

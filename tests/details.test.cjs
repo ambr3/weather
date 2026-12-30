@@ -97,7 +97,16 @@ test('The wind compass shows where the wind comes from', async () => {
   assert.equal(t('.weather-compass__wind-dir'), 'From SW');
   assert.equal(t('.weather-compass__gust'), 'Gusts 18 mph');
   assert.equal(c.querySelector('.weather-compass__needle').getAttribute('transform'), 'rotate(45 50 50)');
+  assert.equal(c.querySelector('.weather-compass__tail-light'), null);
+  assert.equal(c.querySelector('.weather-compass__tail-dark'), null);
+  assert.ok(c.querySelectorAll('.weather-compass__trail').length >= 1);
   assert.equal(c.querySelector('.weather-compass__svg').getAttribute('aria-label'), 'Wind from SW, blowing toward NE');
+  assert.equal(c.querySelector('#compassFace'), null);
+  assert.equal(c.querySelector('.weather-compass__star'), null);
+  assert.equal(c.querySelector('.weather-compass__flow'), null);
+  assert.equal([...c.querySelectorAll('.weather-compass__svg circle')].some((el) => (el.getAttribute('fill') || '').includes('compassFace')), false);
+  assert.equal(c.querySelector('.weather-compass__svg circle[r="49.3"]'), null);
+  assert.match(c.querySelector('.weather-compass__svg [fill="url(#compassBezel)"]').getAttribute('fill-rule'), /evenodd/);
   assert.deepEqual(c.querySelectorAll('.weather-compass__stat-value').map((s) => s.textContent.replace(/\s/g, ' ')),
     ['35 mph at 2 PM', '22 mph at 2 PM', '4 mph at 3 AM', 'From SW']);
 });

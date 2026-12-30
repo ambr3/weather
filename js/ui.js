@@ -336,11 +336,13 @@ const UI = {
     UI._compassGustLabel = gust != null ? `${gust} ${windUnit}` : '';
     const todayWind = this._todayWindStats(weatherData.hourly, windUnit);
     UI._compassTodayWind = todayWind;
+    UI._compassTrail = this._todayNeedleTrail(weatherData.hourly);
     if (lat != null && lon != null) {
-      this.renderWindCompass(UI._compassWindLabel, UI._compassWindDir, UI._compassGustLabel, todayWind);
+      this.renderWindCompass(UI._compassWindLabel, UI._compassWindDir, UI._compassGustLabel, todayWind, UI._compassTrail);
     } else {
       this.hideCompass();
     }
+    this.renderPlaceCards(units);
   },
 
   _todayDateKey(now = Date.now()) {
@@ -357,6 +359,19 @@ const UI = {
     // Directions that cancel have no prevailing wind. atan2(0, 0) is North.
     if (sx * sx + sy * sy < 1e-6) return null;
     return (Math.round(Math.atan2(sy, sx) * 180 / Math.PI) % 360 + 360) % 360;
+  },
+
+  _todayNeedleTrail(hourly) {
+    if (!hourly || !hourly.time || !hourly.wind_direction_10m) return [];
+    const prefix = this._todayDateKey() + 'T';
+    const heads = [];
+    for (let k = 0; k < hourly.time.length; k++) {
+      if (!String(hourly.time[k] || '').startsWith(prefix)) continue;
+      const d = hourly.wind_direction_10m[k];
+      if (d == null || !Number.isFinite(d)) continue;
+      heads.push((Math.round(d) + 180) % 360);
+    }
+    return heads;
   },
 
   _todayWindStats(hourly, windUnit) {

@@ -54,7 +54,7 @@ test('A faraway place shows its own current hour and day', async () => {
   assert.equal(a.UI._todayDateKey(), '2026-12-30');
   assert.equal(weekday(rows(a)[1]), 'Today');
   assert.equal(a.$('hourlyScroll').querySelector('.hourly-strip__tab').textContent, 'Today');
-  assert.equal(a.$('earthArc').querySelector('.earth-arc__clocks').textContent, 'No daylight-saving clock changes here.');
+  assert.match(a.$('earthArc').querySelector('.earth-arc__clocks').textContent, /No daylight-saving clock changes here\./);
 });
 
 test('An unknown time zone falls back to UTC for the sky', async () => {
@@ -73,7 +73,9 @@ test('The app moves on after sunset and after midnight', async () => {
   weather.hourly.precipitation_probability[20] = 70;
   const a = boot({ weather });
   await a.load();
-  assert.match(a.$('earthArc').querySelector('.earth-arc__clocks').textContent, /28 Mar 2027/);
+  assert.match(a.$('earthArc').querySelector('.earth-arc__clocks').textContent, /28 Mar/);
+  assert.match(a.$('earthArc').querySelector('.earth-arc__clocks').textContent, /2036/);
+  assert.equal(a.$('earthArc').querySelectorAll('.earth-arc__clock-row').length, 10);
   assert.equal(a.$('hourlyDetail').hasAttribute('data-night'), false);
 
   a.clock.now = Date.parse('2026-12-29T18:00:00Z');

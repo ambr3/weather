@@ -233,7 +233,7 @@ Object.assign(UI, {
     }
   },
 
-  renderWindCompass(windLabel, windDir, gustLabel, todayWind) {
+  renderWindCompass(windLabel, windDir, gustLabel, todayWind, trail) {
     const container = this.$('compassContainer');
     const section = this.$('compassSection');
     const windSec = this.$('windSection');
@@ -270,21 +270,6 @@ Object.assign(UI, {
       );
     }
 
-    // Faceted compass rose: small points sit behind the eight main points.
-    const rosePoint = (d, length, width, kind) => {
-      const tip = point(d, length);
-      const left = point(d - 90, width);
-      const right = point(d + 90, width);
-      return `<g class="weather-compass__star weather-compass__star--${kind}">` +
-        `<polygon class="weather-compass__facet-light" points="50,50 ${left} ${tip}"/>` +
-        `<polygon class="weather-compass__facet-dark" points="50,50 ${tip} ${right}"/>` +
-        `</g>`;
-    };
-    const rose = [];
-    for (let d = 22.5; d < 360; d += 45) rose.push(rosePoint(d, 19, 3.2, 'minor'));
-    for (let d = 45; d < 360; d += 90) rose.push(rosePoint(d, 25, 4.8, 'middle'));
-    for (let d = 0; d < 360; d += 90) rose.push(rosePoint(d, 32.5, 6.4, 'major'));
-
     const cardinals = [0, 45, 90, 135, 180, 225, 270, 315].map((d) => {
       const r = (d * Math.PI) / 180;
       const major = d % 90 === 0;
@@ -297,22 +282,13 @@ Object.assign(UI, {
         ` font-size="${north ? 7.6 : major ? 6.6 : 3.9}" font-weight="${north ? 800 : major ? 700 : 600}">${label}</text>`;
     }).join('');
 
-    const windFlow = dirDeg != null
-      ? `<g transform="rotate(${toDeg} 50 50)" clip-path="url(#compassClip)" aria-hidden="true">
-           <path class="weather-compass__flow" d="M29 80 C21 65 34 57 29 43 C26 34 28 25 33 17"/>
-           <path class="weather-compass__flow" d="M24 66 C19 57 24 51 23 43"/>
-           <path class="weather-compass__flow" d="M71 80 C63 65 76 57 71 43 C68 34 70 25 75 17"/>
-           <path class="weather-compass__flow" d="M77 66 C72 57 77 51 76 43"/>
-         </g>`
-      : '';
+    const trailMarks = Array.isArray(trail) ? trail.filter((deg) => Number.isFinite(deg)).map((deg) => {
+      const [x, y] = point(deg, 42.2).split(',');
+      return `<circle class="weather-compass__trail" cx="${x}" cy="${y}" r="0.85"/>`;
+    }).join('') : '';
 
     const arrow = dirDeg != null
-      ? `<g transform="rotate(${toDeg} 50 50)">
-           <path class="weather-compass__bearing" d="M${point(-9, 45.3)} A45.3 45.3 0 0 1 ${point(9, 45.3)}"/>
-         </g>
-         <g class="weather-compass__needle" transform="rotate(${toDeg} 50 50)">
-           <polygon class="weather-compass__tail-light" points="50,50 46.8,50 50,72"/>
-           <polygon class="weather-compass__tail-dark" points="50,50 50,72 53.2,50"/>
+      ? `<g class="weather-compass__needle" transform="rotate(${toDeg} 50 50)">
            <polygon class="weather-compass__shaft-light" points="50,27 47.8,50 50,50"/>
            <polygon class="weather-compass__shaft-dark" points="50,27 50,50 52.2,50"/>
            <polygon class="weather-compass__head" points="50,18 50,30 44,33.2"/>
@@ -340,11 +316,6 @@ Object.assign(UI, {
           <svg viewBox="0 0 100 100" class="weather-compass__svg" role="img"
                aria-label="${dirDeg != null ? this._esc(`Wind from ${fromDir}, blowing toward ${toDir}`) : 'Wind direction not available'}">
             <defs>
-              <radialGradient id="compassFace" cx="38%" cy="30%" r="75%">
-                <stop offset="0%" class="weather-compass__face-1"/>
-                <stop offset="55%" class="weather-compass__face-2"/>
-                <stop offset="100%" class="weather-compass__face-3"/>
-              </radialGradient>
               <linearGradient id="compassBezel" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0%" stop-color="#f6d3a4"/>
                 <stop offset="16%" stop-color="#b8753d"/>
@@ -354,53 +325,22 @@ Object.assign(UI, {
                 <stop offset="78%" stop-color="#9d5b2e"/>
                 <stop offset="100%" stop-color="#d99a5c"/>
               </linearGradient>
-              <linearGradient id="compassInnerRim" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#000" stop-opacity="0.65"/>
-                <stop offset="100%" stop-color="#000" stop-opacity="0.15"/>
-              </linearGradient>
-              <radialGradient id="compassShade" cx="50%" cy="50%" r="50%">
-                <stop offset="72%" stop-color="#000" stop-opacity="0"/>
-                <stop offset="100%" class="weather-compass__shade"/>
-              </radialGradient>
-              <linearGradient id="compassGlass" x1="0" y1="0" x2="0.3" y2="1">
-                <stop offset="0%" stop-color="#fff" stop-opacity="0.13"/>
-                <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
-              </linearGradient>
-              <linearGradient id="compassFlow" gradientUnits="userSpaceOnUse" x1="0" y1="90" x2="0" y2="10">
-                <stop offset="0%" stop-color="#e08a3c" stop-opacity="0"/>
-                <stop offset="35%" stop-color="#e08a3c" stop-opacity="0.32"/>
-                <stop offset="75%" stop-color="#e8a15e" stop-opacity="0.55"/>
-                <stop offset="100%" stop-color="#e08a3c" stop-opacity="0"/>
-              </linearGradient>
               <radialGradient id="compassPivot" cx="35%" cy="28%" r="75%">
                 <stop offset="0%" stop-color="#fff0d5"/>
                 <stop offset="35%" stop-color="#efb77c"/>
                 <stop offset="70%" stop-color="#c77c3d"/>
                 <stop offset="100%" stop-color="#70401f"/>
               </radialGradient>
-              <linearGradient id="compassRoseLight" gradientUnits="userSpaceOnUse" x1="20" y1="18" x2="80" y2="82">
-                <stop offset="0%" class="weather-compass__rose-light-1"/>
-                <stop offset="100%" class="weather-compass__rose-light-2"/>
-              </linearGradient>
-              <clipPath id="compassClip"><circle cx="50" cy="50" r="32.8"/></clipPath>
             </defs>
-            <circle cx="50" cy="50" r="49.7" fill="#49301f"/>
-            <circle cx="50" cy="50" r="49.3" fill="url(#compassBezel)"/>
+            <circle cx="50" cy="50" r="49.5" fill="none" stroke="#49301f" stroke-width="0.4"/>
+            <path fill="url(#compassBezel)" fill-rule="evenodd" d="M50,0.7 A49.3,49.3 0 1 1 49.99,0.7 Z M50,4.3 A45.7,45.7 0 1 0 50.01,4.3 Z"/>
             <path d="${knurling}" fill="none" stroke="#4b2c18" stroke-opacity="0.48" stroke-width="0.38"/>
             <circle cx="50" cy="50" r="47.1" fill="none" stroke="#ffe2bb" stroke-opacity="0.65" stroke-width="0.3"/>
-            <circle cx="50" cy="50" r="46.5" fill="url(#compassInnerRim)" stroke="#5e3b23" stroke-width="0.4"/>
-            <circle cx="50" cy="50" r="45.7" fill="url(#compassFace)"/>
-            <circle cx="50" cy="50" r="45.7" fill="url(#compassShade)"/>
-            <circle class="weather-compass__ring" cx="50" cy="50" r="41.4" fill="none"/>
-            <circle class="weather-compass__ring" cx="50" cy="50" r="33.3" fill="none"/>
-            <circle class="weather-compass__ring weather-compass__ring--fine" cx="50" cy="50" r="32.5" fill="none"/>
-            <circle class="weather-compass__ring weather-compass__ring--fine" cx="50" cy="50" r="22" fill="none"/>
+            <circle cx="50" cy="50" r="46.5" fill="none" stroke="#5e3b23" stroke-width="0.4"/>
             ${ticks.join('')}
-            <g aria-hidden="true">${rose.join('')}</g>
-            ${windFlow}
+            ${trailMarks}
             ${arrow}
             ${cardinals}
-            <path d="M9 33 C17 10 36 4.5 50 4.5 C68 4.5 84 14 91 33 C73 17 29 17 9 33Z" fill="url(#compassGlass)" pointer-events="none"/>
             <polygon class="weather-compass__north" points="50,0.8 52.3,5.5 50,4.5 47.7,5.5"/>
             <circle cx="50" cy="50" r="4.4" fill="#000" opacity="0.22"/>
             <circle cx="50" cy="49.7" r="3.9" fill="url(#compassPivot)" stroke="#75451f" stroke-width="0.4"/>

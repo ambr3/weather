@@ -114,4 +114,133 @@ const API = {
     return this.fetchJSON(`${CONFIG.AIR_QUALITY_BASE}/v1/air-quality?${params.join('&')}`, signal);
   },
 
+  _num(v) {
+    return typeof v === 'number' && Number.isFinite(v) ? v : null;
+  },
+
+  _day(v) {
+    return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+  },
+
+  async getMarine(lat, lon, signal) {
+    if (!this._validCoords(lat, lon)) throw new Error('Invalid location coordinates.');
+    const params = [
+      `latitude=${this._roundCoord(lat)}`,
+      `longitude=${this._roundCoord(lon)}`,
+      'current=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,sea_surface_temperature',
+      'timezone=auto',
+      'cell_selection=sea',
+    ];
+    const data = await this.fetchJSON(`${CONFIG.MARINE_BASE}/v1/marine?${params.join('&')}`, signal);
+    const c = data && data.current;
+    const wave = this._num(c && c.wave_height);
+    if (wave == null) return null;
+    return {
+      wave,
+      waveDir: this._num(c.wave_direction),
+      wavePeriod: this._num(c.wave_period),
+      swell: this._num(c.swell_wave_height),
+      swellDir: this._num(c.swell_wave_direction),
+      swellPeriod: this._num(c.swell_wave_period),
+      seaTemp: this._num(c.sea_surface_temperature),
+    };
+  },
+
+  async getHistory(lat, lon, signal) {
+    if (!this._validCoords(lat, lon)) throw new Error('Invalid location coordinates.');
+    const end = new Date(Date.now() - 6 * 86400000);
+    const endKey = end.toISOString().slice(0, 10);
+    const startKey = `${end.getUTCFullYear() - 15}-01-01`;
+    const params = [
+      `latitude=${this._roundCoord(lat)}`,
+      `longitude=${this._roundCoord(lon)}`,
+      `start_date=${startKey}`,
+      `end_date=${endKey}`,
+      'daily=temperature_2m_max,temperature_2m_min,precipitation_sum',
+      'timezone=auto',
+      'models=era5',
+    ];
+    const data = await this.fetchJSON(`${CONFIG.ARCHIVE_BASE}/v1/archive?${params.join('&')}`, signal);
+    return this._summarizeHistory(data);
+  },
+
+  _summarizeHistory(data) {
+    const daily = data && data.daily;
+    if (!daily || !Array.isArray(daily.time) || daily.time.length < 300 || daily.time.length > 8000) return null;
+    const tz = typeof data.timezone === 'string' ? data.timezone : 'UTC';
+    let today;
+    try {
+      today = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    } catch {
+      today = new Date().toISOString().slice(0, 10);
+    }
+    if (!this._day(today)) return null;
+    const buckets = new Map();
+    for (let i = 0; i < daily.time.length; i++) {
+      const day = this._day(daily.time[i]);
+      if (!day || day >= today) continue;
+      const high = this._num(daily.temperature_2m_max && daily.temperature_2m_max[i]);
+      const low = this._num(daily.temperature_2m_min && daily.temperature_2m_min[i]);
+      const rain = this._num(daily.precipitation_sum && daily.precipitation_sum[i]);
+      if (high == null || low == null) continue;
+      const key = day.slice(5);
+      if (!buckets.has(key)) buckets.set(key, { highs: [], lows: [], wet: 0, years: [], seen: [], last: null, lastDay: '' });
+      const bucket = buckets.get(key);
+      const year = Number(day.slice(0, 4));
+      const tenth = (n) => Math.round(n * 10) / 10;
+      bucket.highs.push(high);
+      bucket.lows.push(low);
+      bucket.years.push(year);
+      bucket.seen.push([year, tenth(high), tenth(low), rain == null ? null : tenth(rain)]);
+      if (rain != null && rain >= 1) bucket.wet += 1;
+      if (day > bucket.lastDay) {
+        bucket.lastDay = day;
+        bucket.last = { high, low, rain };
+      }
+    }
+    const mean = (list) => list.reduce((sum, n) => sum + n, 0) / list.length;
+    const days = {};
+    for (const [key, bucket] of buckets) {
+      if (bucket.highs.length < 8) continue;
+      days[key] = {
+        years: bucket.highs.length,
+        from: Math.min(...bucket.years),
+        to: Math.max(...bucket.years),
+        high: mean(bucket.highs),
+        low: mean(bucket.lows),
+        wet: bucket.wet,
+        last: bucket.last,
+        seen: bucket.seen,
+      };
+    }
+    const current = days[today.slice(5)];
+    if (!current) return null;
+    return { ...current, day: today, days };
+  },
+
+  async getSeasonal(lat, lon, signal) {
+    if (!this._validCoords(lat, lon)) throw new Error('Invalid location coordinates.');
+    const params = [
+      `latitude=${this._roundCoord(lat)}`,
+      `longitude=${this._roundCoord(lon)}`,
+      'weekly=temperature_2m_anomaly,precipitation_anomaly',
+      'monthly=temperature_2m_anomaly,precipitation_anomaly',
+      'forecast_days=150',
+      'timezone=auto',
+    ];
+    const data = await this.fetchJSON(`${CONFIG.SEASONAL_BASE}/v1/seasonal?${params.join('&')}`, signal);
+    const rows = (block, cap) => {
+      if (!block || !Array.isArray(block.time) || block.time.length > cap) return [];
+      return block.time.map((time, i) => ({
+        time: this._day(time),
+        temp: this._num(block.temperature_2m_anomaly && block.temperature_2m_anomaly[i]),
+        rain: this._num(block.precipitation_anomaly && block.precipitation_anomaly[i]),
+      })).filter((row) => row.time && (row.temp != null || row.rain != null));
+    };
+    const weeks = rows(data && data.weekly, 30).slice(0, 6);
+    const months = rows(data && data.monthly, 12).slice(0, 5);
+    if (!weeks.length && !months.length) return null;
+    return { weeks, months };
+  },
+
 };

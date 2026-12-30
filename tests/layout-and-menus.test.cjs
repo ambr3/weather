@@ -6,15 +6,20 @@ const order = (a) => a.$('weatherContent').querySelectorAll('[data-section]').ma
 const section = (a, id) => a.$('weatherContent').querySelector(`[data-section="${id}"]`);
 const toggle = (a, id) => a.$('sectionsList').querySelector(`[data-section-toggle="${id}"]`);
 const move = (a, id, by) => a.$('sectionsList').querySelector(`[data-section-id="${id}"][data-section-move="${by}"]`);
-const DEFAULT = ['hourly', 'forecast', 'graphs', 'details', 'wind', 'sky'];
+const DEFAULT = ['hourly', 'forecast', 'seasonal', 'graphs', 'details', 'wind', 'waves', 'sky', 'history'];
 
 test('Sections start in the default order', () => {
   const a = boot();
   assert.deepEqual(order(a), DEFAULT);
   assert.equal(move(a, 'hourly', -1).disabled, true);
-  assert.equal(move(a, 'sky', 1).disabled, true);
+  assert.equal(move(a, 'history', 1).disabled, true);
   a.$('sectionsToggle').fire('click');
   assert.equal(a.shown('sectionsList'), true);
+});
+
+test('The old default section order moves to the new default', () => {
+  const a = boot({ storage: new Map([['seclusa.weather.sections', 'hourly,forecast,graphs,details,wind,waves,history,seasonal,sky']]) });
+  assert.deepEqual(order(a), DEFAULT);
 });
 
 test('Sections can be moved and hidden, and the layout is remembered', async () => {
@@ -23,7 +28,7 @@ test('Sections can be moved and hidden, and the layout is remembered', async () 
   const calls = a.net.calls.length;
   move(a, 'sky', -1).fire('click');
   toggle(a, 'graphs').fire('click');
-  assert.deepEqual(order(a), ['hourly', 'forecast', 'graphs', 'details', 'sky', 'wind']);
+  assert.deepEqual(order(a), ['hourly', 'forecast', 'seasonal', 'graphs', 'details', 'wind', 'sky', 'waves', 'history']);
   assert.ok(section(a, 'graphs').classList.contains('section--off'));
   assert.equal(toggle(a, 'graphs').textContent, 'Off');
   assert.equal(a.doc.activeElement, toggle(a, 'graphs'));
@@ -47,7 +52,7 @@ test('At least one section always stays on', () => {
 
 test('Old or repeated section names are cleaned up', () => {
   const { UI } = boot();
-  assert.equal(UI.writeSections(UI.readSections('wind,outlook,-wind,sky')), 'wind,sky,hourly,forecast,graphs,details');
+  assert.equal(UI.writeSections(UI.readSections('wind,outlook,-wind,sky')), 'wind,sky,hourly,forecast,seasonal,graphs,details,waves,history');
 });
 
 test('Hiding the hourly card moves the updated time to the search bar', async () => {
@@ -129,6 +134,14 @@ test('Settings opens and closes', () => {
   btn.fire('click');
   btn.fire('keydown', { key: 'Escape' });
   assert.equal(a.shown('settingsDropdown'), false);
+});
+
+test('How to use explains the waves card', () => {
+  const { $ } = boot();
+  assert.match($('instructions').textContent, /same place as the forecast/);
+  assert.match($('instructions').textContent, /nearby sea point/);
+  assert.match($('instructions').textContent, /inland places, the card stays hidden/);
+  assert.match($('instructions').textContent, /Open the year list/);
 });
 
 test('How to use, About and Terms open one at a time', () => {

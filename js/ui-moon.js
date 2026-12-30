@@ -100,22 +100,57 @@ Object.assign(UI, {
       }).sort((a, b) => (a.ms ?? Infinity) - (b.ms ?? Infinity));
     }
 
+    const [dayStart, dayEnd] = arc.calendar.bounds(arc.dayKey);
+    const moonToday = EarthSky.events(dayStart, dayEnd, (ms) => EarthSky.at(ms, arc.lat, arc.lon).moon.horizon);
+    const moonTimes = (values) => values.length ? values.map((ms) => (
+      Utils.formatTimeCompact(new Date(Math.min(dayEnd - 1, Math.round(ms / 60000) * 60000)), arc.tz)
+    )).join(' · ') : 'None today';
+    const rise = moonToday.allDay
+      ? ''
+      : `<div class="moon-cal__fact"><strong>${this._esc(moonTimes(moonToday.rises))}</strong><span>Moonrise</span></div>`;
+    const set = moonToday.allDay
+      ? ''
+      : `<div class="moon-cal__fact"><strong>${this._esc(moonTimes(moonToday.sets))}</strong><span>Moonset</span></div>`;
+    const nextNew = state.next.find((p) => p.name === 'Next new moon');
+    const nextFull = state.next.find((p) => p.name === 'Next full moon');
+    const nextFact = (p) => p
+      ? `<div class="moon-cal__fact moon-cal__fact--next"><span>${p.name}</span><strong>${p.text}</strong></div>`
+      : '';
     const title = first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
     const step = (by, label, d) => `<button type="button" class="daylight__step" data-moon-step="${by}" aria-label="${label}" aria-disabled="${Math.abs(state.offset + by) > 24}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${d}"/></svg>
       </button>`;
+    const now = this._clockNow || Date.now();
+    const todaySky = EarthSky.at(now, arc.lat, arc.lon);
+    const lit = Math.round(Math.max(0, Math.min(1, todaySky.moonIllumination)) * 100);
+    const phase = Utils.getMoonPhaseName(todaySky.cycle);
+    const moonHorizon = todaySky.moon.horizon >= 0 ? 'Above horizon' : 'Below horizon';
     panel.innerHTML = `
       <svg class="moon-cal__defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><clipPath id="moonCalDisc"><circle cx="50" cy="50" r="34"/></clipPath></defs></svg>
-      <div class="moon-cal__head">
-        ${step(-1, 'Previous month', 'M15 18l-6-6 6-6')}
-        <strong class="moon-cal__title" aria-live="polite">${title}</strong>
-        ${step(1, 'Next month', 'M9 18l6-6-6-6')}
-      </div>
-      <div class="moon-cal__grid" role="list" aria-label="Moon phases for ${title}">${cells}</div>
-      <div class="moon-cal__foot">
-        ${state.offset
-          ? '<button type="button" class="daylight__back moon-cal__back" data-moon-step="0">Back to this month</button>'
-          : state.next.map((p) => `<div><span>${p.name}</span><strong>${p.text}</strong></div>`).join('')}
+      <aside class="moon-cal__today" aria-label="Today's moon: ${this._esc(phase)}, ${lit}% lit">
+        <div class="moon-cal__today-side moon-cal__today-side--left">
+          ${rise}
+          ${nextFact(nextNew)}
+        </div>
+        <div class="moon-cal__today-main">
+          <div class="moon-cal__today-disc">${this._moonIcon('Today', todaySky, southern)}</div>
+          <p class="moon-cal__today-kicker">Today</p>
+          <strong class="moon-cal__today-phase" data-earth-field="phase">${this._esc(phase)}</strong>
+          <span class="moon-cal__today-lit"><span data-earth-field="lit">${lit}% lit</span> · <span data-earth-field="moon">${moonHorizon}</span></span>
+          ${state.offset ? '<button type="button" class="daylight__back moon-cal__back" data-moon-step="0">Back to this month</button>' : ''}
+        </div>
+        <div class="moon-cal__today-side moon-cal__today-side--right">
+          ${set}
+          ${nextFact(nextFull)}
+        </div>
+      </aside>
+      <div class="moon-cal__month">
+        <div class="moon-cal__head">
+          ${step(-1, 'Previous month', 'M15 18l-6-6 6-6')}
+          <strong class="moon-cal__title" aria-live="polite">${title}</strong>
+          ${step(1, 'Next month', 'M9 18l6-6-6-6')}
+        </div>
+        <div class="moon-cal__grid" role="list" aria-label="Moon phases for ${title}">${cells}</div>
       </div>`;
     this._syncEarthPageHeight();
   },
