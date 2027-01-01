@@ -77,11 +77,15 @@ test('The app moves on after sunset and after midnight', async () => {
   assert.match(a.$('earthArc').querySelector('.earth-arc__clocks').textContent, /2036/);
   assert.equal(a.$('earthArc').querySelectorAll('.earth-arc__clock-row').length, 10);
   assert.equal(a.$('hourlyDetail').hasAttribute('data-night'), false);
+  assert.equal(a.doc.documentElement.getAttribute('data-orbit-when'), 'day');
+  assert.equal(a.$('orbitSky').hidden, false);
 
   a.clock.now = Date.parse('2026-12-29T18:00:00Z');
   a.UI.updateLiveClock();
   assert.equal(a.$('hourlyDetail').hasAttribute('data-night'), true);
   assert.equal(a.UI._arc.isDay, 0);
+  assert.equal(a.doc.documentElement.getAttribute('data-orbit-when'), 'night');
+  assert.match(a.$('orbitSkyMoonLitPath').getAttribute('d'), /^M50 4 A46 46 /);
   assert.match(a.$('detailGrid').textContent, /70% chance tonight/);
   assert.equal(rows(a)[0].querySelector('.forecast-card__chance-num').textContent, '70%');
 

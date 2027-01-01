@@ -38,7 +38,7 @@ test('Tapping Pressure switches its unit and remembers it', async () => {
   assert.equal(box(a, 'Pressure').value, '1012 hPa');
   a.$('pressureBox').fire('click');
   assert.equal(box(a, 'Pressure').value, '29.88 inHg');
-  assert.match(a.$('hourlyDetail').textContent, /29\.88 inHg/);
+  assert.doesNotMatch(a.$('hourlyDetail').textContent, /29\.88 inHg|1012 hPa/);
   assert.equal(a.Store.getSettings().pressUnit, 'inHg');
   a.$('pressureBox').fire('keydown', { key: 'Enter' });
   assert.equal(box(a, 'Pressure').value, '1012 hPa');

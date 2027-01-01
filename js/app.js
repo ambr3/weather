@@ -20,6 +20,7 @@ const App = {
     return ['2h', '1d', '7d', '14d'].includes(r) ? r : '1d';
   })(),
   autoRefresh: Utils.safeGet('autoRefresh', false) === true,
+  dim: 100,
   sections: [],
   places: [],
   lastCity: (() => {
@@ -76,6 +77,7 @@ const App = {
     this.$('searchDropdown').replaceChildren();
     UI.syncSearchChrome();
     this.autoRefresh = false;
+    this._applyDim(100, false);
     this.units = CONFIG.DEFAULT_UNITS;
     this.windUnit = CONFIG.DEFAULT_WIND_UNIT;
     this.visUnit = CONFIG.DEFAULT_VIS_UNIT;
@@ -98,6 +100,30 @@ const App = {
     button.textContent = this.autoRefresh ? 'On' : 'Off';
   },
 
+  _clampDim(value) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return 100;
+    return Math.max(40, Math.min(100, Math.round(n)));
+  },
+
+  _applyDim(value, save) {
+    const dim = this._clampDim(value);
+    this.dim = dim;
+    document.documentElement.dataset.dim = String(dim);
+    const slider = this.$('dimSlider');
+    if (slider) {
+      slider.value = String(dim);
+      slider.setAttribute('aria-valuenow', String(dim));
+      slider.setAttribute('aria-valuetext', dim === 100 ? 'Full brightness' : `Dimmed to ${dim}%`);
+    }
+    if (dim >= 100) {
+      Utils.dynCSS.del('dim');
+    } else {
+      Utils.dynCSS.set('dim', `html[data-theme="dark"][data-bg="orbit"]{--font-keep:${dim}%}`);
+    }
+    if (save) Utils.safeSet('dim', dim);
+  },
+
 
   init() {
     // Best-effort anti-framing on hosts without a frame-ancestors header.
@@ -113,6 +139,7 @@ const App = {
     UI.setVisLabel(this.visUnit);
     UI.setPressUnit(this.pressUnit);
     this._syncRefreshSetting();
+    this._applyDim(Utils.safeGet('dim', 100), false);
     this._initLayout();
 
     window.__onFirstRender = () => this.dismissSplash();
@@ -200,6 +227,11 @@ const App = {
       this.rerenderLocal();
     });
 
+    this.$('dimSlider').addEventListener('input', () => {
+      if (this._checkErased()) return;
+      this._applyDim(this.$('dimSlider').value, true);
+    });
+
     this.$('autoRefreshToggle').addEventListener('click', () => {
       this._checkErased();
       this.autoRefresh = !this.autoRefresh;
@@ -214,9 +246,13 @@ const App = {
       }
     });
 
-    this.$('settingsMenuBtn').addEventListener('click', (e) => {
+    this.$('placesBtn').addEventListener('click', (e) => {
       e.stopPropagation();
+      if (this._checkErased()) return;
       this.toggleSettingsMenu();
+      if (e.detail === 0 && !this.$('settingsDropdown').classList.contains('hidden')) {
+        this.$('settingsDropdown').querySelector('button')?.focus();
+      }
     });
 
     UI.setChartMode(this.chartMode);
@@ -266,6 +302,7 @@ const App = {
       if (e.key === window.Store?.settingsKey) {
         this.autoRefresh = Utils.safeGet('autoRefresh', false) === true;
         this._syncRefreshSetting();
+        this._applyDim(Utils.safeGet('dim', 100), false);
         const sections = UI.readSections(Utils.safeGet('sections', ''));
         if (UI.writeSections(sections) !== UI.writeSections(this.sections)) this._setSections(sections, false);
         if (this.autoRefresh) this.startAutoRefresh();
@@ -321,12 +358,10 @@ const App = {
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        if (!this.$('savedPlaces').classList.contains('hidden')) {
-          UI.setPlacesOpen(false);
-          this.$('placesBtn').focus();
-        }
+        const menuOpen = !this.$('settingsDropdown').classList.contains('hidden');
         this.hideDropdown();
         this.closeSettingsMenu();
+        if (menuOpen) this.$('placesBtn').focus();
         this.toggleInstructions(false);
         this.toggleInstructions(false, 'about');
         this.toggleInstructions(false, 'terms');
@@ -396,6 +431,11 @@ const App = {
     if (navigator.onLine && Number.isFinite(this.lastLat) && Number.isFinite(this.lastLon)) {
       this.startAutoRefresh();
       this.refreshSilently();
+      // Cached weather can paint first. History still needs a live fetch so
+      // recent days pick up this year's rain and temperature.
+      if (this._last && !this.autoRefresh) {
+        this._loadPlaceCards(this.lastLat, this.lastLon, this._weatherSeq);
+      }
     }
 
     if (!this._last) {
@@ -449,20 +489,7 @@ const App = {
     this.places = this._loadPlaces();
     const menu = this.$('savedPlaces');
     const toggle = this.$('placesBtn');
-    toggle.addEventListener('click', (e) => {
-      if (this._checkErased()) return;
-      const open = menu.classList.contains('hidden');
-      if (open) {
-        this.hideDropdown();
-        this.closeSettingsMenu();
-      }
-      UI.setPlacesOpen(open);
-      if (open && e.detail === 0) menu.querySelector('button')?.focus();
-    });
-    document.addEventListener('click', (e) => {
-      if (!e.target.closest('#savedPlaces, #placesBtn')) UI.setPlacesOpen(false);
-    });
-    this.$('searchInput').addEventListener('focus', () => UI.setPlacesOpen(false));
+    this.$('searchInput').addEventListener('focus', () => this.closeSettingsMenu());
     menu.addEventListener('click', (e) => {
       e.stopPropagation();
       const btn = e.target.closest('button');
@@ -479,7 +506,7 @@ const App = {
       } else if (btn.dataset.place != null) {
         const p = this.places[Number(btn.dataset.place)];
         const cur = this._currentPlace();
-        UI.setPlacesOpen(false);
+        this.closeSettingsMenu();
         if (e.detail === 0) toggle.focus();
         if (!p || (cur && cur.lat === p.lat && cur.lon === p.lon)) return;
         this._searchSeq += 1;
@@ -925,6 +952,8 @@ const App = {
       UI._historyDay = null;
       UI._historyYear = null;
       UI._historyYearOpen = false;
+      UI._historyDateOpen = false;
+      UI._historyCalMonth = null;
       UI.hidePlaceCards();
     }
     if (!(soft && alreadyShowing)) UI.showLoading();
@@ -1036,12 +1065,15 @@ const App = {
   },
 
   async _loadPlaceCards(lat, lon, seq) {
-    const [sea, history, seasonal] = await Promise.all([
+    const [nextSea, nextHistory, nextSeasonal] = await Promise.all([
       this._sectionOn('waves') ? API.getMarine(lat, lon, this._network.signal).catch(() => null) : Promise.resolve(UI._lastSea || null),
       this._sectionOn('history') ? API.getHistory(lat, lon, this._network.signal).catch(() => null) : Promise.resolve(UI._lastHistory || null),
       this._sectionOn('seasonal') ? API.getSeasonal(lat, lon, this._network.signal).catch(() => null) : Promise.resolve(UI._lastSeasonal || null),
     ]);
     if (this._checkErased() || seq !== this._weatherSeq) return;
+    const sea = nextSea || UI._lastSea || null;
+    const history = nextHistory || UI._lastHistory || null;
+    const seasonal = nextSeasonal || UI._lastSeasonal || null;
     UI.renderSeaCard(sea, this.units);
     UI.renderHistoryCard(history, this.units);
     UI.renderSeasonalCard(seasonal, this.units);
@@ -1082,18 +1114,16 @@ const App = {
     panel.classList.toggle('hidden', !open);
     this.$(btnId).setAttribute('aria-expanded', String(open));
     if (open) this.$(closeId).focus();
-    else if (hadFocus) this.$('settingsMenuBtn').focus();
+    else if (hadFocus) this.$('placesBtn').focus();
   },
 
   toggleSettingsMenu() {
     this.hideDropdown();
     const dd = this.$('settingsDropdown');
-    const btn = this.$('settingsMenuBtn');
     if (!dd) return;
     const open = dd.classList.contains('hidden');
     if (open) this._setSectionsOpen(false);
-    dd.classList.toggle('hidden', !open);
-    if (btn) btn.setAttribute('aria-expanded', String(open));
+    UI.setPlacesOpen(open);
   },
 
   _setSectionsOpen(open) {
@@ -1102,10 +1132,7 @@ const App = {
   },
 
   closeSettingsMenu() {
-    const dd = this.$('settingsDropdown');
-    const btn = this.$('settingsMenuBtn');
-    if (dd) dd.classList.add('hidden');
-    if (btn) btn.setAttribute('aria-expanded', 'false');
+    UI.setPlacesOpen(false);
   },
 };
 

@@ -55,8 +55,6 @@ Object.assign(UI, {
     const headTags = headDayNight ? ['Day', 'Night'] : ['High', 'Low'];
     const rowMarkup = (date, i) => {
       const pair = pairs[i];
-      const tags = pair.nightWindow ? ['Day', 'Night'] : ['High', 'Low'];
-      const tagClass = !!pair.nightWindow === headDayNight ? 'sr-only' : 'forecast-card__temp-tag';
       const max = pair.high != null ? Math.round(pair.high) : '—';
       const min = pair.low != null ? Math.round(pair.low) : '—';
       const outlook = this.dayOutlook(date, daily, hourly);
@@ -71,7 +69,7 @@ Object.assign(UI, {
       const d = Utils.parseLocal(date + 'T12:00:00', this._tz);
       const weekday = isToday ? 'Today' : d.toLocaleDateString('en-US', { timeZone: this._tz || undefined, weekday: 'short' });
       const dateLabel = d.toLocaleDateString('en-US', { timeZone: this._tz || undefined, month: 'short', day: 'numeric' });
-      const label = Utils.getWeatherDescription(iconCode);
+      const label = WeatherIcons.iconLabel(iconCode, !(outlook && outlook.overnight), windSpeed, this.windUnit);
       const chance = pop > 0
         ? `<span class="forecast-card__chance-num">${pop}%</span>${kind ? `<span class="forecast-card__chance-kind">${this._esc(kind)}</span>` : ''}`
         : '';
@@ -85,20 +83,15 @@ Object.assign(UI, {
               <span class="forecast-card__weekday">${weekday}</span>
               <span class="forecast-card__date">${dateLabel}</span>
             </div>
-            <div class="forecast-card__row-icon">${icon}</div>
-            <div class="forecast-card__row-info">
-              <span class="forecast-card__row-label">${this._esc(label)}</span>${windLabel ? `<span class="forecast-card__wind${windLabel === 'Strong wind' ? ' forecast-card__wind--strong' : ''}">${windLabel}</span>` : ''}
-              <span class="card-tap-hint card-tap-hint--day" aria-hidden="true"><span class="card-tap-hint__open">Tap for details</span><span class="card-tap-hint__close">Tap to close</span></span>
-            </div>
+            <div class="forecast-card__row-icon">${icon}<span class="forecast-card__row-label">${this._esc(label)}</span></div>
+            <div class="forecast-card__row-info">${windLabel ? `<span class="forecast-card__wind${windLabel === 'Strong wind' ? ' forecast-card__wind--strong' : ''}">${windLabel}</span>` : ''}</div>
             <div class="forecast-card__chance">${chance}</div>
             <div class="forecast-card__row-temps">
               <div class="forecast-card__temp-col">
                 <span class="forecast-card__high">${max === '—' ? '—' : `${max}°`}</span>
-                <span class="${tagClass}">${tags[0]}</span>
               </div>
               <div class="forecast-card__temp-col">
                 <span class="forecast-card__low">${min === '—' ? '—' : `${min}°`}</span>
-                <span class="${tagClass}">${tags[1]}</span>
               </div>
             </div>
           </div>
@@ -123,9 +116,11 @@ Object.assign(UI, {
       : '';
 
     this.$('forecastCards').innerHTML = `
-      <div class="forecast-card forecast-card--pager">
-        <div class="forecast-card__row-main forecast-card__head" aria-hidden="true">
-          <div class="forecast-card__row-temps">
+      <div class="forecast-card forecast-card--pager${this._expandedForecastDay != null ? ' is-day-open' : ''}">
+        <div class="forecast-card__top">
+          <h2 class="hourly-later__title">Next days</h2>
+          <span class="card-tap-hint card-tap-hint--day" aria-hidden="true"><span class="card-tap-hint__open">Tap for more</span><span class="card-tap-hint__close">Tap to close</span></span>
+          <div class="forecast-card__row-temps forecast-card__head" aria-hidden="true">
             ${headTags.map((t) => `<div class="forecast-card__temp-col"><span class="forecast-card__temp-tag">${t}</span></div>`).join('')}
           </div>
         </div>
@@ -224,9 +219,6 @@ Object.assign(UI, {
     const feels = nowVals && nowVals.feels != null
       ? nowVals.feels
       : (h.apparent_temperature && h.apparent_temperature[idx] != null ? Utils.formatTemp(h.apparent_temperature[idx], units) : null);
-    const dewPoint = nowVals && nowVals.dew != null
-      ? nowVals.dew
-      : (h.dew_point_2m && h.dew_point_2m[idx] != null ? Utils.formatTemp(h.dew_point_2m[idx], units) : null);
     const pop = isNow && nowVals ? nowVals.pop : this._meaningfulHourPop(h, idx);
     const precip = nowVals && nowVals.precip != null ? nowVals.precip : (h.precipitation && h.precipitation[idx] != null ? h.precipitation[idx] : null);
     const snow = nowVals && nowVals.snow != null ? nowVals.snow : (h.snowfall && h.snowfall[idx] != null ? h.snowfall[idx] : null);
@@ -238,20 +230,13 @@ Object.assign(UI, {
       : (nowVals && nowVals.isDay != null
         ? nowVals.isDay
         : (h.is_day && h.is_day[idx] != null ? h.is_day[idx] : 1));
-    const icon = WeatherIcons.getWithWind(iconCode, isDay, this._hourWind(h, idx, isNow), this.windUnit);
+    const hourWind = this._hourWind(h, idx, isNow);
+    const icon = WeatherIcons.getWithWind(iconCode, isDay, hourWind, this.windUnit);
     this._lastSkyMood = WeatherIcons.skyMood(iconCode, isDay);
     this._lastNight = !isDay;
-    const cond = Utils.getWeatherDescription(iconCode);
+    const cond = WeatherIcons.iconLabel(iconCode, isDay, hourWind, this.windUnit);
     const wind = nowVals && nowVals.wind != null ? nowVals.wind : (h.wind_speed_10m && h.wind_speed_10m[idx] != null ? Math.round(h.wind_speed_10m[idx]) : null);
     const windDir = nowVals && nowVals.windDir != null ? nowVals.windDir : (h.wind_direction_10m && h.wind_direction_10m[idx] != null ? Math.round(h.wind_direction_10m[idx]) : null);
-    const humidity = nowVals && nowVals.humidity != null ? nowVals.humidity : (h.relative_humidity_2m && h.relative_humidity_2m[idx] != null ? `${Math.round(h.relative_humidity_2m[idx])}%` : null);
-    const gust = (nowVals && nowVals.gust != null)
-      ? nowVals.gust
-      : (h.wind_gusts_10m && h.wind_gusts_10m[idx] != null ? Math.round(h.wind_gusts_10m[idx]) : null);
-    const pressure = nowVals && nowVals.pressure != null ? nowVals.pressure : (h.pressure_msl && h.pressure_msl[idx] != null ? Utils.formatPressure(h.pressure_msl[idx], UI.pressUnit) : null);
-    const cloud = nowVals && nowVals.cloud != null ? nowVals.cloud : (h.cloud_cover && h.cloud_cover[idx] != null ? `${Math.round(h.cloud_cover[idx])}%` : null);
-    const visibility = nowVals && nowVals.visibility != null ? nowVals.visibility : (h.visibility && h.visibility[idx] != null ? Utils.formatVisibility(h.visibility[idx], UI.visUnit) : null);
-    const windUnit = Utils.getWindUnit(UI.windUnit);
     const windVal = Utils.formatWind(wind, windDir, UI.windUnit);
 
     const updatedClock = Utils.formatClock(new Date(Number.isFinite(this._dataUpdatedAt) ? this._dataUpdatedAt : Date.now()), this._tz);
@@ -286,45 +271,43 @@ Object.assign(UI, {
     const fallText = isSnow
       ? (snow == null ? '—' : (Utils.formatSnow(snow, units) || snowZero))
       : (precip == null ? '—' : (Utils.formatPrecip(precip, units) || rainZero));
-    const hasChance = pop != null && pop > 0;
     const cell = (label, value, opts) => this._hourlyStatCell(label, value, opts);
+    if (isNow) {
+      headingLabel = this._activeCityName ? `Now in ${this._activeCityName}` : 'Now';
+    }
+    const wetNow = WeatherIcons._isWet(iconCode) ? WeatherIcons.precipWord(iconCode) : '';
+    const next = isNow ? this._nextUp(h, idx, units, wetNow) : null;
     const subParts = [];
     if (feels != null) subParts.push(`Feels like ${feels}`);
-    subParts.push(hasChance ? `${Math.round(pop)}% chance` : 'Dry');
+    if (next && next.text) subParts.push(next.text.replace(/(\d)\s(AM|PM)/gi, '$1\u00a0$2'));
+    const subline = subParts.length ? `${subParts.join('. ')}.` : '';
 
     return `
+      <div class="hourly-now__kicker">
+        <span class="hourly-now__badge">${this._esc(headingLabel)}</span>
+        ${isNow
+          ? `<span class="hourly-now__updated hidden" id="currentUpdated">Updated ${this._esc(updatedClock)}</span>
+            <button type="button" class="hourly-now__refresh" data-refresh aria-label="Refresh forecast" title="Refresh forecast">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+            </button>`
+          : `<button type="button" class="hourly-now__reset" data-i="0">Back to Now</button>`}
+      </div>
       <div class="hourly-now__top">
         <div class="hourly-now__left">
-          <div class="hourly-now__kicker">
-            <span class="hourly-now__badge">${this._esc(headingLabel)}</span>
-            ${isNow
-              ? `<span class="hourly-now__updated" id="currentUpdated">Updated ${this._esc(updatedClock)}</span>
-                <button type="button" class="hourly-now__refresh" data-refresh aria-label="Refresh forecast" title="Refresh forecast">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
-                </button>`
-              : `<button type="button" class="hourly-now__reset" data-i="0">Back to Now</button>`}
-          </div>
           <div class="hourly-now__temps">
             <span class="hourly-now__temp${tempTone ? ` temp-tone-${tempTone}` : ''}">${this._esc(temp)}</span>
-            <div class="hourly-now__hero-meta">
-              <span class="hourly-now__desc">${this._esc(cond)}</span>
-              <span class="hourly-now__subline">${this._esc(subParts.join(' · '))}</span>
-            </div>
+            <span class="hourly-now__desc">${this._esc(cond)}</span>
+            ${subline ? `<span class="hourly-now__subline">${this._esc(subline)}</span>` : ''}
           </div>
         </div>
-        <div class="hourly-now__icon" aria-hidden="true">${icon}</div>
+        <div class="hourly-now__icon-wrap">
+          <div class="hourly-now__icon" aria-hidden="true">${icon}</div>
+        </div>
       </div>
-      ${isNow ? this._nextUpHTML(h, idx, units, iconCode) : ''}
-      <div class="hourly-now__stats">
+      ${isNow ? '' : `<div class="hourly-now__stats hourly-now__stats--hour">
         ${cell(fallLabel, fallText)}
-        ${cell('Humidity', humidity)}
         ${cell('Wind', windVal)}
-        ${cell('Gusts', gust != null ? `${gust} ${windUnit}` : null)}
-        ${cell('Dew point', dewPoint)}
-        ${cell('Pressure', pressure)}
-        ${cell('Cloud cover', cloud)}
-        ${cell('Visibility', visibility)}
-      </div>
+      </div>`}
     `;
   },
 
@@ -466,16 +449,17 @@ Object.assign(UI, {
       const icon = WeatherIcons.getWithWind(iconCode, isDay, windSpeed, this.windUnit);
       const windLabel = WeatherIcons.windLabel(windSpeed, this.windUnit);
       const rain = pop != null && pop > 0 ? `${Math.round(pop)}%` : '';
+      const skyWord = WeatherIcons.iconLabel(iconCode, isDay, windSpeed, this.windUnit, true);
+      const fullWord = WeatherIcons.iconLabel(iconCode, isDay, windSpeed, this.windUnit);
       const modalI = idx - nowIdx;
       return `
         <div class="hourly-strip__hour${isNow ? ' hourly-strip__hour--now' : ''}${modalI === this._selectedHourIdx ? ' is-selected' : ''}"
              role="button" data-i="${modalI}" tabindex="0" aria-pressed="${modalI === this._selectedHourIdx}"
-             aria-label="${this._esc(`${timeLabel}, ${temp}${rain ? `, ${rain}${kind ? ` ${kind}` : ''}` : ''}${windLabel ? `, ${windLabel}` : ''}`)}">
+             aria-label="${this._esc(`${timeLabel}, ${temp}, ${fullWord}${rain ? `, ${rain}${kind ? ` ${kind}` : ''}` : ''}`)}">
           <span class="hourly-strip__time">${this._esc(timeLabel)}</span>
           <span class="hourly-strip__icon">${icon}</span>
+          <span class="hourly-strip__sky">${this._esc(skyWord)}</span>
           <span class="hourly-strip__temp">${this._esc(temp)}</span>
-          ${rain ? `<span class="hourly-strip__rain">${this._esc(rain)}</span>` : '<span class="hourly-strip__rain hourly-strip__rain--empty" aria-hidden="true"></span>'}
-          <span class="card-tap-hint" aria-hidden="true">Tap for<br>details</span>
         </div>
       `;
     };
@@ -511,13 +495,14 @@ Object.assign(UI, {
 
     const detailHTML = this._hourlyDetailHTML(this._selectedHourIdx);
     const detailBand = `
-      <div class="hourly-now" id="hourlyDetail" data-sky="${this._esc(this._lastSkyMood || 'day-clear')}"${this._lastNight ? ' data-night' : ''} aria-live="polite">
+      <div class="hourly-now forecast-card" id="hourlyDetail" data-sky="${this._esc(this._lastSkyMood || 'day-clear')}"${this._lastNight ? ' data-night' : ''} aria-live="polite">
         ${detailHTML}
       </div>`;
 
     this.$('hourlyScroll').innerHTML = `
+      ${detailBand}
       <div class="hourly-card forecast-card">
-        ${detailBand}
+        <h2 class="hourly-later__title">Later today</h2>
         <div class="hourly-strip" aria-label="Hourly forecast from now">
           <div class="hourly-strip__win"></div>
         </div>

@@ -1,7 +1,7 @@
 const CACHE_PREFIX = 'seclusaweather-';
-const VERSION = 'v0.9.39';
+const VERSION = 'v0.10.0';
 const CACHE_NAME = CACHE_PREFIX + VERSION;
-const ASSET_VER = '0.9.39';
+const ASSET_VER = '0.10.0';
 
 function ownCache() {
   return caches.open(CACHE_NAME);

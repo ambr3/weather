@@ -37,6 +37,8 @@ Object.assign(UI, {
       const drawer = openRow.querySelector('.forecast-card__drawer');
       if (drawer) drawer.setAttribute('aria-hidden', 'true');
     });
+    const card = fScroll.querySelector('.forecast-card--pager');
+    if (card) card.classList.remove('is-day-open');
     this._expandedForecastDay = null;
   },
 
@@ -54,6 +56,8 @@ Object.assign(UI, {
     row.setAttribute('aria-expanded', 'true');
     const drawer = row.querySelector('.forecast-card__drawer');
     if (drawer) drawer.setAttribute('aria-hidden', 'false');
+    const card = row.closest('.forecast-card--pager');
+    if (card) card.classList.add('is-day-open');
     this._expandedForecastDay = idx;
   },
 

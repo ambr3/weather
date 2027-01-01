@@ -13,16 +13,12 @@ async function hourly(weather) {
 
 test('The Now card shows current conditions', async () => {
   const { a, card } = await hourly();
-  assert.equal(card('.hourly-now__badge').textContent, 'Now');
-  assert.equal(card('.hourly-now__desc').textContent, 'Overcast');
-  assert.equal(card('.hourly-now__subline').textContent, 'Feels like 6°C · 20% chance');
-  const stats = Object.fromEntries(a.$('hourlyDetail').querySelectorAll('.hourly-now__stat').map((s) => [
-    s.querySelector('.hourly-now__stat-label').textContent, s.querySelector('.hourly-now__stat-value').textContent,
-  ]));
-  assert.deepEqual(stats, {
-    Rainfall: '0 mm', Humidity: '70%', Wind: '10 mph SW', Gusts: '18 mph',
-    'Dew point': '4°C', Pressure: '1012 hPa', 'Cloud cover': '80%', Visibility: '9.9 mi',
-  });
+  assert.equal(card('.hourly-now__badge').textContent, 'Now in London');
+  assert.equal(card('.hourly-now__desc').textContent, 'Overcast day');
+  assert.equal(card('.hourly-now__wi-label'), null);
+  assert.match(card('.hourly-now__subline').textContent, /^Feels like 6°C\. (Rain likely from|Dry for the next 12 hours)/);
+  assert.equal(a.$('hourlyDetail').querySelector('.hourly-now__stats'), null);
+  assert.equal(card('.hourly-now__next'), null);
 });
 
 test('Picking an hour shows it, and Back to Now returns', async () => {
@@ -31,6 +27,10 @@ test('Picking an hour shows it, and Back to Now returns', async () => {
   tile(2).fire('click');
   assert.match(card('.hourly-now__badge').textContent, /^Today · 12:00\sPM – 1:00\sPM$/);
   assert.equal(card('.hourly-now__temp').textContent, '10°C');
+  assert.equal(card('.hourly-now__desc').textContent, 'Overcast day');
+  assert.equal(card('.hourly-now__wi-label'), null);
+  assert.equal(card('.hourly-now__stat-label').textContent, 'Rainfall');
+  assert.equal(a.$('hourlyDetail').querySelectorAll('.hourly-now__stat-label')[1].textContent, 'Wind');
   assert.equal(tile(2).getAttribute('aria-pressed'), 'true');
   assert.equal(tile(0).getAttribute('aria-pressed'), 'false');
   assert.equal(card('.hourly-now__next'), null);
@@ -40,7 +40,7 @@ test('Picking an hour shows it, and Back to Now returns', async () => {
   assert.equal(a.$('hourlyDetail').hasAttribute('data-night'), true);
 
   card('.hourly-now__reset').fire('click');
-  assert.equal(card('.hourly-now__badge').textContent, 'Now');
+  assert.equal(card('.hourly-now__badge').textContent, 'Now in London');
   assert.equal(tile(0).getAttribute('aria-pressed'), 'true');
   a.UI.selectHourly(99999);
   assert.equal(a.UI._selectedHourIdx, a.UI._hourlyCount - 1);
@@ -70,7 +70,14 @@ test('Snowy hours show snowfall', async () => {
   const w = forecast();
   Object.assign(w.current, { weather_code: 73, snowfall: 1.2, precipitation: 1 });
   w.hourly.precipitation_probability[10] = 90;
-  const { card } = await hourly(w);
+  w.hourly.weather_code[12] = 73;
+  w.hourly.snowfall[12] = 1.2;
+  w.hourly.precipitation[12] = 1;
+  w.hourly.precipitation_probability[12] = 90;
+  const { card, tile } = await hourly(w);
+  assert.equal(card('.hourly-now__desc').textContent, 'Snow');
+  assert.equal(card('.hourly-now__stats'), null);
+  tile(2).fire('click');
   assert.equal(card('.hourly-now__stat-label').textContent, 'Snowfall');
   assert.equal(card('.hourly-now__stat-value').textContent, '1.2 cm');
 });

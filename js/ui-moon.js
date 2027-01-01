@@ -5,8 +5,9 @@ Object.assign(UI, {
 
   _bindMoon(host) {
     const panel = host.querySelector('[data-moon]');
-    if (!panel) return;
-    panel.addEventListener('click', (e) => {
+    const card = panel?.closest('[data-earth-page="moon"]') || panel;
+    if (!panel || !card) return;
+    card.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-moon-step]');
       if (!btn || !this._moon) return;
       const by = Number(btn.dataset.moonStep);
@@ -14,8 +15,22 @@ Object.assign(UI, {
       if (Math.abs(next) > 24 || next === this._moon.offset) return;
       this._moon.offset = next;
       this._drawMoon(panel);
-      if (e.detail === 0) panel.querySelector(`[data-moon-step="${by || 1}"]`)?.focus({ preventScroll: true });
+      if (e.detail === 0) card.querySelector(`[data-moon-step="${by || 1}"]`)?.focus({ preventScroll: true });
     });
+  },
+
+  _placeMoonHead(panel) {
+    const card = panel?.closest('[data-earth-page="moon"]');
+    if (!card) return;
+    [...card.children].forEach((el) => {
+      if (el.classList.contains('moon-cal__head')) el.remove();
+    });
+    const head = panel.querySelector('.moon-cal__head');
+    const title = card.querySelector('.hourly-later__title');
+    if (!head || !title) return;
+    const rest = [...card.children].filter((el) => el !== title);
+    card.appendChild(head);
+    rest.forEach((el) => card.appendChild(el));
   },
 
   _syncMoon(host) {
@@ -66,6 +81,58 @@ Object.assign(UI, {
     </svg>`;
   },
 
+  _moonTonightText() {
+    const arc = this._arc;
+    if (!arc?.located) return '';
+    const now = this._clockNow || Date.now();
+    const lat = arc.lat, lon = arc.lon;
+    const step = 10 * 60000;
+    const skyAt = (ms) => EarthSky.at(ms, lat, lon);
+    const nightAt = (ms) => skyAt(ms).sun.horizon < 0;
+    let start = now;
+    if (!nightAt(now)) {
+      let t = now;
+      const limit = now + 36 * 3600000;
+      while (t < limit && !nightAt(t)) t += step;
+      if (!nightAt(t)) return 'There is no night sky here today.';
+      start = t;
+    } else {
+      let t = now;
+      const limit = now - 18 * 3600000;
+      while (t - step > limit && nightAt(t - step)) t -= step;
+      start = t;
+    }
+    let end = start;
+    const nightLimit = start + 24 * 3600000;
+    while (end < nightLimit && nightAt(end)) end += step;
+    let moonUp = false;
+    for (let t = start; t < end; t += step) {
+      if (skyAt(t).moon.horizon >= 0) { moonUp = true; break; }
+    }
+    if (!moonUp) return 'The Moon is not in the sky tonight.';
+    const hourly = this._hourly || this._chartHourly || this._forecastHourly;
+    const clouds = [];
+    if (hourly?.time && hourly.cloud_cover) {
+      for (let i = 0; i < hourly.time.length; i++) {
+        const cloud = hourly.cloud_cover[i];
+        if (cloud == null || !Number.isFinite(Number(cloud))) continue;
+        let hourStart;
+        try { hourStart = Utils.parseLocal(hourly.time[i], arc.tz).getTime(); } catch (e) { continue; }
+        const hourEnd = hourStart + 3600000;
+        if (hourEnd <= start || hourStart >= end) continue;
+        const sample = (Math.max(hourStart, start) + Math.min(hourEnd, end)) / 2;
+        const sky = skyAt(sample);
+        if (sky.sun.horizon < 0 && sky.moon.horizon >= 0) clouds.push(Number(cloud));
+      }
+    }
+    if (!clouds.length) return 'The Moon is up tonight. Tonight’s cloud cover is not in the forecast.';
+    const heavy = clouds.filter((c) => c >= 75).length / clouds.length;
+    const some = clouds.filter((c) => c >= 40).length / clouds.length;
+    if (heavy >= 0.7) return 'The Moon is up tonight. Cloud is likely to hide it.';
+    if (some >= 0.4) return 'The Moon is up tonight. Cloud may hide it at times.';
+    return 'The Moon is up tonight. Cloud is unlikely to hide it.';
+  },
+
   _drawMoon(panel) {
     const arc = this._arc, state = this._moon;
     const [y, m] = arc.dayKey.split('-').map(Number);
@@ -88,8 +155,8 @@ Object.assign(UI, {
         ${this._moonIcon(d, sky, southern)}<span aria-hidden="true">${d}</span>
       </div>`;
     }
-    // Always six weeks, so changing month never moves anything.
-    cells += '<span aria-hidden="true"></span>'.repeat(42 - lead - count);
+    const used = lead + count;
+    cells += '<span aria-hidden="true"></span>'.repeat((7 - (used % 7)) % 7);
 
     if (!state.next) {
       const now = this._clockNow || Date.now();
@@ -143,6 +210,7 @@ Object.assign(UI, {
           ${set}
           ${nextFact(nextFull)}
         </div>
+        <p class="moon-cal__tonight" data-moon-tonight>${this._esc(this._moonTonightText())}</p>
       </aside>
       <div class="moon-cal__month">
         <div class="moon-cal__head">
@@ -152,6 +220,6 @@ Object.assign(UI, {
         </div>
         <div class="moon-cal__grid" role="list" aria-label="Moon phases for ${title}">${cells}</div>
       </div>`;
-    this._syncEarthPageHeight();
+    this._placeMoonHead(panel);
   },
 });

@@ -50,6 +50,7 @@ const UI = {
 
   _clearActivePlace() {
     this._activePlaceLabel = '';
+    this._activeCityName = '';
     const searchSec = this.$('searchSection');
     const meta = this.$('searchMeta');
     const upd = this.$('lastUpdated');
@@ -73,6 +74,7 @@ const UI = {
     }
     const placeLabel = country ? `${cityName}, ${country}` : cityName;
     this._activePlaceLabel = placeLabel;
+    this._activeCityName = cityName;
     const input = this.$('searchInput');
     if (input && document.activeElement !== input) input.value = placeLabel;
     if (meta) meta.classList.remove('hidden');
@@ -110,6 +112,7 @@ const UI = {
     this._arc = null;
     this._chartWeather = null;
     this._moon = null;
+    this._clearOrbitSky();
     this._clearDaylight();
     this._tz = null;
     this._forecastClock = null;
@@ -248,6 +251,7 @@ const UI = {
         this.renderForecast(this._forecastDaily, this._forecastUnits, this._forecastHourly);
         this.renderDetailBoxes(this._lastWeather, this._lastAQ, this._lastUnits);
         this.renderHourlyChart(this._forecastHourly, this._forecastUnits, this._forecastDaily);
+        this.renderHistoryCard(this._lastHistory, this._lastUnits || this._forecastUnits);
       }
     }
     if (!initialSky && this._chartWeather && this._chartMode === 'rain' && this._chartRange === '2h' && this._outlookSlot !== this._outlookSlotAt(now)) {
@@ -257,20 +261,28 @@ const UI = {
     const { lat, lon, located, weatherCode } = this._arc;
     const sky = initialSky || (located ? EarthSky.at(now, lat, lon) : null);
     this._updateEarthCard(this._arc, sky, now);
+    this.updateOrbitSky(sky, sky ? Number(sky.sun.horizon >= 0) : this._arc.isDay);
     // Swap the icon to its night version when the sun crosses the horizon.
     if (sky && weatherCode != null) {
       const isDay = Number(sky.sun.horizon >= 0);
       if (this._arc.isDay !== isDay) {
         this._arc.isDay = isDay;
         if (this._nowSummary) this._nowSummary.isDay = isDay;
-        const nowStripIcon = document.querySelector('.hourly-strip__hour--now .hourly-strip__icon');
-        const nowIcon = WeatherIcons.getWithWind(weatherCode, isDay, this._hourWind(this._hourly, this._hourlyStart, true), this.windUnit);
+        const nowWind = this._hourWind(this._hourly, this._hourlyStart, true);
+        const nowStripHour = document.querySelector('.hourly-strip__hour--now');
+        const nowStripIcon = nowStripHour && nowStripHour.querySelector('.hourly-strip__icon');
+        const nowIcon = WeatherIcons.getWithWind(weatherCode, isDay, nowWind, this.windUnit);
         if (nowStripIcon) nowStripIcon.innerHTML = nowIcon;
+        const nowStripSky = nowStripHour && nowStripHour.querySelector('.hourly-strip__sky');
+        if (nowStripSky) nowStripSky.textContent = WeatherIcons.iconLabel(weatherCode, isDay, nowWind, this.windUnit, true);
         if ((this._selectedHourIdx || 0) === 0) {
           const iconEl = document.querySelector('.hourly-now__icon');
           if (iconEl) {
             iconEl.innerHTML = nowIcon;
           }
+          const nowWords = WeatherIcons.iconLabel(weatherCode, isDay, nowWind, this.windUnit);
+          const nowDesc = document.querySelector('.hourly-now__desc');
+          if (nowDesc) nowDesc.textContent = nowWords;
           const detailEl = this.$('hourlyDetail');
           if (detailEl) {
             detailEl.dataset.sky = WeatherIcons.skyMood(weatherCode, isDay);
@@ -286,6 +298,35 @@ const UI = {
     const i = Array.isArray(daily?.time) ? daily.time.indexOf(date) : -1;
     const overnight = i >= 0 && Utils.isAfterSunset(date, now, this._tz, daily.sunset?.[i]);
     return `${date}|${overnight}`;
+  },
+
+  _clearOrbitSky() {
+    document.documentElement.removeAttribute('data-orbit-when');
+    const host = this.$('orbitSky');
+    if (host) host.hidden = true;
+  },
+
+  updateOrbitSky(sky, isDay) {
+    const host = this.$('orbitSky');
+    if (!host || !sky) {
+      this._clearOrbitSky();
+      return;
+    }
+    const day = !!Number(isDay);
+    document.documentElement.setAttribute('data-orbit-when', day ? 'day' : 'night');
+    host.hidden = false;
+    if (day) return;
+    const lit = host.querySelector('#orbitSkyMoonLitPath');
+    if (!lit) return;
+    const f = Math.max(0, Math.min(1, Number(sky.moonIllumination) || 0));
+    const r = 46;
+    const w = Math.max(0.001, r * Math.abs(2 * f - 1));
+    const shape = `M50 ${50 - r} A${r} ${r} 0 0 1 50 ${50 + r} A${w.toFixed(3)} ${r} 0 0 ${f >= 0.5 ? 1 : 0} 50 ${50 - r} Z`;
+    const southern = this._arc && this._arc.lat < 0;
+    const flip = (Number(sky.cycle) > 0.5) !== southern;
+    lit.setAttribute('d', shape);
+    if (flip) lit.setAttribute('transform', 'rotate(180 50 50)');
+    else lit.removeAttribute('transform');
   },
 
   _validTz(tz) {
@@ -323,6 +364,8 @@ const UI = {
     this.renderHourly(weatherData.hourly, units);
     this._chartWeather = weatherData;
     this.renderHourlyChart(weatherData.hourly, units, weatherData.daily);
+    const moonHost = this.$('earthArc');
+    if (moonHost) this._syncMoon(moonHost);
     this.renderDetailBoxes(weatherData, aqData, units);
     this._forecastClock = this._forecastClockKey(weatherData.daily, Date.now());
     const windUnit = Utils.getWindUnit(this.windUnit);

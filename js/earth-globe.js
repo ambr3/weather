@@ -319,7 +319,7 @@ const EarthGlobe = {
     ctx.fill();
     ctx.beginPath();
     ctx.arc(here.x, here.y, 2.7, 0, Math.PI * 2);
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#d0d8de';
     ctx.fill();
     ctx.restore();
   },

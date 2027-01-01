@@ -2,31 +2,17 @@ const WeatherIcons = {
   _cache: {},
 
   get(code, isDay = true) {
-    const n = isDay ? 'day' : 'night';
-    const key = `${n}_${this._group(code)}`;
-    if (key in this._cache) return this._cache[key];
-    const icons = {
-      day_clear: this._sun,
-      night_clear: this._moon,
-      day_clearsome: this._sunFewCloud,
-      night_clearsome: this._moonFewCloud,
-      day_clouds: this._cloudSun,
-      night_clouds: this._cloudMoon,
-      day_overcast: this._cloudOvercast,
-      night_overcast: this._cloudOvercast,
-      day_fog: this._fogDay,
-      night_fog: this._fogNight,
-      day_drizzle: this._drizzleDay,
-      night_drizzle: this._drizzleNight,
-      day_rain: this._rainDay,
-      night_rain: this._rainNight,
-      day_snow: this._snowDay,
-      night_snow: this._snowNight,
-      day_thunder: this._thunderDay,
-      night_thunder: this._thunderNight,
-    };
-    this._cache[key] = (icons[key] || icons.day_clear)();
-    return this._cache[key];
+    return this._draw(this._group(code), isDay, '', this._rainSize(code));
+  },
+
+  // Drop size shows rain amount. Drizzle small, rain medium, heavy rain larger.
+  _rainSize(code) {
+    const n = Number(code);
+    if (n >= 51 && n <= 57) return 'drizzle';
+    if (n === 65 || n === 67 || n === 82) return 'heavy';
+    const g = this._group(code);
+    if (g === 'rain' || g === 'thunder') return 'rain';
+    return '';
   },
 
   _group(code) {
@@ -38,6 +24,7 @@ const WeatherIcons = {
     if (n === 3) return 'overcast';
     if (n >= 45 && n <= 48) return 'fog';
     if (n >= 51 && n <= 57) return 'drizzle';
+    if (n === 65 || n === 67 || n === 82) return 'heavy';
     if ((n >= 61 && n <= 67) || (n >= 80 && n <= 82)) return 'rain';
     if ((n >= 71 && n <= 77) || (n >= 85 && n <= 86)) return 'snow';
     if (n >= 95) return 'thunder';
@@ -50,7 +37,7 @@ const WeatherIcons = {
     if (g === 'clouds') return isDay ? 'day-clouds' : 'night-clouds';
     if (g === 'overcast') return 'overcast';
     if (g === 'fog') return 'fog';
-    if (g === 'drizzle' || g === 'rain') return 'rain';
+    if (g === 'drizzle' || g === 'rain' || g === 'heavy') return 'rain';
     if (g === 'snow') return 'snow';
     if (g === 'thunder') return 'thunder';
     return isDay ? 'day-clear' : 'night-clear';
@@ -62,7 +49,7 @@ const WeatherIcons = {
 
   _isWet(code) {
     const g = this._group(code);
-    return g === 'drizzle' || g === 'rain' || g === 'snow' || g === 'thunder';
+    return g === 'drizzle' || g === 'rain' || g === 'heavy' || g === 'snow' || g === 'thunder';
   },
 
   // Word on a chance line. Drizzle counts as rain.
@@ -257,232 +244,246 @@ const WeatherIcons = {
   },
 
   getWithWind(code, isDay, speed, unit = 'mph') {
-    const base = this.get(code, isDay);
-    const level = this.windLevel(speed, unit);
-    if (!level) return base;
-    const key = `wind_${level}_${isDay ? 'day' : 'night'}_${this._group(code)}`;
+    return this._draw(this._group(code), isDay, this.windLevel(speed, unit), this._rainSize(code));
+  },
+
+  // Sheet words under a weather icon. compact is the hour-strip short form.
+  iconLabel(code, isDay = true, speed, unit = 'mph', compact = false) {
+    const g = this._group(code);
+    const night = !isDay;
+    const wind = this.windLevel(speed, unit);
+    const full = {
+      clear: night ? 'Clear night' : 'Clear day',
+      clearsome: night ? 'Mainly clear night' : 'Mainly clear day',
+      clouds: night ? 'Partly cloudy night' : 'Partly cloudy day',
+      overcast: night ? 'Overcast night' : 'Overcast day',
+      fog: night ? 'Fog night' : 'Fog day',
+      drizzle: night ? 'Drizzle night' : 'Drizzle',
+      rain: night ? 'Rain night' : 'Rain',
+      heavy: night ? 'Heavy rain night' : 'Heavy rain',
+      snow: night ? 'Snow night' : 'Snow',
+      thunder: night ? 'Thunder night' : 'Thunder',
+    };
+    const short = {
+      clear: night ? 'Clear night' : 'Clear',
+      clearsome: 'Mainly clear',
+      clouds: 'Partly cloudy',
+      overcast: 'Overcast',
+      fog: 'Fog',
+      drizzle: 'Drizzle',
+      rain: 'Rain',
+      heavy: 'Heavy rain',
+      snow: 'Snow',
+      thunder: 'Thunder',
+    };
+    let word = (compact ? short : full)[g] || (compact ? 'Clear' : (night ? 'Clear night' : 'Clear day'));
+    if (wind === 'breezy') word += ' breezy';
+    if (wind === 'strong') word += compact ? ' strong' : ' strong wind';
+    return word;
+  },
+
+  _draw(group, isDay, wind, rainSize) {
+    const key = `${isDay ? 'day' : 'night'}_${group}_${wind || 'calm'}_${rainSize || ''}`;
     if (key in this._cache) return this._cache[key];
-    const h = Number(base.match(/viewBox="0 0 64 (\d+)"/)[1]);
-    const body = base.slice(base.indexOf('>') + 1, base.lastIndexOf('</svg>'));
-    const group = this._group(code);
-    let scale = 0.86;
-    let y = 0;
-    if (group === 'clear') {
-      scale = isDay ? 0.94 : 0.88;
-      y = 19.5 - 32 * scale;
-    } else if (group === 'fog') {
-      scale = 0.74;
-      y = isDay ? -2 : -13;
-    } else if (group === 'overcast') {
-      scale = 1;
-      y = -4;
-    } else if (h === 72) {
-      scale = 0.74;
-      y = isDay ? -4 : -2;
+    this._cache[key] = this._paint(group, !!isDay, wind || '');
+    return this._cache[key];
+  },
+
+  _tone: {
+    sun: '#E4C56A',
+    sunEdge: '#C49A3E',
+    ray: '#E0B85A',
+    moon: '#E8D9A4',
+    moonEdge: '#C4B06A',
+    cloud: '#E6E1D6',
+    cloudBack: '#C4BEB2',
+    cloudHeavy: '#B7B1A4',
+    drop: '#DDD7CB',
+    flake: '#F0EBE0',
+    fog: '#D4CFC4',
+    windLight: '#DDD7CB',
+    windStrong: '#E4C56A',
+    bolt: '#E4C56A',
+    boltEdge: '#C49A3E',
+  },
+
+  _cloudPath: 'M18.2 43.8c-6.4 0-11.3-4.3-11.3-9.7 0-4.8 3.5-8.8 8.2-9.8.7-6.8 6.2-11.9 13.1-11.9 4.7 0 8.8 2.4 11.1 6 1.5-1.3 3.5-2.1 5.8-2.1 5.1 0 9.2 3.9 9.4 8.9 4.6.8 8.1 4.8 8.1 9.6 0 5.5-4.9 9-11.1 9H18.2z',
+  _smallCloudPath: 'M40.8 48.6c-4 0-7.1-2.7-7.1-6.1 0-3 2.2-5.5 5.1-6.1.4-4.2 3.8-7.4 8-7.4 2.9 0 5.4 1.4 6.8 3.6.9-.8 2.1-1.2 3.4-1.2 3.1 0 5.6 2.4 5.8 5.4 2.9.5 5 3 5 5.9 0 3.4-3 5.9-6.8 5.9H40.8z',
+
+  _kind(group) {
+    if (group === 'clearsome') return 'mainly';
+    if (group === 'clouds') return 'partly';
+    return group;
+  },
+
+  _paint(group, isDay, wind) {
+    const night = !isDay;
+    const kind = this._kind(group);
+    const windCls = wind ? ` wi-wind--${wind}` : '';
+    const klass = `wi ${night ? 'wi-night' : 'wi-day'} wi-${group}${windCls}`;
+    const C = this._tone;
+    let body = '';
+    if (kind === 'clear') {
+      body = night
+        ? this._moon(wind ? 26 : 32, 32, wind ? 13.6 : 14.5)
+        : this._sun(wind ? 26 : 32, 32, wind ? 11.6 : 12.2);
+    } else if (kind === 'mainly') {
+      body = night
+        ? `${this._moon(wind ? 22 : 24, 24, 12.4)}${this._smallCloud()}`
+        : `${this._sun(wind ? 22 : 24, 24, 11.2)}${this._smallCloud()}`;
+    } else if (kind === 'partly') {
+      body = `${night ? this._moon(16, 16, 9.2) : this._sun(wind ? 40 : 46, 15, 8.2)}${this._cloud(C.cloud, wind ? -8 : 2, 6, wind ? 0.76 : 0.94)}`;
+    } else if (kind === 'overcast') {
+      body = `${night ? this._moon(12.5, 11, 8.4) : ''}${this._cloud(C.cloudBack, wind ? -8 : -1, -4, wind ? 0.68 : 0.84, 'wi-cloud-back')}${this._cloud(C.cloud, wind ? -4 : 4, 8, wind ? 0.74 : 0.94)}`;
+    } else if (kind === 'fog') {
+      body = `${night ? this._moon(13, 11.2, 8.2) : `<circle class="wi-sun-disc" cx="18" cy="14" r="7.6" fill="${C.sun}" stroke="${C.sunEdge}" stroke-width="1.1"/>`}${this._fogBands(wind)}`;
+    } else {
+      const fill = kind === 'heavy' ? C.cloudHeavy : C.cloud;
+      body = `${night ? this._moon(14, 10, 8) : ''}${this._cloud(fill, wind ? -8 : 2, -6, wind ? 0.72 : 0.9)}${this._precipShift(kind, wind)}`;
     }
-    const x = 32 - 32 * scale;
+    if (wind) body += this._windPlace(kind, wind);
+    return this._svg(body, klass);
+  },
+
+  _svg(body, klass = 'wi') {
+    return `<svg class="${klass}" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" aria-hidden="true">${body}</svg>`;
+  },
+
+  _sun(cx, cy, r) {
+    const C = this._tone;
+    const rays = [];
+    for (let i = 0; i < 8; i++) {
+      const a = (Math.PI / 4) * i;
+      const x1 = cx + Math.cos(a) * (r + 2.4);
+      const y1 = cy + Math.sin(a) * (r + 2.4);
+      const x2 = cx + Math.cos(a) * (r + 7.4);
+      const y2 = cy + Math.sin(a) * (r + 7.4);
+      rays.push(`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${C.ray}" stroke-width="2.5" stroke-linecap="round"/>`);
+    }
+    return `<g class="wi-rays">${rays.join('')}</g><circle class="wi-sun-disc" cx="${cx}" cy="${cy}" r="${r}" fill="${C.sun}" stroke="${C.sunEdge}" stroke-width="1.2"/>`;
+  },
+
+  // Sheet crescent as a path, so repeated night icons do not share a mask id.
+  _moon(cx, cy, r) {
+    const C = this._tone;
+    const k = r / 9;
+    const sw = (1 / k).toFixed(2);
+    return `<g class="wi-moon" transform="translate(${Number(cx).toFixed(2)} ${Number(cy).toFixed(2)}) scale(${k.toFixed(3)}) translate(-12 -12)"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="${C.moon}" stroke="${C.moonEdge}" stroke-width="${sw}"/></g>`;
+  },
+
+  _cloud(fill, dx, dy, s, klass = 'wi-cloud') {
+    return `<g class="${klass}"><path d="${this._cloudPath}" fill="${fill}" transform="translate(${dx} ${dy}) scale(${s})"/></g>`;
+  },
+
+  _smallCloud() {
+    return `<g class="wi-cloud-sm"><path d="${this._smallCloudPath}" fill="${this._tone.cloud}"/></g>`;
+  },
+
+  _teardrop(x, y, s, n, blown) {
+    const w = 2.35 * s;
+    const h = 6.1 * s;
+    const d = `M${x} ${y}c0 0 ${(-w).toFixed(2)} ${(h * 0.58).toFixed(2)} ${(-w).toFixed(2)} ${(h * 0.76).toFixed(2)}a${w.toFixed(2)} ${w.toFixed(2)} 0 1 0 ${(w * 2).toFixed(2)} 0c0 ${(-h * 0.18).toFixed(2)} ${(-w).toFixed(2)} ${(-h * 0.76).toFixed(2)} ${(-w).toFixed(2)} ${(-h * 0.76).toFixed(2)}z`;
+    return `<path class="wi-drop wi-drop-${n}${blown ? ' wi-blown' : ''}" d="${d}" fill="${this._tone.drop}"/>`;
+  },
+
+  _flake(cx, cy, r, n, blown) {
+    const d = +(r * 0.7).toFixed(2);
+    return `<g class="wi-flake wi-flake-${n}${blown ? ' wi-blown' : ''}" stroke="${this._tone.flake}" stroke-width="1.85" stroke-linecap="round">
+      <line x1="${cx}" y1="${(cy - r).toFixed(2)}" x2="${cx}" y2="${(cy + r).toFixed(2)}"/>
+      <line x1="${(cx - r).toFixed(2)}" y1="${cy}" x2="${(cx + r).toFixed(2)}" y2="${cy}"/>
+      <line x1="${(cx - d).toFixed(2)}" y1="${(cy - d).toFixed(2)}" x2="${(cx + d).toFixed(2)}" y2="${(cy + d).toFixed(2)}"/>
+      <line x1="${(cx + d).toFixed(2)}" y1="${(cy - d).toFixed(2)}" x2="${(cx - d).toFixed(2)}" y2="${(cy + d).toFixed(2)}"/>
+    </g>`;
+  },
+
+  _bolt() {
+    const C = this._tone;
+    return `<polygon class="wi-bolt" points="34.2,34.6 25.4,47.2 31.4,47.2 27.6,56.4 44.2,44.4 37.6,44.4 41.6,34.6" fill="${C.bolt}" stroke="${C.boltEdge}" stroke-width="0.8"/>`;
+  },
+
+  _fogBands(wind) {
+    const C = this._tone;
+    const right = wind ? 42 : 55;
+    const mid = wind ? 40 : 52;
+    const line = (x1, y, x2, w, op) =>
+      `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${C.fog}" stroke-width="${w}" stroke-linecap="round" opacity="${op}"/>`;
+    return `<g class="wi-fog${wind ? ' wi-fog--blown' : ''}">
+      ${this._cloud(C.cloudBack, wind ? -7 : 3, -8, wind ? 0.74 : 0.88, 'wi-cloud-back')}
+      ${line(9, 34, right, 2.7, 0.95)}
+      ${line(12, 40.5, mid, 2.5, 0.78)}
+      ${line(9, 47, right, 2.5, 0.58)}
+      ${line(16, 53.2, wind ? 36 : 48, 2.2, 0.4)}
+    </g>`;
+  },
+
+  // Hooked wind mark from the approved sheet. Breezy is lighter. Strong is stronger.
+  _windMark(level, ox, oy, s) {
+    if (!level) return '';
     const strong = level === 'strong';
-    const paths = strong
-      ? 'M8 48H47c6 0 8-4 4-5c-3-1-5 0-4 2M4 55H54c7 0 8 6 2 6c-3 0-5-2-4-3M15 61H43'
-      : 'M10 49H46c6 0 8-5 4-6c-3-1-5 0-4 2M10 58H39';
-    const label = strong ? 'Strong wind' : 'Breezy';
-    const svg = this._svg(`<title>${label}</title><g transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${scale.toFixed(4)})">${body}</g><g class="wi-wind wi-wind--${level}" fill="none" stroke="${strong ? '#F97316' : '#38A3C7'}" stroke-width="${strong ? 4.6 : 4.2}" stroke-linecap="round" stroke-linejoin="round"><path d="${paths}"/></g>`);
-    this._cache[key] = svg;
-    return svg;
+    const stroke = strong ? this._tone.windStrong : this._tone.windLight;
+    const w = strong ? 2.45 : 2.05;
+    const op = strong ? 1 : 0.92;
+    const k = s || 1;
+    const strokes = [
+      'M0 3.6h10.4c2.7 0 4.3-1.3 4.3-3.2 0-1.7-1.4-2.8-3.2-2.8-1.4 0-2.4.8-2.6 2',
+      'M0 8.8h12.8c2.9 0 4.6-1.4 4.6-3.4 0-1.8-1.5-3-3.4-3-1.5 0-2.6.8-2.8 2.1',
+      'M0 14h10.6c2.7 0 4.3 1.3 4.3 3.2 0 1.7-1.4 2.8-3.2 2.8-1.4 0-2.4-.8-2.6-2',
+    ];
+    return `<g class="wi-wind-mark" transform="translate(${ox} ${oy}) scale(${k})" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}">${strokes.map((d) => `<path d="${d}"/>`).join('')}</g>`;
   },
 
-  _svg(body, viewBox = '0 0 64 64') {
-    return `<svg viewBox="${viewBox}" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" aria-hidden="true">${body}</svg>`;
+  _precip(kind, wind) {
+    const blown = !!wind;
+    if (kind === 'drizzle') {
+      return [
+        this._teardrop(22.5, 40.4, 0.62, 1, blown),
+        this._teardrop(30.5, 39.8, 0.62, 2, blown),
+        this._teardrop(38.5, 40.4, 0.62, 3, blown),
+        this._teardrop(26.5, 47.8, 0.62, 4, blown),
+        this._teardrop(34.5, 47.6, 0.62, 5, blown),
+      ].join('');
+    }
+    if (kind === 'heavy') {
+      return [
+        this._teardrop(20.2, 38.6, 1.38, 1, blown),
+        this._teardrop(32, 37.8, 1.42, 2, blown),
+        this._teardrop(43.8, 38.6, 1.38, 3, blown),
+        this._teardrop(26, 50.2, 1.32, 4, blown),
+        this._teardrop(38, 50.2, 1.32, 5, blown),
+      ].join('');
+    }
+    if (kind === 'snow') {
+      return `${this._flake(20, 46.5, 4.6, 1, blown)}${this._flake(32.5, 52.2, 4.3, 2, blown)}${this._flake(45, 46, 4.7, 3, blown)}`;
+    }
+    if (kind === 'thunder') {
+      return `${this._teardrop(18, 40.2, 1.12, 1, blown)}${this._teardrop(48, 40.4, 1.12, 2, blown)}${this._bolt()}`;
+    }
+    return [
+      this._teardrop(21, 39.4, 1.12, 1, blown),
+      this._teardrop(32, 38.6, 1.18, 2, blown),
+      this._teardrop(43, 39.6, 1.12, 3, blown),
+      this._teardrop(26.5, 49.4, 1.08, 4, blown),
+      this._teardrop(37.5, 49.6, 1.08, 5, blown),
+    ].join('');
   },
 
-  // Cloud silhouette: three separate puffs, each a different size and offset,
-  // no connecting path or flat bottom.
-  _cloud: (fill = '#FFFFFF') => `
-    <g class="wi-cloud">
-      <g transform="translate(0,1.5)" opacity="0.65">
-        <circle cx="17" cy="27" r="7.5" fill="#8FA6BB"/>
-        <circle cx="31" cy="22" r="14"   fill="#8FA6BB"/>
-        <circle cx="46" cy="26" r="9.5"  fill="#8FA6BB"/>
-      </g>
-      <circle cx="17" cy="27" r="7.5" fill="${fill}"/>
-      <circle cx="31" cy="22" r="14"   fill="${fill}"/>
-      <circle cx="46" cy="26" r="9.5"  fill="${fill}"/>
-    </g>
-  `,
-
-  // Small cloud used on "mainly clear" icons, tucked in the lower-right.
-  _smallCloud: () => `
-    <g class="wi-cloud-sm">
-      <g transform="translate(0,1.5)" opacity="0.55">
-        <circle cx="47" cy="40" r="8"   fill="#9FB3C4"/>
-        <circle cx="60" cy="36" r="9.5" fill="#9FB3C4"/>
-      </g>
-      <circle cx="47" cy="40" r="8"   fill="#FFFFFF"/>
-      <circle cx="60" cy="36" r="9.5" fill="#FFFFFF"/>
-    </g>
-  `,
-
-  // Sun disc with rays.
-  _sunBody: (cx = 32, cy = 32, r = 13) => {
-    const ray = 6;
-    const s = Math.round(r * 0.7071);
-    const e = Math.round((r + ray) * 0.7071);
-    return `
-      <g class="wi-rays" stroke="#FFC93C" stroke-width="2.4" stroke-linecap="round">
-        <line x1="${cx}" y1="${cy - r - ray}" x2="${cx}" y2="${cy - r}"/>
-        <line x1="${cx}" y1="${cy + r}" x2="${cx}" y2="${cy + r + ray}"/>
-        <line x1="${cx - r - ray}" y1="${cy}" x2="${cx - r}" y2="${cy}"/>
-        <line x1="${cx + r}" y1="${cy}" x2="${cx + r + ray}" y2="${cy}"/>
-        <line x1="${cx - e}" y1="${cy - e}" x2="${cx - s}" y2="${cy - s}"/>
-        <line x1="${cx + e}" y1="${cy - e}" x2="${cx + s}" y2="${cy - s}"/>
-        <line x1="${cx - e}" y1="${cy + e}" x2="${cx - s}" y2="${cy + s}"/>
-        <line x1="${cx + e}" y1="${cy + e}" x2="${cx + s}" y2="${cy + s}"/>
-      </g>
-      <circle class="wi-sun-disc" cx="${cx}" cy="${cy}" r="${r}" fill="#FFD93D" stroke="#F0A520" stroke-width="1.4"/>
-    `;
+  _precipShift(kind, wind) {
+    const wet = kind === 'snow' ? 'wi-snow' : 'wi-rain';
+    const blown = wind ? ` ${wet}--blown` : '';
+    const inner = this._precip(kind, wind);
+    if (!wind) return `<g class="${wet}${blown}">${inner}</g>`;
+    const dx = kind === 'thunder' ? -2.4 : -3.2;
+    return `<g class="${wet}${blown}" transform="translate(${dx} 0)">${inner}</g>`;
   },
 
-  // True crescent moon: two arcs, no hand-drawn bezier wobble.
-  _crescent: (s = 2.3, cx = 32, cy = 32) => {
-    const off = 11.5 * s;
-    return `<g class="wi-moon"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="#F6E78B" stroke="#D9B94A" stroke-width="0.7" transform="translate(${(cx - off).toFixed(1)}, ${(cy - off).toFixed(1)}) scale(${s})"/></g>`;
+  _windPlace(kind, wind) {
+    const strong = wind === 'strong';
+    const s = strong ? 0.92 : 0.86;
+    if (kind === 'clear') return this._windMark(wind, 45.2, 23.6, s);
+    if (kind === 'mainly') return this._windMark(wind, 45.4, 16.4, strong ? 0.84 : 0.78);
+    if (kind === 'partly') return this._windMark(wind, 47.2, 30.6, strong ? 0.8 : 0.74);
+    if (kind === 'overcast') return this._windMark(wind, 47.4, 24.8, strong ? 0.8 : 0.74);
+    if (kind === 'fog') return this._windMark(wind, 46.8, 12.4, strong ? 0.8 : 0.74);
+    return this._windMark(wind, 47.4, 17.6, strong ? 0.82 : 0.76);
   },
-
-  _sun: () => WeatherIcons._svg(`${WeatherIcons._sunBody(32, 32, 13)}`),
-
-  _moon: () => WeatherIcons._svg(`${WeatherIcons._crescent(2.3, 32, 32)}`),
-
-  // Code 1 - mainly clear: sun/moon prominent, small cloud in the corner.
-  _sunFewCloud: () => WeatherIcons._svg(`
-    ${WeatherIcons._sunBody(30, 30, 13)}
-    ${WeatherIcons._smallCloud()}
-  `),
-
-  _moonFewCloud: () => WeatherIcons._svg(`
-    ${WeatherIcons._crescent(1.6, 30, 30)}
-    ${WeatherIcons._smallCloud()}
-  `),
-
-  // Code 2 - partly cloudy: sun/moon peeks from BEHIND the cloud.
-  _cloudSun: () => WeatherIcons._svg(`
-    ${WeatherIcons._sunBody(45, 16, 8)}
-    ${WeatherIcons._cloud()}
-  `),
-
-  _cloudMoon: () => WeatherIcons._svg(`
-    ${WeatherIcons._crescent(1.3, 24, 14)}
-    ${WeatherIcons._cloud()}
-  `),
-
-  // Code 3 - overcast: a plain cloud with no sun/moon, clearly distinct from
-  // the "partly cloudy" icons and visible on pale backgrounds.
-  _cloudOvercast: () => WeatherIcons._svg(`${WeatherIcons._cloud()}`),
-
-  // A single raindrop: teardrop path (pointed top, rounded bulb) with a small
-  // gloss highlight, rotated along its fall direction. A pale white rim keeps
-  // the drop readable on any card background.
-  _drop: (x, y, angle = -16, r = 4.6) => `
-    <g transform="translate(${x},${y}) rotate(${angle})">
-      <path d="M0 ${(-r * 1.4).toFixed(1)} C ${(r * 0.9).toFixed(1)} ${(-r * 0.2).toFixed(1)} ${(r * 0.9).toFixed(1)} ${(r * 0.75).toFixed(1)} 0 ${(r * 1.05).toFixed(1)} C ${(-r * 0.9).toFixed(1)} ${(r * 0.75).toFixed(1)} ${(-r * 0.9).toFixed(1)} ${(-r * 0.2).toFixed(1)} 0 ${(-r * 1.4).toFixed(1)} Z" fill="#2E7FD4" stroke="#FFFFFF" stroke-width="0.8"/>
-      <circle cx="${(-r * 0.3).toFixed(1)}" cy="${(r * 0.12).toFixed(1)}" r="${(r * 0.3).toFixed(1)}" fill="#C9E2FF" opacity="0.9"/>
-    </g>
-  `,
-
-  // Heavy rain: a staggered pour of droplets tumbling out from under the cloud.
-  _drops: () => `
-    <g class="wi-drop wi-drop-1">${WeatherIcons._drop(22, 52, -16)}</g>
-    <g class="wi-drop wi-drop-2">${WeatherIcons._drop(32, 47, -16)}</g>
-    <g class="wi-drop wi-drop-3">${WeatherIcons._drop(42, 51, -16)}</g>
-  `,
-
-  // Drizzle: a couple of fine teardrops in a staggered pair, angled like the
-  // rain drops so all rain-icons share the same drop language.
-  _drizzleDrops: () => `
-    <g class="wi-drop wi-drop-1">${WeatherIcons._drop(27, 48, -16, 3.4)}</g>
-    <g class="wi-drop wi-drop-2">${WeatherIcons._drop(39, 51, -16, 3.4)}</g>
-  `,
-
-  // Snowflakes peek from under the cloud; a pale blue outline keeps the white
-  // flakes readable on bright cards.
-  _snowDots: () => `
-    <circle class="wi-flake wi-flake-1" cx="22" cy="55" r="3" fill="#FFFFFF" stroke="#C9DFF2" stroke-width="1"/>
-    <circle class="wi-flake wi-flake-2" cx="33" cy="58" r="2.6" fill="#FFFFFF" stroke="#C9DFF2" stroke-width="1"/>
-    <circle class="wi-flake wi-flake-3" cx="43" cy="54" r="3.1" fill="#FFFFFF" stroke="#C9DFF2" stroke-width="1"/>
-    <circle class="wi-flake wi-flake-4" cx="52" cy="57.5" r="2.4" fill="#FFFFFF" stroke="#C9DFF2" stroke-width="1"/>
-  `,
-
-  _bolt: () => `
-    <polygon class="wi-bolt" points="33,47 26,57 31,57 28,62 42,54 36,54 39,47" fill="#FFC93C" stroke="#E8A10E" stroke-width="0.8"/>
-  `,
-
-  _moonPeek: () => `${WeatherIcons._crescent(1.2, 22, 15)}`,
-
-  // Precipitation icons use a taller viewBox so long drops/dots are never clipped.
-  _precipSvg: (body) => WeatherIcons._svg(body, '0 0 64 72'),
-
-  _drizzleDay: () => WeatherIcons._precipSvg(`
-    ${WeatherIcons._drizzleDrops()}
-    ${WeatherIcons._cloud()}
-  `),
-
-  _drizzleNight: () => WeatherIcons._precipSvg(`
-    ${WeatherIcons._moonPeek()}
-    ${WeatherIcons._drizzleDrops()}
-    ${WeatherIcons._cloud()}
-  `),
-
-  _rainDay: () => WeatherIcons._precipSvg(`
-    ${WeatherIcons._drops()}
-    ${WeatherIcons._cloud()}
-  `),
-
-  _rainNight: () => WeatherIcons._precipSvg(`
-    ${WeatherIcons._moonPeek()}
-    ${WeatherIcons._drops()}
-    ${WeatherIcons._cloud()}
-  `),
-
-  _snowDay: () => WeatherIcons._precipSvg(`
-    ${WeatherIcons._snowDots()}
-    ${WeatherIcons._cloud()}
-  `),
-
-  _snowNight: () => WeatherIcons._precipSvg(`
-    ${WeatherIcons._moonPeek()}
-    ${WeatherIcons._snowDots()}
-    ${WeatherIcons._cloud()}
-  `),
-
-  _thunderDay: () => WeatherIcons._precipSvg(`
-    ${WeatherIcons._cloud()}
-    ${WeatherIcons._drops()}
-    ${WeatherIcons._bolt()}
-  `),
-
-  _thunderNight: () => WeatherIcons._precipSvg(`
-    ${WeatherIcons._moonPeek()}
-    ${WeatherIcons._cloud()}
-    ${WeatherIcons._drops()}
-    ${WeatherIcons._bolt()}
-  `),
-
-  _fogDay: () => WeatherIcons._svg(`
-    <circle class="wi-sun-disc" cx="32" cy="15" r="9" fill="#FFD93D" opacity="0.5"/>
-    <g class="wi-fog">
-      <line x1="10" y1="31" x2="54" y2="31" stroke="#D8E0EA" stroke-width="2.5" stroke-linecap="round" opacity="0.9"/>
-      <line x1="14" y1="38" x2="50" y2="38" stroke="#D8E0EA" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
-      <line x1="10" y1="45" x2="54" y2="45" stroke="#D8E0EA" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/>
-      <line x1="18" y1="52" x2="46" y2="52" stroke="#D8E0EA" stroke-width="2" stroke-linecap="round" opacity="0.4"/>
-    </g>
-  `),
-
-  _fogNight: () => WeatherIcons._svg(`
-    <g class="wi-fog">
-      <line x1="10" y1="29" x2="54" y2="29" stroke="#D8E0EA" stroke-width="2.5" stroke-linecap="round" opacity="0.8"/>
-      <line x1="14" y1="36" x2="50" y2="36" stroke="#D8E0EA" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
-      <line x1="10" y1="43" x2="54" y2="43" stroke="#D8E0EA" stroke-width="2.5" stroke-linecap="round" opacity="0.45"/>
-      <line x1="18" y1="50" x2="46" y2="50" stroke="#D8E0EA" stroke-width="2" stroke-linecap="round" opacity="0.35"/>
-      <line x1="14" y1="56" x2="50" y2="56" stroke="#D8E0EA" stroke-width="2" stroke-linecap="round" opacity="0.25"/>
-    </g>
-  `),
 };

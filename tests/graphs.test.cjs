@@ -27,6 +27,16 @@ test('The graph menus list every graph type and time range', async () => {
   assert.equal(c.list('mode').querySelector('[aria-pressed="true"]').dataset.value, 'temp');
 });
 
+test('The 2 hour graph writes its times flat', async () => {
+  const c = await chart();
+  c.pick('range', '2h');
+  const times = c.box.querySelector('.hourly-chart__svg').querySelectorAll('text');
+  const hour = [...times].find((el) => /AM|PM/.test(el.textContent));
+  assert.ok(hour);
+  assert.equal(hour.getAttribute('transform'), null);
+  assert.match(hour.getAttribute('text-anchor'), /^(start|middle|end)$/);
+});
+
 test('Every graph type and range draws valid values', async () => {
   const c = await chart();
   for (const mode of ['temp', 'rain', 'solar']) {

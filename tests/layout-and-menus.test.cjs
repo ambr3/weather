@@ -1,25 +1,33 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { boot, settle } = require('./harness.cjs');
+const { boot, settle, read } = require('./harness.cjs');
 
 const order = (a) => a.$('weatherContent').querySelectorAll('[data-section]').map((s) => s.dataset.section);
 const section = (a, id) => a.$('weatherContent').querySelector(`[data-section="${id}"]`);
 const toggle = (a, id) => a.$('sectionsList').querySelector(`[data-section-toggle="${id}"]`);
 const move = (a, id, by) => a.$('sectionsList').querySelector(`[data-section-id="${id}"][data-section-move="${by}"]`);
-const DEFAULT = ['hourly', 'forecast', 'seasonal', 'graphs', 'details', 'wind', 'waves', 'sky', 'history'];
+const DEFAULT = ['hourly', 'forecast', 'graphs', 'details', 'wind', 'sky', 'seasonal', 'waves', 'history'];
 
 test('Sections start in the default order', () => {
   const a = boot();
   assert.deepEqual(order(a), DEFAULT);
+  assert.equal(a.UI.readSections('').find((s) => s.id === 'hourly').off, false);
+  assert.equal(section(a, 'hourly').classList.contains('hourly-section--later-off'), false);
+  assert.equal(section(a, 'hourly').classList.contains('section--off'), false);
   assert.equal(move(a, 'hourly', -1).disabled, true);
   assert.equal(move(a, 'history', 1).disabled, true);
   a.$('sectionsToggle').fire('click');
   assert.equal(a.shown('sectionsList'), true);
+  assert.equal(toggle(a, 'hourly').textContent, 'On');
 });
 
 test('The old default section order moves to the new default', () => {
   const a = boot({ storage: new Map([['seclusa.weather.sections', 'hourly,forecast,graphs,details,wind,waves,history,seasonal,sky']]) });
   assert.deepEqual(order(a), DEFAULT);
+  const previous = boot({ storage: new Map([['seclusa.weather.sections', 'hourly,forecast,seasonal,graphs,details,wind,waves,sky,history']]) });
+  assert.deepEqual(order(previous), DEFAULT);
+  const latest = boot({ storage: new Map([['seclusa.weather.sections', 'hourly,forecast,seasonal,graphs,details,wind,sky,waves,history']]) });
+  assert.deepEqual(order(latest), DEFAULT);
 });
 
 test('Sections can be moved and hidden, and the layout is remembered', async () => {
@@ -28,7 +36,7 @@ test('Sections can be moved and hidden, and the layout is remembered', async () 
   const calls = a.net.calls.length;
   move(a, 'sky', -1).fire('click');
   toggle(a, 'graphs').fire('click');
-  assert.deepEqual(order(a), ['hourly', 'forecast', 'seasonal', 'graphs', 'details', 'wind', 'sky', 'waves', 'history']);
+  assert.deepEqual(order(a), ['hourly', 'forecast', 'graphs', 'details', 'sky', 'wind', 'seasonal', 'waves', 'history']);
   assert.ok(section(a, 'graphs').classList.contains('section--off'));
   assert.equal(toggle(a, 'graphs').textContent, 'Off');
   assert.equal(a.doc.activeElement, toggle(a, 'graphs'));
@@ -52,16 +60,19 @@ test('At least one section always stays on', () => {
 
 test('Old or repeated section names are cleaned up', () => {
   const { UI } = boot();
-  assert.equal(UI.writeSections(UI.readSections('wind,outlook,-wind,sky')), 'wind,sky,hourly,forecast,seasonal,graphs,details,waves,history');
+  assert.equal(UI.writeSections(UI.readSections('wind,outlook,-wind,sky')), 'wind,sky,hourly,forecast,graphs,details,seasonal,waves,history');
 });
 
-test('Hiding the hourly card moves the updated time to the search bar', async () => {
+test('Hiding Later today keeps the Now card and its updated time', async () => {
   const a = boot();
   await a.load();
   assert.equal(a.shown('lastUpdated'), false);
   toggle(a, 'hourly').fire('click');
-  assert.equal(a.shown('lastUpdated'), true);
-  assert.equal(a.$('lastUpdated').textContent, 'just now');
+  assert.equal(section(a, 'hourly').classList.contains('section--off'), false);
+  assert.equal(section(a, 'hourly').classList.contains('hourly-section--later-off'), true);
+  assert.ok(a.$('hourlyDetail'));
+  assert.equal(a.$('hourlyDetail').querySelector('.hourly-now__temp').textContent, '8°C');
+  assert.equal(a.shown('lastUpdated'), false);
 });
 
 const CITIES = [
@@ -121,9 +132,49 @@ test('Typing in search sends nothing until Search is pressed', async () => {
   assert.equal(a.net.calls.length, 0);
 });
 
+test('Dim slider softens white font and is remembered', () => {
+  const a = boot();
+  a.$('placesBtn').fire('click');
+  assert.equal(a.doc.querySelector('label[for="dimSlider"]').textContent, 'Dim');
+  assert.equal(a.$('dimSlider').value, '100');
+  assert.equal(a.doc.documentElement.dataset.dim, '100');
+  assert.equal(a.$('appDim'), null);
+  assert.equal(a.Utils.dynCSS._map.has('dim'), false);
+  assert.match(read('css/style.css'), /--temp-font: color-mix\(in srgb, #ffffff var\(--font-keep\)/);
+  assert.match(read('css/style.css'), /--color-text: color-mix\(in srgb, #d0d8de var\(--font-keep\)/);
+  assert.match(read('css/style.css'), /--color-accent: #d0d8de;/);
+  assert.doesNotMatch(read('css/style.css'), /--color-accent: color-mix\([^;]*--font-keep/);
+  assert.doesNotMatch(read('css/style.css'), /\.app-dim/);
+  assert.doesNotMatch(read('index.html'), /id="appDim"/);
+
+  a.$('dimSlider').value = '55';
+  a.$('dimSlider').fire('input');
+  assert.equal(a.doc.documentElement.dataset.dim, '55');
+  assert.equal(a.Utils.dynCSS._map.get('dim'), 'html[data-theme="dark"][data-bg="orbit"]{--font-keep:55%}');
+  assert.doesNotMatch(a.Utils.dynCSS._map.get('dim'), /#appDim|opacity/);
+  assert.equal(String(JSON.parse(a.storage.get('seclusa.weather.settings')).dim), '55');
+  for (const key of a.storage.keys()) assert.match(key, /^seclusa\.weather\./);
+
+  const again = boot({ storage: a.storage });
+  assert.equal(again.$('dimSlider').value, '55');
+  assert.equal(again.doc.documentElement.dataset.dim, '55');
+  assert.equal(again.Utils.dynCSS._map.get('dim'), 'html[data-theme="dark"][data-bg="orbit"]{--font-keep:55%}');
+
+  again.$('dimSlider').value = '100';
+  again.$('dimSlider').fire('input');
+  assert.equal(again.doc.documentElement.dataset.dim, '100');
+  assert.equal(again.Utils.dynCSS._map.has('dim'), false);
+
+  again.$('dimSlider').value = '0';
+  again.$('dimSlider').fire('input');
+  assert.equal(again.$('dimSlider').value, '40');
+  assert.equal(again.doc.documentElement.dataset.dim, '40');
+  assert.equal(again.Utils.dynCSS._map.get('dim'), 'html[data-theme="dark"][data-bg="orbit"]{--font-keep:40%}');
+});
+
 test('Settings opens and closes', () => {
   const a = boot();
-  const btn = a.$('settingsMenuBtn');
+  const btn = a.$('placesBtn');
   btn.fire('click');
   assert.equal(a.shown('settingsDropdown'), true);
   assert.equal(btn.getAttribute('aria-expanded'), 'true');
@@ -141,14 +192,17 @@ test('How to use explains the waves card', () => {
   assert.match($('instructions').textContent, /same place as the forecast/);
   assert.match($('instructions').textContent, /nearby sea point/);
   assert.match($('instructions').textContent, /inland places, the card stays hidden/);
-  assert.match($('instructions').textContent, /Open the year list/);
+  assert.match($('instructions').textContent, /Today sits on the left with a calendar/);
+  assert.match($('instructions').textContent, /year sits on the right/);
+  assert.match($('instructions').textContent, /Sun and Earth Tilt/);
+  assert.match($('instructions').textContent, /This tilt causes the seasons/);
 });
 
 test('How to use, About and Terms open one at a time', () => {
   const a = boot();
   const panels = [['helpToggle', 'instructions', 'helpClose'], ['aboutToggle', 'about', 'aboutClose'], ['termsToggle', 'terms', 'termsClose']];
   for (const [open, panel, close] of panels) {
-    a.$('settingsMenuBtn').fire('click');
+    a.$('placesBtn').fire('click');
     a.$(open).fire('click');
     assert.equal(a.shown('settingsDropdown'), false);
     for (const [, other] of panels) assert.equal(a.shown(other), other === panel);
@@ -156,7 +210,7 @@ test('How to use, About and Terms open one at a time', () => {
   }
   a.$('termsClose').fire('click');
   assert.equal(a.shown('terms'), false);
-  assert.equal(a.doc.activeElement, a.$('settingsMenuBtn'));
+  assert.equal(a.doc.activeElement, a.$('placesBtn'));
   a.$('footerTerms').fire('click');
   assert.equal(a.shown('terms'), true);
   a.$('termsClose').fire('keydown', { key: 'Escape' });

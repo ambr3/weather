@@ -161,7 +161,52 @@ const API = {
       'models=era5',
     ];
     const data = await this.fetchJSON(`${CONFIG.ARCHIVE_BASE}/v1/archive?${params.join('&')}`, signal);
-    return this._summarizeHistory(data);
+    const summary = this._summarizeHistory(data);
+    if (!summary) return null;
+    try {
+      const recentParams = [
+        `latitude=${this._roundCoord(lat)}`,
+        `longitude=${this._roundCoord(lon)}`,
+        'daily=temperature_2m_max,temperature_2m_min,precipitation_sum',
+        'past_days=7',
+        'forecast_days=1',
+        'temperature_unit=celsius',
+        'precipitation_unit=mm',
+        'timezone=auto',
+      ];
+      const recent = await this.fetchJSON(`${CONFIG.WEATHER_BASE}/v1/forecast?${recentParams.join('&')}`, signal);
+      this._mergeRecentHistory(summary, recent);
+    } catch {}
+    return summary;
+  },
+
+  _mergeRecentHistory(summary, data) {
+    const daily = data && data.daily;
+    if (!summary || !summary.days || !daily || !Array.isArray(daily.time)) return summary;
+    const today = summary.day;
+    const tenth = (n) => Math.round(n * 10) / 10;
+    for (let i = 0; i < daily.time.length; i++) {
+      const day = this._day(daily.time[i]);
+      if (!day || !today || day >= today) continue;
+      const high = this._num(daily.temperature_2m_max && daily.temperature_2m_max[i]);
+      const low = this._num(daily.temperature_2m_min && daily.temperature_2m_min[i]);
+      const rain = this._num(daily.precipitation_sum && daily.precipitation_sum[i]);
+      if (high == null || low == null) continue;
+      const bucket = summary.days[day.slice(5)];
+      if (!bucket || !Array.isArray(bucket.seen)) continue;
+      const year = Number(day.slice(0, 4));
+      if (bucket.seen.some((row) => Number(row && row[0]) === year)) continue;
+      bucket.seen.push([year, tenth(high), tenth(low), rain == null ? null : tenth(rain)]);
+      bucket.seen.sort((a, b) => Number(a[0]) - Number(b[0]));
+      const newest = bucket.seen[bucket.seen.length - 1];
+      if (newest) bucket.last = { high: newest[1], low: newest[2], rain: newest[3] };
+    }
+    const current = summary.days[today.slice(5)];
+    if (current) {
+      summary.last = current.last;
+      summary.seen = current.seen;
+    }
+    return summary;
   },
 
   _summarizeHistory(data) {
@@ -201,7 +246,7 @@ const API = {
     const mean = (list) => list.reduce((sum, n) => sum + n, 0) / list.length;
     const days = {};
     for (const [key, bucket] of buckets) {
-      if (bucket.highs.length < 8) continue;
+      if (bucket.highs.length < (key === '02-29' ? 1 : 8)) continue;
       days[key] = {
         years: bucket.highs.length,
         from: Math.min(...bucket.years),

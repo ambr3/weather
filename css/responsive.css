@@ -51,12 +51,25 @@
   }
 
   .hourly-now__temp {
-    font-size: 2.75rem;
+    font-size: 3.5rem;
+  }
+
+  .hourly-now__desc {
+    font-size: 1.5rem;
+  }
+
+  .hourly-now__icon-wrap {
+    max-width: 5.8rem;
   }
 
   .hourly-now__icon {
     width: 64px;
     height: 64px;
+  }
+
+  .hourly-now__icon svg {
+    width: 46px;
+    height: 46px;
   }
 
   .hourly-now__stats {
@@ -90,6 +103,32 @@
 }
 
 @media (max-width: 480px) {
+  html[data-theme="dark"][data-bg="orbit"] .header {
+    padding: 0.15rem 0 0;
+  }
+
+  html[data-theme="dark"][data-bg="orbit"] .header__attribution {
+    font-size: 0.64rem;
+  }
+
+  html[data-theme="dark"][data-bg="orbit"] .hourly-now {
+    padding: 1rem 1rem 0.95rem;
+  }
+
+  html[data-theme="dark"][data-bg="orbit"][data-orbit-when="night"] .orbit-sky__moon {
+    top: max(0.8rem, env(safe-area-inset-top));
+    right: 0.85rem;
+    width: 2.2rem;
+    height: 2.2rem;
+  }
+
+  html[data-theme="dark"][data-bg="orbit"][data-orbit-when="day"] .orbit-sky__sun {
+    top: -18vmin;
+    right: -16vmin;
+    width: 78vw;
+    height: 78vw;
+  }
+
   .header {
     padding: 0.6rem 0.7rem 0.5rem;
   }
@@ -131,26 +170,54 @@
     padding-right: 0.48rem;
   }
 
+  .dim-menu__slider {
+    height: 2rem;
+  }
+
+  .dim-menu__slider::-webkit-slider-thumb {
+    width: 1.35rem;
+    height: 1.35rem;
+    margin-top: -0.54rem;
+  }
+
+  .dim-menu__slider::-moz-range-thumb {
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+
   .hourly-now {
     padding: 0.65rem 0.75rem 0.7rem;
     gap: 0.45rem;
   }
 
   .hourly-now__temp {
-    font-size: 2.45rem;
+    font-size: 3.15rem;
   }
 
-  .hourly-now__hero-meta .hourly-now__desc {
-    font-size: 0.96rem;
+  .hourly-now__desc {
+    font-size: 1.35rem;
   }
 
   .hourly-now__subline {
-    font-size: 0.76rem;
+    font-size: 0.95rem;
+  }
+
+  .hourly-now__icon-wrap {
+    max-width: 5.4rem;
+  }
+
+  .hourly-now__wi-label {
+    font-size: 0.62rem;
   }
 
   .hourly-now__icon {
     width: 58px;
     height: 58px;
+  }
+
+  .hourly-now__icon svg {
+    width: 42px;
+    height: 42px;
   }
 
   .hourly-now__stat {
@@ -261,12 +328,16 @@
   }
 
   .forecast-card__row-icon {
+    width: 4.6rem;
+  }
+
+  .forecast-card__row-icon svg {
     width: 32px;
     height: 32px;
   }
 
   .forecast-card__row-label {
-    font-size: 0.86rem;
+    font-size: 0.58rem;
   }
 
   .forecast-card__chance {
@@ -314,10 +385,6 @@
 }
 
 @media (max-width: 340px) {
-  #settingsMenuBtn span {
-    display: none;
-  }
-
   .search-meta {
     max-width: 46%;
   }
@@ -355,10 +422,6 @@
   .daylight__extreme-label {
     font-size: 0.62rem;
     letter-spacing: 0.04em;
-  }
-
-  .earth-arc__pager.is-middle .forecast-card__pagerlabel {
-    font-size: 0.74rem;
   }
 
   .moon-cal__day {
@@ -403,12 +466,16 @@
   }
 
   .forecast-card__row-icon {
+    width: 4.5rem;
+  }
+
+  .forecast-card__row-icon svg {
     width: 28px;
     height: 28px;
   }
 
   .forecast-card__row-label {
-    font-size: 0.82rem;
+    font-size: 0.56rem;
   }
 
   .forecast-card__chance {
@@ -417,11 +484,11 @@
 
   .forecast-card__row-temps {
     gap: 0.38rem;
-    min-width: 4.6rem;
+    min-width: 5.4rem;
   }
 
   .forecast-card__temp-col {
-    width: 2.1rem;
+    width: 2.4rem;
   }
 
   .forecast-card__high {

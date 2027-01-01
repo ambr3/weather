@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark" data-bg="grid">
+<html lang="en" data-theme="dark" data-bg="orbit">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="Seclusa Weather - No tracking, no ads, no cookies. Just weather.">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#0a0a0a">
+  <meta name="theme-color" content="#02050a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Seclusa Weather">
@@ -19,11 +19,27 @@
   <link rel="apple-touch-icon" href="assets/icons/pwa-192.png">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/pwa-192.png">
 
-  <link rel="stylesheet" href="seclusa-base.css?v=0.9.39">
-  <link rel="stylesheet" href="css/style.css?v=0.9.39">
-  <link rel="stylesheet" href="css/responsive.css?v=0.9.39">
+  <link rel="stylesheet" href="seclusa-base.css?v=0.10.0">
+  <link rel="stylesheet" href="css/style.css?v=0.10.0">
+  <link rel="stylesheet" href="css/responsive.css?v=0.10.0">
 </head>
 <body>
+
+  <div class="orbit-sky" id="orbitSky" aria-hidden="true" hidden>
+    <div class="orbit-sky__sun"></div>
+    <div class="orbit-sky__moon">
+      <svg viewBox="0 0 100 100" focusable="false">
+        <defs>
+          <clipPath id="orbitSkyMoonDisc"><circle cx="50" cy="50" r="46"/></clipPath>
+          <clipPath id="orbitSkyMoonLit"><path id="orbitSkyMoonLitPath" d="M50 4 A46 46 0 0 1 50 96 A46 46 0 0 0 50 4 Z"/></clipPath>
+        </defs>
+        <g clip-path="url(#orbitSkyMoonDisc)">
+          <image href="./assets/icons/globe-moon-new.png" x="4" y="4" width="92" height="92"/>
+          <image href="./assets/icons/globe-moon-full.png" x="4" y="4" width="92" height="92" clip-path="url(#orbitSkyMoonLit)"/>
+        </g>
+      </svg>
+    </div>
+  </div>
 
   <div id="splash" class="splash" aria-hidden="true">
     <div class="splash__glow"></div>
@@ -50,59 +66,8 @@
           <img src="assets/icons/pwa-192.png" width="28" height="28" alt="" aria-hidden="true">
           <div class="header__text">
             <h1>Seclusa Weather</h1>
+            <span class="header__attribution">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a> · <a href="https://open-meteo.com/en/licence" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></span>
             <p class="header__motto">Latin for &ldquo;private, set apart, secluded&rdquo;</p>
-          </div>
-        </div>
-        <span class="header__attribution">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a> · <a href="https://open-meteo.com/en/licence" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></span>
-      </div>
-
-      <div class="toolbar__menu header__settings" id="settingsMenu">
-        <button class="toolbar__tab toolbar__tab--menu" id="settingsMenuBtn" type="button" aria-label="Settings" aria-expanded="false" aria-controls="settingsDropdown">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-          <span>Settings</span>
-          <svg class="toolbar__caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-        </button>
-        <div class="toolbar__dropdown toolbar__dropdown--settings hidden" id="settingsDropdown" aria-label="Settings">
-          <div class="settings-section">
-            <span class="settings-section__title">Units</span>
-            <div class="units-menu__row">
-              <span class="units-menu__label">Temp</span>
-              <button class="units-menu__btn" id="unitToggle" type="button" aria-label="Temperature unit: °C"><span id="unitLabel">°C</span></button>
-            </div>
-            <div class="units-menu__row">
-              <span class="units-menu__label">Wind</span>
-              <button class="units-menu__btn" id="windToggle" type="button" aria-label="Wind speed unit: mph"><span id="windLabel">mph</span></button>
-            </div>
-            <div class="units-menu__row">
-              <span class="units-menu__label">Visibility</span>
-              <button class="units-menu__btn" id="visToggle" type="button" aria-label="Visibility unit: mi"><span id="visLabel">mi</span></button>
-            </div>
-          </div>
-          <div class="settings-section">
-            <button class="settings-help-btn sections-toggle" id="sectionsToggle" type="button" aria-expanded="false" aria-controls="sectionsList">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="1.5"></rect><rect x="3" y="14" width="18" height="6" rx="1.5"></rect></svg>
-              <span>Sections</span>
-              <svg class="sections-toggle__caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-            </button>
-            <div class="sections hidden" id="sectionsList"></div>
-          </div>
-          <div class="settings-section settings-section--actions">
-            <div class="units-menu__row">
-              <span class="units-menu__label" id="autoRefreshLabel">Auto-refresh via Open-Meteo</span>
-              <button class="units-menu__btn" id="autoRefreshToggle" type="button" aria-pressed="false" aria-labelledby="autoRefreshLabel">Off</button>
-            </div>
-            <button class="settings-help-btn" id="helpToggle" type="button" aria-expanded="false" aria-controls="instructions">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-              <span>How to Use &amp; Erase Data</span>
-            </button>
-            <button class="settings-help-btn" id="aboutToggle" type="button" aria-expanded="false" aria-controls="about">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-              <span>About &amp; Privacy</span>
-            </button>
-            <button class="settings-help-btn" id="termsToggle" type="button" aria-expanded="false" aria-controls="terms">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h6"></path></svg>
-              <span>Terms</span>
-            </button>
           </div>
         </div>
       </div>
@@ -110,9 +75,9 @@
 
     <section class="search-section" id="searchSection">
       <div class="search-box">
-        <div class="search-anchor">
+        <div class="search-anchor" id="settingsMenu">
           <form class="search-form" id="searchForm" role="search">
-            <button type="button" class="places-btn hidden" id="placesBtn" aria-label="Saved places" aria-expanded="false" aria-controls="savedPlaces">
+            <button type="button" class="places-btn" id="placesBtn" aria-label="Menu" aria-expanded="false" aria-controls="settingsDropdown">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
             </button>
             <label for="searchInput" class="sr-only">Search city</label>
@@ -121,7 +86,7 @@
                 type="text"
                 id="searchInput"
                 class="search-input"
-                placeholder="Search city..."
+                placeholder="Search city"
                 maxlength="80"
                 autocomplete="off"
                 autocapitalize="words"
@@ -145,7 +110,58 @@
               </svg>
             </button>
           </form>
-          <div class="places hidden" id="savedPlaces" role="group" aria-label="Saved places"></div>
+          <div class="toolbar__dropdown toolbar__dropdown--settings hidden" id="settingsDropdown" aria-label="Menu">
+            <div class="settings-section hidden" id="savedPlacesSection">
+              <div class="places hidden" id="savedPlaces" role="group" aria-label="Saved places"></div>
+            </div>
+            <div class="settings-section">
+              <span class="settings-section__title">Units</span>
+              <div class="units-menu__row">
+                <span class="units-menu__label">Temp</span>
+                <button class="units-menu__btn" id="unitToggle" type="button" aria-label="Temperature unit: °C"><span id="unitLabel">°C</span></button>
+              </div>
+              <div class="units-menu__row">
+                <span class="units-menu__label">Wind</span>
+                <button class="units-menu__btn" id="windToggle" type="button" aria-label="Wind speed unit: mph"><span id="windLabel">mph</span></button>
+              </div>
+              <div class="units-menu__row">
+                <span class="units-menu__label">Visibility</span>
+                <button class="units-menu__btn" id="visToggle" type="button" aria-label="Visibility unit: mi"><span id="visLabel">mi</span></button>
+              </div>
+            </div>
+            <div class="settings-section">
+              <div class="units-menu__row dim-menu__row">
+                <label class="units-menu__label" for="dimSlider">Dim</label>
+                <input class="dim-menu__slider" id="dimSlider" type="range" min="40" max="100" step="1" value="100" aria-valuemin="40" aria-valuemax="100" aria-valuenow="100" aria-valuetext="Full brightness">
+              </div>
+            </div>
+            <div class="settings-section">
+              <button class="settings-help-btn sections-toggle" id="sectionsToggle" type="button" aria-expanded="false" aria-controls="sectionsList">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="1.5"></rect><rect x="3" y="14" width="18" height="6" rx="1.5"></rect></svg>
+                <span>Sections</span>
+                <svg class="sections-toggle__caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="sections hidden" id="sectionsList"></div>
+            </div>
+            <div class="settings-section settings-section--actions">
+              <div class="units-menu__row">
+                <span class="units-menu__label" id="autoRefreshLabel">Auto-refresh via Open-Meteo</span>
+                <button class="units-menu__btn" id="autoRefreshToggle" type="button" aria-pressed="false" aria-labelledby="autoRefreshLabel">Off</button>
+              </div>
+              <button class="settings-help-btn" id="helpToggle" type="button" aria-expanded="false" aria-controls="instructions">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                <span>How to Use &amp; Erase Data</span>
+              </button>
+              <button class="settings-help-btn" id="aboutToggle" type="button" aria-expanded="false" aria-controls="about">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                <span>About &amp; Privacy</span>
+              </button>
+              <button class="settings-help-btn" id="termsToggle" type="button" aria-expanded="false" aria-controls="terms">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h6"></path></svg>
+                <span>Terms</span>
+              </button>
+            </div>
+          </div>
         </div>
         <div class="search-dropdown hidden" id="searchDropdown" role="listbox" aria-label="Search results"></div>
         <p class="search-privacy" id="searchPrivacy">Search sends the city name to Open-Meteo.</p>
@@ -159,12 +175,47 @@
     <ol class="instructions__list">
       <li><strong>Search</strong> — submit a city name to Open-Meteo. If there are several matches, pick the right place. Its coordinates go to Open-Meteo for the forecast, air quality, waves, history and the months ahead. The app never asks for your device location.</li>
       <li><strong>Saved places</strong> — tap the menu button at the left of the search bar to save the place you are viewing, switch to another saved place, or remove one. You can save up to 5.</li>
-      <li><strong>View the forecast</strong> — the top card shows the selected hour's details and the hourly strip (tap any hour for details). Below it are the 14&nbsp;day forecast (tap any day to expand), the months ahead, interactive graphs, details, wind compass, waves, Sun &amp; Moon, and history for this date.</li>
+      <li><strong>View the forecast</strong> — the Now card shows the weather in plain words. Later today is the hourly strip (tap any hour for details). Next days is the 14&nbsp;day forecast (tap any day to expand). Below that are interactive graphs, details, wind compass, Sun &amp; Moon, the months ahead, waves, and history for this date.</li>
       <li><strong>Waves &amp; Swell</strong> — this card uses the same place as the forecast. The coordinates are rounded to 2 decimal places, and Open-Meteo uses a nearby sea point. It shows waves, swell, and sea temperature, and it is not for navigation. If there is no wave height, including inland places, the card stays hidden.</li>
-      <li><strong>History</strong> — use the arrows to see earlier dates. Average shows the usual weather for that date. Open the year list to see one year’s high, low, and rain for that date.</li>
+      <li><strong>History</strong> — Today sits on the left with a calendar to pick the day. The year sits on the right with its own year list, and that year matches the day picked on the left. Each side shows temperature and rain.</li>
       <li><strong>Graphs</strong> — use the left menu to pick temperature, rain chance or solar. Use the right menu to switch between 2&nbsp;hours and 1, 7 or 14&nbsp;days. Rain chance over 2&nbsp;hours shows the rain expected every 15&nbsp;minutes. Hover or tap a graph to inspect it.</li>
-      <li><strong>Sun &amp; Moon</strong> — swipe across the globe for daylight times through the year, then swipe again for the moon calendar. Use the arrows on the calendar to see the Moon's phase on each day of other months.</li>
-      <li><strong>Settings</strong> — change units, open Sections to reorder or hide cards, open this guide, or opt in to automatic updates for the saved place while Weather is visible.</li>
+      <li><strong>Sun &amp; Moon</strong> — the globe shows the Sun and Moon for this place, with sun height, sunshine and UV beside it. Sun times shows today, daylight through the year, and clock changes. Moon shows the calendar. Use the arrows on the calendar to see the Moon's phase on each day of other months.</li>
+      <li><strong>Sun and Earth Tilt</strong> — how high the Sun is, and why Earth has seasons.
+        <div class="earth-arc__explain">
+          <div class="earth-arc__explain-item">
+            <svg class="earth-arc__explain-icon" viewBox="0 0 72 72" aria-hidden="true" focusable="false">
+              <line x1="5" y1="36" x2="68" y2="36" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
+              <line data-earth-diagram="sun-line" x1="16" y1="36" x2="40" y2="22" stroke="#F0A520" stroke-width="2.5" stroke-linecap="round"/>
+              <path data-earth-diagram="sun-arc" d="" fill="none" stroke="#F0A520" stroke-width="2"/>
+              <circle cx="16" cy="36" r="3.5" fill="currentColor"/>
+              <circle data-earth-diagram="sun" cx="40" cy="22" r="7" fill="#FFD93D" stroke="#F0A520" stroke-width="1.5"/>
+            </svg>
+            <div>
+              <p class="earth-arc__sky">Sun angle <span data-earth-field="sun-angle">—</span></p>
+              <p class="earth-arc__explain-text" data-earth-field="sun-angle-help">How high the Sun is above the horizon.</p>
+              <p class="earth-arc__explain-text">0° = horizon · 90° = straight overhead</p>
+            </div>
+          </div>
+          <div class="earth-arc__explain-item">
+            <svg class="earth-arc__explain-icon" viewBox="0 0 72 72" aria-hidden="true" focusable="false">
+              <line x1="36" y1="5" x2="36" y2="67" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 3" opacity="0.6"/>
+              <g transform="rotate(23.44 36 36)">
+                <line x1="36" y1="5" x2="36" y2="67" stroke="#F97316" stroke-width="2.5" stroke-linecap="round"/>
+                <circle cx="36" cy="36" r="18" fill="#2786C5"/>
+                <path d="M25 25l8-4 7 5-3 7-8 2-5-4zM39 39l10-4 4 7-7 10-8 3-3-7z" fill="#65B96E"/>
+                <line x1="36" y1="5" x2="36" y2="18" stroke="#F97316" stroke-width="2.5" stroke-linecap="round"/>
+                <line x1="36" y1="54" x2="36" y2="67" stroke="#F97316" stroke-width="2.5" stroke-linecap="round"/>
+              </g>
+            </svg>
+            <div>
+              <p class="earth-arc__sky">Earth tilt 23°</p>
+              <p class="earth-arc__explain-text">Earth is tilted 23° from upright. This tilt causes the seasons.</p>
+            </div>
+          </div>
+          <p class="earth-arc__caption earth-arc__legend">Seen from space · <span class="earth-arc__key earth-arc__key--you"></span> Selected place<br><span class="earth-arc__key earth-arc__key--sun"></span> Sun path · <span class="earth-arc__key earth-arc__key--moon"></span> Moon path<br>Dim icons are below the local horizon.</p>
+        </div>
+      </li>
+      <li><strong>Menu</strong> — tap the menu button at the left of the search bar to change units, dim the white font, reorder or hide cards, open this guide, or opt in to automatic updates for the saved place while Weather is visible.</li>
       <li><strong>Details</strong> — precipitation, humidity, UV, visibility, pressure (tap Pressure to toggle hPa/inHg), atmospheric instability, air quality, and pollen are grouped on the Details card.</li>
       <li><strong>Saved on this device</strong> — the last place and forecast, and your saved places, stay on this device until you erase them.</li>
       <li><strong>Offline</strong> — with a saved forecast you can still open the app without a connection.</li>
@@ -179,7 +230,7 @@
   <section class="instructions hidden" id="about" aria-label="About Seclusa Weather">
     <button class="instructions__close" id="aboutClose" type="button" aria-label="Close about">&times;</button>
     <h2 class="instructions__title">About Seclusa Weather</h2>
-    <p class="instructions__note instructions__note--lead">Version 0.9.39 · <a href="https://github.com/ambr3/weather" target="_blank" rel="noopener noreferrer">Open source</a> under GPL-3.0</p>
+    <p class="instructions__note instructions__note--lead">Version 0.10.0 · <a href="https://github.com/ambr3/weather" target="_blank" rel="noopener noreferrer">Open source</a> under GPL-3.0</p>
     <ul class="instructions__list">
       <li><strong>What leaves this device</strong> — typing sends nothing. Pressing Search sends the city name to Open-Meteo. When a place is chosen, picked from saved places or refreshed, its coordinates (rounded to 2 decimal places) go to Open-Meteo for weather, air quality, pollen, waves, history and the months ahead. The weather request also includes your temperature and wind units. Changing units or reordering sections stays on this device.</li>
       <li><strong>Auto-refresh</strong> — off by default. If you turn it on, Weather updates the last place about every 30 minutes while the app is visible, and when you open or return to it.</li>
@@ -246,67 +297,41 @@
     <div id="weatherContent" class="weather-content">
 
       <section class="hourly-section" data-section="hourly">
-        <div class="section-head">
-          <h2 class="section-title">Hourly Forecast</h2>
-        </div>
         <div class="hourly-scroll" id="hourlyScroll"></div>
       </section>
 
       <section class="forecast-section" data-section="forecast">
-        <div class="section-head">
-          <h2 class="section-title">Forecast</h2>
-        </div>
         <div class="forecast-cards" id="forecastCards"></div>
       </section>
 
-      <section class="place-section hidden" id="seasonalSection" data-section="seasonal">
-        <div class="section-head">
-          <h2 class="section-title">Looking Ahead</h2>
-        </div>
-        <div class="detail-box place-card" id="seasonalCard"></div>
-      </section>
-
       <section class="chart-section" data-section="graphs">
-        <div class="section-head hourly-chart-head hidden" id="hourlyChartHead">
-          <h2 class="section-title">Graphs</h2>
-        </div>
         <div class="hourly-chart hidden" id="hourlyChart" role="region" aria-roledescription="chart" aria-label="Weather graph — swipe or use arrow keys to change metric"></div>
       </section>
 
       <section class="detail-section hidden" id="detailSection" data-section="details">
-        <div class="section-head">
-          <h2 class="section-title">Details</h2>
-        </div>
         <div id="detailGrid" aria-label="Weather details"></div>
       </section>
 
       <section class="wind-section hidden" id="windSection" data-section="wind">
-        <div class="section-head">
-          <h2 class="section-title">Wind</h2>
-        </div>
         <div class="detail-box detail-box--compass wind-card" id="compassSection">
+          <h2 class="hourly-later__title">Wind</h2>
           <div class="compass-container" id="compassContainer"></div>
         </div>
       </section>
 
+      <section class="earth-section hidden" id="earthArcSection" data-section="sky">
+        <div class="earth-stack" id="earthArc" aria-label="Sun and moon"></div>
+      </section>
+
+      <section class="place-section hidden" id="seasonalSection" data-section="seasonal">
+        <div class="detail-box place-card" id="seasonalCard"></div>
+      </section>
+
       <section class="place-section hidden" id="seaSection" data-section="waves">
-        <div class="section-head">
-          <h2 class="section-title">Waves &amp; Swell</h2>
-        </div>
         <div class="detail-box place-card" id="seaCard"></div>
       </section>
 
-      <section class="earth-section hidden" id="earthArcSection" data-section="sky">
-        <div class="section-head">
-          <h2 class="section-title">Sun &amp; Moon</h2>
-        </div>
-        <div class="earth-arc" id="earthArc" aria-label="Sun and moon path"></div>
-      </section>
-
       <section class="place-section hidden" id="historySection" data-section="history">
-        <div class="section-head">
-          <h2 class="section-title">History</h2>
-        </div>
         <div class="detail-box place-card" id="historyCard"></div>
       </section>
 
@@ -315,7 +340,7 @@
 
   <footer class="footer">
     <p>
-      Seclusa Weather v0.9.39 &mdash; No tracking. No ads. No cookies.
+      Seclusa Weather v0.10.0 &mdash; No tracking. No ads. No cookies.
       <br>
       Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a> &mdash; <a href="https://open-meteo.com/en/licence" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.
       <br>
@@ -332,24 +357,24 @@
     <button class="install-dismiss" id="installDismiss" type="button" aria-label="Dismiss">&times;</button>
   </div>
 
-  <script src="js/config.js?v=0.9.39"></script>
-  <script src="js/store.js?v=0.9.39"></script>
-  <script src="js/utils.js?v=0.9.39"></script>
-  <script src="js/icons.js?v=0.9.39"></script>
-  <script src="js/api.js?v=0.9.39"></script>
-  <script src="js/earth-sky.js?v=0.9.39"></script>
-  <script src="js/earth-globe.js?v=0.9.39"></script>
-  <script src="js/ui.js?v=0.9.39"></script>
-  <script src="js/ui-current.js?v=0.9.39"></script>
-  <script src="js/ui-daylight.js?v=0.9.39"></script>
-  <script src="js/ui-moon.js?v=0.9.39"></script>
-  <script src="js/ui-outlook.js?v=0.9.39"></script>
-  <script src="js/ui-layout.js?v=0.9.39"></script>
-  <script src="js/ui-details.js?v=0.9.39"></script>
-  <script src="js/ui-cards.js?v=0.9.39"></script>
-  <script src="js/ui-forecast.js?v=0.9.39"></script>
-  <script src="js/ui-modal.js?v=0.9.39"></script>
-  <script src="js/ui-chart.js?v=0.9.39"></script>
-  <script src="js/app.js?v=0.9.39"></script>
+  <script src="js/config.js?v=0.10.0"></script>
+  <script src="js/store.js?v=0.10.0"></script>
+  <script src="js/utils.js?v=0.10.0"></script>
+  <script src="js/icons.js?v=0.10.0"></script>
+  <script src="js/api.js?v=0.10.0"></script>
+  <script src="js/earth-sky.js?v=0.10.0"></script>
+  <script src="js/earth-globe.js?v=0.10.0"></script>
+  <script src="js/ui.js?v=0.10.0"></script>
+  <script src="js/ui-current.js?v=0.10.0"></script>
+  <script src="js/ui-daylight.js?v=0.10.0"></script>
+  <script src="js/ui-moon.js?v=0.10.0"></script>
+  <script src="js/ui-outlook.js?v=0.10.0"></script>
+  <script src="js/ui-layout.js?v=0.10.0"></script>
+  <script src="js/ui-details.js?v=0.10.0"></script>
+  <script src="js/ui-cards.js?v=0.10.0"></script>
+  <script src="js/ui-forecast.js?v=0.10.0"></script>
+  <script src="js/ui-modal.js?v=0.10.0"></script>
+  <script src="js/ui-chart.js?v=0.10.0"></script>
+  <script src="js/app.js?v=0.10.0"></script>
 </body>
 </html>

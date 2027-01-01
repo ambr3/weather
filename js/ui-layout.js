@@ -1,13 +1,13 @@
 Object.assign(UI, {
   SECTIONS: [
-    ['hourly', 'Hourly Forecast'],
-    ['forecast', 'Forecast'],
-    ['seasonal', 'Looking Ahead'],
+    ['hourly', 'Later today'],
+    ['forecast', 'Next days'],
     ['graphs', 'Graphs'],
     ['details', 'Details'],
     ['wind', 'Wind'],
-    ['waves', 'Waves & Swell'],
     ['sky', 'Sun & Moon'],
+    ['seasonal', 'Looking Ahead'],
+    ['waves', 'Waves & Swell'],
     ['history', 'History'],
   ],
 
@@ -15,8 +15,10 @@ Object.assign(UI, {
   readSections(raw) {
     const known = this.SECTIONS.map(([id]) => id);
     const list = [];
-    // The previous default kept Looking Ahead near the bottom and History above it.
+    // Earlier defaults kept Waves above Sun & Moon, or Looking Ahead near the bottom.
     if (String(raw || '') === 'hourly,forecast,graphs,details,wind,waves,history,seasonal,sky') raw = '';
+    if (String(raw || '') === 'hourly,forecast,seasonal,graphs,details,wind,waves,sky,history') raw = '';
+    if (String(raw || '') === 'hourly,forecast,seasonal,graphs,details,wind,sky,waves,history') raw = '';
     for (const part of String(raw || '').split(',')) {
       const off = part.startsWith('-');
       const id = off ? part.slice(1) : part;
@@ -37,10 +39,15 @@ Object.assign(UI, {
     for (const s of list) {
       const el = content.querySelector(`[data-section="${s.id}"]`);
       if (!el) continue;
-      el.classList.toggle('section--off', s.off);
+      if (s.id === 'hourly') {
+        el.classList.remove('section--off');
+        el.classList.toggle('hourly-section--later-off', s.off);
+      } else {
+        el.classList.toggle('section--off', s.off);
+      }
       content.append(el);
     }
-    this._hourlyOff = list.some((s) => s.id === 'hourly' && s.off);
+    this._hourlyOff = false;
     const upd = this.$('lastUpdated');
     if (upd) upd.classList.toggle('hidden', !this._hourlyOff || !upd.textContent);
     const host = this.$('sectionsList');
@@ -63,6 +70,7 @@ Object.assign(UI, {
   renderPlaces(places, current) {
     const host = this.$('savedPlaces');
     const btn = this.$('placesBtn');
+    const section = this.$('savedPlacesSection');
     if (!host || !btn) return;
     const same = (p) => !!current && p.lat === current.lat && p.lon === current.lon;
     const saved = places.some(same);
@@ -86,15 +94,21 @@ Object.assign(UI, {
     }
     host.innerHTML = `<p class="places__title">Saved places</p>${rows}${foot}`;
     const show = places.length > 0 || !!current;
-    btn.classList.toggle('hidden', !show);
-    if (!show) this.setPlacesOpen(false);
+    if (section) section.classList.toggle('hidden', !show);
+    if (!show) host.classList.add('hidden');
+    else if (!this.$('settingsDropdown')?.classList.contains('hidden')) host.classList.remove('hidden');
   },
 
   setPlacesOpen(open) {
     const host = this.$('savedPlaces');
     const btn = this.$('placesBtn');
-    if (!host || !btn) return;
-    host.classList.toggle('hidden', !open);
+    const dd = this.$('settingsDropdown');
+    const section = this.$('savedPlacesSection');
+    if (!host || !btn || !dd) return;
+    const showPlaces = !!open && section && !section.classList.contains('hidden');
+    host.classList.toggle('hidden', !showPlaces);
+    dd.classList.toggle('hidden', !open);
     btn.setAttribute('aria-expanded', String(!!open));
+    if (!open && typeof App !== 'undefined') App._setSectionsOpen(false);
   },
 });

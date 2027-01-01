@@ -167,6 +167,8 @@
     var press = stored.pressUnit === "inHg" || stored.pressUnit === "hPa" ? stored.pressUnit : null;
     var chart = ["temp", "rain", "solar"].indexOf(stored.chartMode) >= 0 ? stored.chartMode : null;
     var chartRange = ["2h", "1d", "7d", "14d"].indexOf(stored.chartRange) >= 0 ? stored.chartRange : null;
+    var dimNum = typeof stored.dim === "number" ? stored.dim : parseInt(stored.dim, 10);
+    var dim = dimNum >= 40 && dimNum <= 100 ? dimNum : 100;
     // The old 2-hour rain chart now lives under Rain chance.
     if (stored.chartMode === "soon") {
       chart = "rain";
@@ -185,6 +187,7 @@
       pressUnit: press,
       chartMode: chart,
       chartRange: chartRange,
+      dim: dim,
       autoRefresh: stored.autoRefresh === "true",
       sections: typeof stored.sections === "string" ? stored.sections.slice(0, 200) : null,
       installDismissed: stored.installDismissed === "true"

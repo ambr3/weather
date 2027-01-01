@@ -14,22 +14,22 @@ test('The globe page shows the Sun and Moon for the place', async () => {
   const now = a.EarthSky.at(NOW, 51.51, -0.13);
   const field = (f) => q(`[data-earth-field="${f}"]`).textContent;
   assert.equal(field('sun'), 'Above horizon');
-  assert.equal(field('sun-angle'), `${Math.round(now.sun.altitude * 180 / Math.PI)}°`);
+  assert.equal(a.$('instructions').querySelector('[data-earth-field="sun-angle"]').textContent, `${Math.round(now.sun.altitude * 180 / Math.PI)}°`);
   assert.equal(field('phase'), a.Utils.getMoonPhaseName(now.cycle));
   assert.equal(field('lit'), `${Math.round(now.moonIllumination * 100)}% lit`);
   assert.equal(q('.current-weather__arc-sun').classList.contains('is-hidden'), false);
-  assert.match(q('.earth-arc__more-toggle').textContent, /Sun and Earth Tilt/);
-  assert.match(q('.earth-arc__clocks-title').textContent, /Clock Changes/);
-  assert.doesNotMatch(q('.earth-arc__more-toggle').textContent, /Sun angle/);
-  assert.equal(q('.earth-arc__more').classList.contains('detail-box'), true);
+  assert.equal(q('.earth-arc__more'), null);
+  assert.match(a.$('instructions').textContent, /Sun and Earth Tilt/);
+  assert.match(a.$('instructions').textContent, /Earth tilt 23°/);
+  assert.match(q('[data-earth-page="daylight"] .earth-arc__clocks-title').textContent, /Clock Changes/);
   assert.match(q('[data-earth-sun]').textContent, /Sun/);
   assert.match(q('[data-earth-sun]').textContent, /Above horizon/);
   assert.match(q('[data-earth-sun]').textContent, /Sunshine1h/);
+  assert.match(q('[data-earth-sun]').textContent, /UV high/);
   assert.equal(q('[data-earth-page="globe"] [data-earth-sun] .earth-arc__panel--sun') != null, true);
-  assert.equal(q('.earth-arc__more [data-earth-sun]'), null);
-  const more = q('.earth-arc__more');
-  const clocks = q('.earth-arc__clocks');
-  assert.equal(more.nextElementSibling, clocks);
+  assert.equal(q('[data-earth-page="daylight"] [data-earth-sun]'), null);
+  assert.equal(q('[data-earth-page="moon"]').nextElementSibling, null);
+  assert.equal(q('.earth-arc__clocks').closest('[data-earth-page="daylight"]') != null, true);
   assert.equal(q('[data-earth-page="globe"] .earth-arc__more'), null);
   assert.equal(q('.earth-arc__panel--moon'), null);
   assert.match(q('[data-earth-page="moon"]').textContent, /Moonrise/);
@@ -37,37 +37,26 @@ test('The globe page shows the Sun and Moon for the place', async () => {
   assert.equal(q('.current-weather__arc').textContent.trim(), '');
 });
 
-test('The sky pages move forward and back', async () => {
+test('The Moon card says if tonight’s moon can be seen through the cloud', async () => {
   const { a, q } = await sky();
-  const pages = q('[data-earth-pages]');
-  const next = q('[data-earth-swipe]');
-  const back = q('[data-earth-back]');
-  const go = (btn) => { btn.fire('click'); pages.fire('scroll'); return a.UI._earthPage; };
-  assert.ok(back.classList.contains('hidden'));
-  assert.equal(go(next), 1);
-  assert.ok(!back.classList.contains('hidden'));
-  assert.equal(next.querySelector('.forecast-card__pagerlead').textContent, 'Moon calendar');
-  assert.equal(go(next), 2);
-  assert.ok(back.classList.contains('hidden'));
-  assert.equal(go(next), 1);
-  assert.equal(go(back), 0);
-
-  go(next);
-  a.App.rerenderLocal();
-  assert.equal(a.UI._earthPage, 1);
-  assert.equal(q('[data-earth-pages]').scrollLeft, 600);
+  const note = q('[data-moon-tonight]');
+  assert.ok(note);
+  assert.match(note.textContent, /^The Moon is (not in the sky tonight\.|up tonight\. )/);
+  if (/up tonight/.test(note.textContent)) assert.match(note.textContent, /Cloud is likely to hide it\./);
+  assert.equal(a.UI._moonTonightText(), note.textContent);
 });
 
-test('The sky pages keep one steady height', async () => {
+test('Globe, sun times and moon sit in their own cards with no swipe pages', async () => {
   const { a, q } = await sky();
-  const height = () => a.Utils.dynCSS._map.get('earth-pages');
-  const day = q('[data-earth-page="daylight"]');
-  day.offsetHeight = 400;
-  a.UI._syncEarthPageHeight();
-  assert.match(height(), /height:400px/);
-  day.offsetHeight = 300;
-  a.UI._syncEarthPageHeight();
-  assert.match(height(), /height:400px/);
+  assert.equal(q('[data-earth-pages]'), null);
+  assert.equal(q('[data-earth-swipe]'), null);
+  assert.equal(q('[data-earth-page="globe"] .hourly-later__title').textContent, 'Globe');
+  assert.equal(q('[data-earth-page="daylight"] .hourly-later__title').textContent, 'Sun times');
+  assert.equal(q('[data-earth-page="moon"] .hourly-later__title').textContent, 'Moon');
+  assert.ok(q('[data-earth-page="daylight"] [data-daylight]'));
+  assert.ok(q('[data-earth-page="moon"] [data-moon]'));
+  a.App.rerenderLocal();
+  assert.equal(q('[data-earth-page="moon"] .hourly-later__title').textContent, 'Moon');
 });
 
 test('The daylight ring starts on today and can be moved', async () => {
@@ -77,6 +66,7 @@ test('The daylight ring starts on today and can be moved', async () => {
   const date = () => q('[data-daylight-field="date"]').textContent;
   const state = a.UI._daylight;
   assert.equal(date(), 'Today · 29 Dec');
+  assert.equal(q('.daylight__hint').nextElementSibling, q('.earth-arc__clocks'));
   assert.ok(q('.daylight__back').classList.contains('hidden'));
   assert.ok(q('.daylight__rim').getAttribute('d').startsWith('M'));
   assert.equal(a.$('earthArc').querySelectorAll('[data-daylight-month]').length, 12);
@@ -146,12 +136,12 @@ test('The Moon calendar shows each day and can change month', async () => {
   assert.match(q('.moon-cal__today').getAttribute('aria-label'), /^Today's moon: /);
   assert.equal(q('.moon-cal__today').textContent.includes('7 Jan'), true);
   assert.match(days()[23].getAttribute('aria-label'), /Full Moon/);
-  const cells = q('.moon-cal__grid').childElementCount;
+  assert.equal(q('.moon-cal__grid').childElementCount, 42);
   step(1);
   step(1);
   assert.equal(title(), 'February 2027');
   assert.equal(days().length, 28);
-  assert.equal(q('.moon-cal__grid').childElementCount, cells);
+  assert.equal(q('.moon-cal__grid').childElementCount, 35);
   assert.equal(q('.moon-cal__day.is-today'), null);
   assert.equal(q('.moon-cal__today-phase').textContent, a.Utils.getMoonPhaseName(a.EarthSky.at(NOW, 51.51, -0.13).cycle));
   assert.equal(q('[data-moon-step="0"]').textContent, 'Back to this month');
@@ -175,35 +165,25 @@ test('The next new and full moons are found', () => {
   assert.deepEqual([0, 0.25, 0.5, 0.75].map((p) => Utils.getMoonPhaseName(p)), ['New Moon', 'First Quarter', 'Full Moon', 'Last Quarter']);
 });
 
-test('Swiping on the daylight page turns pages, and the ring still picks days', async () => {
+test('The daylight ring still picks days, and a sideways finger scrolls the page', async () => {
   const { a, q } = await sky({ timers: true });
   a.flush();
-  const pages = q('[data-earth-pages]');
   const dial = q('.daylight__dial');
   dial.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 400 });
   const state = a.UI._daylight;
-  const swipe = (el, type, x, y, dx, dy = 0) => {
-    pages.scrollLeft = 600;
-    const ev = (mx, my) => ({ pointerId: 1, pointerType: type, buttons: 1, clientX: mx, clientY: my });
-    el.fire('pointerdown', ev(x, y));
-    el.fire('pointermove', ev(x + dx / 2, y + dy / 2));
-    el.fire('pointermove', ev(x + dx, y + dy));
-    el.fire('pointerup', ev(x + dx, y + dy));
-    return pages.scrollLeft / 600;
+  const swipe = (x, y, dx, dy = 0) => {
+    const ev = (mx, my) => ({ pointerId: 1, pointerType: 'touch', buttons: 1, clientX: mx, clientY: my });
+    dial.fire('pointerdown', ev(x, y));
+    dial.fire('pointermove', ev(x + dx / 2, y + dy / 2));
+    dial.fire('pointermove', ev(x + dx, y + dy));
+    dial.fire('pointerup', ev(x + dx, y + dy));
   };
   const start = state.sel;
   assert.equal(a.UI._onDaylightRing(dial, { clientX: 200, clientY: 200 }), false);
   assert.equal(a.UI._onDaylightRing(dial, { clientX: 200, clientY: 10 }), false);
-  assert.equal(swipe(dial, 'touch', 330, 200, -150), 2);
-  assert.equal(swipe(dial, 'touch', 70, 200, 150), 0);
-  assert.equal(swipe(dial, 'touch', 200, 70, 0, -100), 1);
+  swipe(200, 70, 0, -100);
   assert.equal(a.win.scrollY, 100);
   assert.equal(state.sel, start);
-  assert.equal(swipe(dial, 'touch', 330, 200, 0, 60), 1);
+  swipe(330, 200, 0, 60);
   assert.notEqual(state.sel, start);
-
-  assert.equal(swipe(dial, 'mouse', 200, 200, -150), 2);
-  assert.equal(swipe(q('[data-earth-page="globe"]'), 'mouse', 300, 200, 150), 0);
-  assert.equal(swipe(q('[data-earth-page="globe"]'), 'mouse', 300, 200, -30), 1);
-  assert.equal(swipe(dial, 'mouse', 330, 200, -150), 1);
 });

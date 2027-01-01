@@ -15,14 +15,14 @@ Object.assign(UI, {
       : this._chartModeLabel(mode);
     const rangeAria = this._chartRangeAria(range);
     container.classList.remove('hidden');
-    const chartHead = this.$('hourlyChartHead');
-    if (chartHead) chartHead.classList.remove('hidden');
     this._bindChartSwipe(container);
 
-    const W = Math.max(320, container.clientWidth || 600);
+    const viewW = Math.max(320, container.clientWidth || 600);
+    let W = viewW;
     const H = 320;
-    const padR = 14, padT = 24, padB = 70;
-    const ih = H - padT - padB;
+    const padR = 14, padT = 24;
+    let padB = 70;
+    let ih = H - padT - padB;
     let padL = 40;
 
     const icon = (d) => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -45,11 +45,13 @@ Object.assign(UI, {
       this._chartState = null;
       this._chartScrubIdx = null;
       this._chartScrubLocked = false;
+      Utils.dynCSS.del('chartScrollShift');
       container.innerHTML = `
+        <h2 class="hourly-later__title">Graphs</h2>
         ${controlsMarkup}
         <div class="hourly-chart__readout" aria-hidden="true"><span class="hourly-chart__readout-idle">&nbsp;</span></div>
-        <svg viewBox="0 0 ${W} ${H}" class="hourly-chart__svg hourly-chart__empty" role="img" aria-label="No data available for this chart">
-          <text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="16" font-weight="600" fill="currentColor">No data available for this chart.</text>
+        <svg viewBox="0 0 ${viewW} ${H}" class="hourly-chart__svg hourly-chart__empty" role="img" aria-label="No data available for this chart">
+          <text x="${viewW / 2}" y="${H / 2}" text-anchor="middle" font-size="16" font-weight="600" fill="currentColor">No data available for this chart.</text>
         </svg>
         <div class="hourly-chart__legend" aria-hidden="true"><span class="hourly-chart__legend-item">&nbsp;</span></div>
         <div class="hourly-chart__hint"><span class="forecast-card__pagerlabel is-back is-forward"><span class="forecast-card__pagerlead">Swipe to change chart</span><span class="swipe-arrow" aria-hidden="true"><svg class="swipe-arrow__head swipe-arrow__head--left" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3L3 8l5 5M17 3l-5 5 5 5"/></svg><span></span><svg class="swipe-arrow__head swipe-arrow__head--right" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l5 5-5 5M12 3l5 5-5 5"/></svg></span></span></div>`;
@@ -128,7 +130,7 @@ Object.assign(UI, {
           if (dew.length && cur.dew_point_2m != null) dew[0] = cur.dew_point_2m;
         }
         cfg = {
-          values: vals, suffix: '°', color: '#fff',
+          values: vals, suffix: '°', color: '#d0d8de',
           second: dew,
           scrubPrimary: (v) => `${Math.round(v)}${suffixTemp}`,
           scrubSecondary: (v) => `Dew ${Math.round(v)}${suffixTemp}`,
@@ -217,7 +219,7 @@ Object.assign(UI, {
           lows.push(pair.low);
         }
         cfg = {
-          values: highs, suffix: '°', color: '#fff',
+          values: highs, suffix: '°', color: '#d0d8de',
           second: lows,
           scrubPrimary: (v) => `High ${Math.round(v)}${suffixTemp}`,
           scrubSecondary: (v) => `Low ${Math.round(v)}${suffixTemp}`,
@@ -266,7 +268,24 @@ Object.assign(UI, {
         }
       } catch (e) { /* measurement is best-effort */ }
     }
+    const step = soon || cfg.cells ? 22 : isHourly ? 22 : 32;
+    const needW = Math.ceil(padL + padR + Math.max(points - 1, 1) * step + (cfg.cells ? step : 0));
+    const scroll = needW > viewW;
+    if (scroll) W = needW;
     const iw = W - padL - padR;
+
+    let flatLabels = false;
+    let maxLabelW = 0;
+    try {
+      const ctx = this._getMeasureCtx();
+      for (const text of labels) if (text) maxLabelW = Math.max(maxLabelW, ctx.measureText(String(text)).width);
+    } catch (e) { maxLabelW = 36; }
+    const tickGap = points > 1 ? iw / (points - 1) : iw;
+    flatLabels = tickGap >= maxLabelW + 12;
+    if (flatLabels) {
+      padB = 36;
+      ih = H - padT - padB;
+    }
 
     const y = (t) => padT + ih - ((t - minT) / span) * ih;
     const x = (i) => (points > 1 ? padL + (i / (points - 1)) * iw : padL + iw / 2);
@@ -289,11 +308,14 @@ Object.assign(UI, {
     const pos = (i) => (cellsPos ? cellsPos.pos(i) : x(i));
 
     let grid = '';
+    let yAxis = '';
     for (let i = 0; i <= ticks; i++) {
       const t = minT + (span * i) / ticks;
       const yy = y(t).toFixed(1);
-      grid += `<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="currentColor" stroke-opacity="${i === 0 ? 0.2 : 0.08}"/>
-               <text x="${padL - 10}" y="${+yy + 5}" text-anchor="end" font-size="14" font-weight="600" fill="currentColor" fill-opacity="0.72">${cfg.tick ? cfg.tick(t) : Math.round(t)}${cfg.suffix}</text>`;
+      const label = `<text x="${padL - 10}" y="${+yy + 5}" text-anchor="end" font-size="14" font-weight="600" fill="currentColor" fill-opacity="0.72">${cfg.tick ? cfg.tick(t) : Math.round(t)}${cfg.suffix}</text>`;
+      grid += `<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="currentColor" stroke-opacity="${i === 0 ? 0.2 : 0.08}"/>`;
+      if (scroll) yAxis += label;
+      else grid += label;
     }
 
     let xlabels = '';
@@ -303,14 +325,36 @@ Object.assign(UI, {
     const tryAddXLabel = (px, txt) => {
       const text = String(txt || '');
       if (!text) return false;
-      // Vertical labels: collision is the narrow glyph width around each tick.
-      const halfW = xLabelSize * 0.55;
-      const left = px - halfW;
-      const right = px + halfW;
+      let halfW = xLabelSize * 0.55;
+      if (flatLabels) {
+        halfW = Math.max(halfW, maxLabelW / 2);
+        try { halfW = Math.max(xLabelSize * 0.55, this._getMeasureCtx().measureText(text).width / 2); } catch (e) { /* keep estimate */ }
+      }
+      let left = px - halfW;
+      let right = px + halfW;
+      let labelX = px;
+      let anchor = 'middle';
+      if (flatLabels) {
+        if (left < 4) {
+          left = 4;
+          right = 4 + halfW * 2;
+          labelX = 4;
+          anchor = 'start';
+        } else if (right > W - 4) {
+          right = W - 4;
+          left = right - halfW * 2;
+          labelX = W - 4;
+          anchor = 'end';
+        }
+      }
       const pad = 3;
       if (drawnBoxes.some(([l, r]) => !(right + pad <= l || left >= r + pad))) return false;
       drawnBoxes.push([left, right]);
-      xlabels += `<text x="${px.toFixed(1)}" y="${xLabelY}" text-anchor="start" dominant-baseline="middle" transform="rotate(-90 ${px.toFixed(1)} ${xLabelY})" font-size="${xLabelSize}" font-weight="600" fill="currentColor" fill-opacity="0.72">${this._esc(text)}</text>`;
+      if (flatLabels) {
+        xlabels += `<text x="${labelX.toFixed(1)}" y="${H - 14}" text-anchor="${anchor}" font-size="${xLabelSize}" font-weight="600" fill="currentColor" fill-opacity="0.72">${this._esc(text)}</text>`;
+      } else {
+        xlabels += `<text x="${px.toFixed(1)}" y="${xLabelY}" text-anchor="start" dominant-baseline="middle" transform="rotate(-90 ${px.toFixed(1)} ${xLabelY})" font-size="${xLabelSize}" font-weight="600" fill="currentColor" fill-opacity="0.72">${this._esc(text)}</text>`;
+      }
       return true;
     };
     if (isHourly) {
@@ -460,13 +504,18 @@ Object.assign(UI, {
     };
     this._chartScrubIdx = null;
     this._chartScrubLocked = false;
+    if (scroll) Utils.dynCSS.set('chartScrollShift', `.hourly-chart__scroll .hourly-chart__svg{margin-left:-${padL}px}`);
+    else Utils.dynCSS.del('chartScrollShift');
 
     container.innerHTML = `
+      <h2 class="hourly-later__title">Graphs</h2>
       ${controlsMarkup}
       <div class="hourly-chart__readout" aria-live="polite">
         <span class="hourly-chart__readout-idle">${this._esc(this._chartState.idle)}</span>
       </div>
+      ${scroll ? `<div class="hourly-chart__frame"><svg viewBox="0 0 ${padL} ${H}" class="hourly-chart__axis" width="${padL}" height="${H}" aria-hidden="true">${yAxis}</svg><div class="hourly-chart__scroll">` : ''}
       <svg viewBox="0 0 ${W} ${H}" class="hourly-chart__svg" role="img"
+           ${scroll ? `width="${W}" height="${H}"` : ''}
            aria-label="${this._esc(`${rangeAria} ${modeLabel} chart`)}">
         <defs>${defs}</defs>
         ${grid}
@@ -482,11 +531,12 @@ Object.assign(UI, {
           <circle class="hourly-chart__scrub-dot2 hidden" cx="0" cy="0" r="4.5"/>
         </g>
       </svg>
+      ${scroll ? '</div></div>' : ''}
       ${cfg.legend && cfg.legend.length ? `
         <div class="hourly-chart__legend">
           ${cfg.legend.map((l) => `<span class="hourly-chart__legend-item"><span class="hourly-chart__legend-swatch hourly-chart__legend-swatch--${l.swatch}"></span>${l.label}</span>`).join('')}
         </div>` : ''}
-      <div class="hourly-chart__hint"><span class="forecast-card__pagerlabel is-back is-forward"><span class="forecast-card__pagerlead">Swipe to change chart</span><span class="swipe-arrow" aria-hidden="true"><svg class="swipe-arrow__head swipe-arrow__head--left" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3L3 8l5 5M17 3l-5 5 5 5"/></svg><span></span><svg class="swipe-arrow__head swipe-arrow__head--right" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l5 5-5 5M12 3l5 5-5 5"/></svg></span></span></div>`;
+      <div class="hourly-chart__hint"><span class="forecast-card__pagerlabel is-back is-forward"><span class="forecast-card__pagerlead">${scroll ? 'Swipe to scroll the graph' : 'Swipe to change chart'}</span><span class="swipe-arrow" aria-hidden="true"><svg class="swipe-arrow__head swipe-arrow__head--left" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3L3 8l5 5M17 3l-5 5 5 5"/></svg><span></span><svg class="swipe-arrow__head swipe-arrow__head--right" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l5 5-5 5M12 3l5 5-5 5"/></svg></span></span></div>`;
   },
 
   setChartMode(mode) {
@@ -696,11 +746,18 @@ Object.assign(UI, {
     });
 
     let startX = null, startY = null, dx = 0, dy = 0, peakX = 0, down = false, axis = null;
+    let panLeft = 0;
+    const plotScroller = () => container.querySelector('.hourly-chart__scroll');
+    const plotScrolls = () => {
+      const scroller = plotScroller();
+      return !!(scroller && scroller.scrollWidth > scroller.clientWidth + 2);
+    };
 
     container.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'touch') return;
       if (e.target.closest('.hourly-chart__controls')) return;
       down = true; startX = e.clientX; startY = e.clientY; dx = 0; dy = 0; peakX = 0; axis = null; this._chartDragged = false;
+      panLeft = plotScroller()?.scrollLeft || 0;
     });
     container.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'touch') return;
@@ -720,7 +777,13 @@ Object.assign(UI, {
       if (axis === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
         axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
       }
-      if (axis === 'x') e.preventDefault();
+      if (axis === 'x') {
+        e.preventDefault();
+        if (plotScrolls()) {
+          plotScroller().scrollLeft = panLeft - dx;
+          if (Math.abs(dx) > 4) this._chartDragged = true;
+        }
+      }
     });
     container.addEventListener('pointerleave', (e) => {
       if (e.pointerType !== 'touch' && !down && !this._chartScrubLocked) this._clearChartScrub(container);
@@ -728,7 +791,10 @@ Object.assign(UI, {
     const finishPointer = (e) => {
       if (!down || e.pointerType === 'touch') return;
       down = false;
-      if (axis === 'x' && Math.abs(peakX) > 55) { this._cycleChart(peakX < 0 ? 1 : -1); markDragged(); }
+      if (axis === 'x' && Math.abs(peakX) > 55) {
+        if (plotScrolls()) markDragged();
+        else { this._cycleChart(peakX < 0 ? 1 : -1); markDragged(); }
+      }
       axis = null;
     };
     window.addEventListener('pointerup', finishPointer);
@@ -739,6 +805,7 @@ Object.assign(UI, {
       const t = e.touches[0];
       if (!t) return;
       down = true; startX = t.clientX; startY = t.clientY; dx = 0; dy = 0; peakX = 0; axis = null; this._chartDragged = false;
+      panLeft = plotScroller()?.scrollLeft || 0;
     }, { passive: true });
     container.addEventListener('touchmove', (e) => {
       if (!down) return;
@@ -749,12 +816,21 @@ Object.assign(UI, {
       if (axis === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
         axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
       }
-      if (axis === 'x') e.preventDefault();
+      if (axis === 'x') {
+        e.preventDefault();
+        if (plotScrolls()) {
+          plotScroller().scrollLeft = panLeft - dx;
+          if (Math.abs(dx) > 4) this._chartDragged = true;
+        }
+      }
     }, { passive: false });
     container.addEventListener('touchend', () => {
       if (!down) return;
       down = false;
-      if (axis === 'x' && Math.abs(peakX) > 55) { this._cycleChart(peakX < 0 ? 1 : -1); markDragged(); }
+      if (axis === 'x' && Math.abs(peakX) > 55) {
+        if (plotScrolls()) markDragged();
+        else { this._cycleChart(peakX < 0 ? 1 : -1); markDragged(); }
+      }
       axis = null;
     });
     container.addEventListener('touchcancel', () => { down = false; axis = null; });

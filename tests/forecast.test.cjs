@@ -10,6 +10,8 @@ test('A new user starts on the search prompt without any network calls', () => {
   assert.equal(a.net.calls.length, 0);
   assert.equal(a.shown('weatherContent'), false);
   assert.equal(a.$('errorMessage').textContent, 'Search for a city to see the forecast.');
+  assert.equal(a.doc.documentElement.hasAttribute('data-orbit-when'), false);
+  assert.equal(a.$('orbitSky').hidden, true);
 });
 
 test('Searching for a city loads and shows its forecast', async () => {
@@ -54,6 +56,13 @@ test('The daily forecast shows 14 days over two pages', async () => {
   assert.equal(text(list[1], '.forecast-card__weekday'), 'Wed');
   assert.equal(text(list[0], '.forecast-card__high'), '10°');
   assert.equal(text(list[0], '.forecast-card__low'), '2°');
+  assert.equal(a.$('forecastCards').querySelector('.hourly-later__title').textContent, 'Next days');
+  assert.equal(a.$('forecastCards').querySelectorAll('.card-tap-hint--day').length, 1);
+  assert.equal(text(a.$('forecastCards'), '.forecast-card__top .card-tap-hint__open'), 'Tap for more');
+  assert.equal(list[0].querySelector('.card-tap-hint'), null);
+  assert.equal(list[0].querySelector('.forecast-card__temp-tag'), null);
+  assert.equal(text(a.$('forecastCards'), '.forecast-card__head .forecast-card__temp-tag'), 'Day');
+  assert.equal(a.$('forecastCards').querySelectorAll('.forecast-card__head .forecast-card__temp-tag')[1].textContent, 'Night');
   assert.equal(text(list[1], '.forecast-card__high'), '11°');
   assert.equal(text(list[1], '.forecast-card__low'), '3°');
 
@@ -160,10 +169,11 @@ test('Auto-refresh is off by default and only fetches once turned on', async () 
   const a = boot();
   await a.load();
   const again = boot({ storage: a.storage });
-  await settle();
-  assert.equal(again.net.calls.length, 0);
+  for (let i = 0; i < 8; i++) await settle();
+  const weatherForecast = (c) => c.url.includes('/v1/forecast') && c.url.includes('current=');
+  assert.equal(again.net.calls.some(weatherForecast), false);
   again.$('autoRefreshToggle').fire('click');
   await settle();
-  assert.ok(again.net.calls.some((c) => c.url.includes('/v1/forecast')));
+  assert.ok(again.net.calls.some(weatherForecast));
   assert.equal(again.$('autoRefreshToggle').textContent, 'On');
 });

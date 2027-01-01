@@ -48,12 +48,12 @@ Object.assign(UI, {
   _outlookWords(temp, rain, rainNear) {
     const bits = [];
     if (temp != null) {
-      if (Math.abs(temp) < 0.5) bits.push(`<span class="seasonal-card__bit">${this._outlookIcon('usual')}Temperature about the same</span>`);
-      else bits.push(`<span class="seasonal-card__bit">${this._outlookIcon(temp > 0 ? 'warmer' : 'colder')}About ${Math.abs(temp)}° ${temp > 0 ? 'warmer' : 'colder'}</span>`);
+      if (Math.abs(temp) < 0.5) bits.push(`<span class="seasonal-card__bit">${this._outlookIcon('usual')}Temperature about the same as usual</span>`);
+      else bits.push(`<span class="seasonal-card__bit">${this._outlookIcon(temp > 0 ? 'warmer' : 'colder')}About ${Math.abs(temp)}° ${temp > 0 ? 'warmer' : 'colder'} than usual</span>`);
     }
     if (rain != null) {
-      if (Math.abs(rain) < rainNear) bits.push(`<span class="seasonal-card__bit">${this._outlookIcon('rain')}Rain about the same</span>`);
-      else bits.push(`<span class="seasonal-card__bit">${this._outlookIcon(rain > 0 ? 'wetter' : 'drier')}${rain > 0 ? 'Wetter' : 'Drier'}</span>`);
+      if (Math.abs(rain) < rainNear) bits.push(`<span class="seasonal-card__bit">${this._outlookIcon('rain')}Rain about the same as usual</span>`);
+      else bits.push(`<span class="seasonal-card__bit">${this._outlookIcon(rain > 0 ? 'wetter' : 'drier')}${rain > 0 ? 'Wetter' : 'Drier'} than usual</span>`);
     }
     return bits.join('') || '—';
   },
@@ -87,6 +87,7 @@ Object.assign(UI, {
     };
     const seaTemp = sea.seaTemp == null ? '' : `<div class="place-card__row"><span class="place-card__label">Sea</span><span class="place-card__value">${this._esc(Utils.formatTemp(units === 'imperial' ? sea.seaTemp * 9 / 5 + 32 : sea.seaTemp, units))}</span></div>`;
     card.innerHTML = `
+      <h2 class="hourly-later__title">Waves &amp; Swell</h2>
       ${line('Waves', sea.wave, sea.waveDir, sea.wavePeriod)}
       ${sea.swell == null ? '' : line('Swell', sea.swell, sea.swellDir, sea.swellPeriod)}
       ${seaTemp}
@@ -98,23 +99,138 @@ Object.assign(UI, {
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const month = months[Number(String(key).slice(5, 7)) - 1];
     const day = Number(String(key).slice(8, 10));
-    return month && day ? `${day} ${month}` : key;
-  },
-
-  _shiftDayKey(key, delta) {
-    const date = new Date(`${key}T12:00:00Z`);
-    if (Number.isNaN(date.getTime())) return key;
-    date.setUTCDate(date.getUTCDate() + delta);
-    return date.toISOString().slice(0, 10);
-  },
-
-  _shiftHistoryDay(key, delta) {
     const year = String(key).slice(0, 4);
-    const md = String(key).slice(5);
-    if (md === '02-29') return `${year}-${delta > 0 ? '03-01' : '02-28'}`;
-    if (delta > 0 && md === '02-28') return `${year}-02-29`;
-    if (delta < 0 && md === '03-01') return `${year}-02-29`;
-    return this._shiftDayKey(key, delta);
+    return month && day && year ? `${day} ${month} ${year}` : key;
+  },
+
+  _historyTodayKey(history) {
+    return (this._todayDateKey && this._todayDateKey()) || (history && history.day) || '';
+  },
+
+  _historyMonthTitle(ym) {
+    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const year = String(ym).slice(0, 4);
+    const month = months[Number(String(ym).slice(5, 7)) - 1];
+    return month && year ? `${month} ${year}` : ym;
+  },
+
+  _shiftHistoryMonth(ym, delta) {
+    const year = Number(String(ym).slice(0, 4));
+    const month = Number(String(ym).slice(5, 7));
+    if (!Number.isInteger(year) || !Number.isInteger(month)) return ym;
+    const date = new Date(Date.UTC(year, month - 1 + delta, 1));
+    return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
+  },
+
+  _historyEarliestMonth(today) {
+    const year = Number(String(today).slice(0, 4));
+    return Number.isInteger(year) ? `${year - 16}-01` : '2010-01';
+  },
+
+  _historyDateExists(dayKey) {
+    const year = Number(String(dayKey).slice(0, 4));
+    const month = Number(String(dayKey).slice(5, 7));
+    const day = Number(String(dayKey).slice(8, 10));
+    if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return false;
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+  },
+
+  _historyCanPick(dayKey, today, history) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dayKey || '')) || !today || dayKey > today) return false;
+    if (!this._historyDateExists(dayKey)) return false;
+    if (history && history.days && !history.days[String(dayKey).slice(5)]) return false;
+    return true;
+  },
+
+  _historyMonthDays(year, month) {
+    const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const days = [];
+    for (let day = 1; day <= last; day++) {
+      days.push(`${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`);
+    }
+    return days;
+  },
+
+  _historyCalendar(today, history) {
+    const selected = this._historyDay || today;
+    const month = this._historyCalMonth || String(selected).slice(0, 7);
+    const year = Number(month.slice(0, 4));
+    const monthNum = Number(month.slice(5, 7));
+    const earliest = this._historyEarliestMonth(today);
+    const latest = String(today).slice(0, 7);
+    const prevOff = month <= earliest;
+    const nextOff = month >= latest;
+    const first = new Date(Date.UTC(year, monthNum - 1, 1));
+    const pad = (first.getUTCDay() + 6) % 7;
+    const weekdays = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((name) => `<span class="history-card__cal-weekday">${name}</span>`).join('');
+    const blanks = Array.from({ length: pad }, () => '<span class="history-card__cal-blank"></span>').join('');
+    const days = this._historyMonthDays(year, monthNum).map((key) => {
+      const pick = this._historyCanPick(key, today, history);
+      const on = key === selected;
+      return `<button type="button" class="history-card__cal-day${on ? ' is-selected' : ''}" data-history-day="${this._esc(key)}" aria-pressed="${on}" aria-disabled="${!pick}"${pick ? '' : ' disabled'}>${Number(key.slice(8, 10))}</button>`;
+    }).join('');
+    return `<div class="history-card__cal" data-history-cal role="dialog" aria-label="Pick a date">
+        <div class="history-card__cal-head">
+          <button type="button" class="daylight__step" data-history-month="-1" aria-label="Previous month" aria-disabled="${prevOff}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <strong>${this._esc(this._historyMonthTitle(month))}</strong>
+          <button type="button" class="daylight__step" data-history-month="1" aria-label="Next month" aria-disabled="${nextOff}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+        </div>
+        <div class="history-card__cal-grid">${weekdays}${blanks}${days}</div>
+      </div>`;
+  },
+
+  _historyRainText(amount, units, metric = true) {
+    if (amount == null || !Number.isFinite(Number(amount))) return '—';
+    const shown = metric && units === 'imperial' ? Number(amount) / 25.4 : Number(amount);
+    return Utils.formatPrecip(shown, units) || 'Dry';
+  },
+
+  _historyTempText(value, units, metric = true) {
+    if (value == null || !Number.isFinite(Number(value))) return '—';
+    const shown = metric && units === 'imperial' ? Number(value) * 9 / 5 + 32 : Number(value);
+    return Utils.formatTemp(shown, units);
+  },
+
+  _historyThisYear(dayKey, view) {
+    const daily = this._forecastDaily;
+    const index = daily && Array.isArray(daily.time) ? daily.time.indexOf(dayKey) : -1;
+    if (index >= 0) {
+      const high = daily.temperature_2m_max && daily.temperature_2m_max[index];
+      const low = daily.temperature_2m_min && daily.temperature_2m_min[index];
+      const hourly = this._forecastHourly || this._hourly;
+      let rain = null;
+      if (hourly && Array.isArray(hourly.time) && Array.isArray(hourly.precipitation)) {
+        let sum = 0;
+        let any = false;
+        for (let i = 0; i < hourly.time.length; i++) {
+          if (!String(hourly.time[i]).startsWith(dayKey)) continue;
+          const value = hourly.precipitation[i];
+          if (value == null || !Number.isFinite(Number(value))) continue;
+          sum += Number(value);
+          any = true;
+        }
+        if (any) rain = sum;
+      }
+      if (high != null && low != null) return { high: Number(high), low: Number(low), rain, metric: false };
+    }
+    const archived = this._historyYearReading(dayKey, view, 0);
+    return archived ? { ...archived, metric: true } : null;
+  },
+
+  _historyYearReading(dayKey, view, offset) {
+    const year = Number(String(dayKey).slice(0, 4)) + offset;
+    return this._historySeenReading(view, year);
+  },
+
+  _historySeenReading(view, year) {
+    const row = (view && view.seen || []).find((item) => Number(item && item[0]) === year);
+    if (!row) return null;
+    return { high: row[1], low: row[2], rain: row[3], metric: true };
   },
 
   _historyYears(seen) {
@@ -122,104 +238,132 @@ Object.assign(UI, {
     return [...new Set(seen.map((row) => Number(row && row[0])).filter((year) => Number.isInteger(year) && year >= 1900 && year <= 2100))].sort((a, b) => b - a);
   },
 
+  _historyPrevYears(dayKey, view) {
+    const thisYear = Number(String(dayKey).slice(0, 4));
+    return this._historyYears(view && view.seen).filter((year) => year < thisYear);
+  },
+
+  _historyPickYear(dayKey, years) {
+    if (this._historyYear != null && years.includes(this._historyYear)) return this._historyYear;
+    const ago = Number(String(dayKey).slice(0, 4)) - 1;
+    if (years.includes(ago)) return ago;
+    return years.length ? years[0] : null;
+  },
+
   renderHistoryCard(history, units) {
     this._lastHistory = history || null;
     const section = this.$('historySection');
     const card = this.$('historyCard');
     if (!section || !card) return;
-    if (!history || history.high == null || history.low == null) {
+    if (!history || !history.last) {
       section.classList.add('hidden');
       card.replaceChildren();
       return;
     }
-    const today = history.day || this._todayDateKey();
+    const today = this._historyTodayKey(history);
     if (this._historyToday !== today || !this._historyDay) {
       this._historyToday = today;
       this._historyDay = today;
       this._historyYear = null;
       this._historyYearOpen = false;
+      this._historyDateOpen = false;
+      this._historyCalMonth = String(today).slice(0, 7);
     }
     this._historySource = history;
     const picked = history.days ? history.days[this._historyDay.slice(5)] : null;
     const view = picked || history;
-    const years = this._historyYears(view.seen);
-    if (this._historyYear != null && years.length && !years.includes(this._historyYear)) this._historyYear = null;
-    const reading = this._historyYear == null ? null : (view.seen || []).find((row) => Number(row && row[0]) === this._historyYear) || null;
-    const temp = (c) => Utils.formatTemp(units === 'imperial' ? c * 9 / 5 + 32 : c, units);
-    const row = (icon, label, value) => `<div class="place-card__row"><span class="place-card__label">${label}</span><span class="place-card__value">${this._outlookIcon(icon)}${value}</span></div>`;
-    const last = !reading && view.last
-      ? row('warmer', 'Last year', this._esc(`${temp(view.last.high)} / ${temp(view.last.low)}`))
-      : '';
-    const wet = !reading && Number.isFinite(view.wet) && Number.isFinite(view.years)
-      ? row('rain', 'Wet days', this._esc(`${view.wet} of ${view.years}`))
-      : '';
-    const rainMm = reading ? Number(reading[3]) : null;
-    const rainAmt = rainMm == null || !Number.isFinite(rainMm) ? null : (units === 'imperial' ? rainMm / 25.4 : rainMm);
-    const rain = reading
-      ? row('rain', 'Rain', this._esc(Utils.formatPrecip(rainAmt, units) || 'Dry'))
-      : '';
-    const when = !this._historyYear && this._historyDay === today ? `Today · ${this._historyDateLabel(this._historyDay)}` : this._historyDateLabel(this._historyDay);
-    const pastYear = this._historyYear != null && this._historyYear < Number(today.slice(0, 4));
-    const nextOff = !pastYear && this._historyDay >= today;
-    const yearLabel = this._historyYear == null ? 'Average' : String(this._historyYear);
+    const pair = (reading) => reading && reading.high != null && reading.low != null
+      ? `${this._historyTempText(reading.high, units, reading.metric !== false)} / ${this._historyTempText(reading.low, units, reading.metric !== false)}`
+      : '—';
+    const years = this._historyPrevYears(this._historyDay, view);
+    this._historyYear = this._historyPickYear(this._historyDay, years);
+    const now = this._historyThisYear(this._historyDay, view);
+    const then = this._historyYear == null ? null : this._historySeenReading(view, this._historyYear);
+    const when = this._historyDay === today ? `Today · ${this._historyDateLabel(this._historyDay)}` : this._historyDateLabel(this._historyDay);
     const yearOpen = !!this._historyYearOpen;
+    const dateOpen = !!this._historyDateOpen;
     const yearMenu = years.length ? `<div class="history-card__year" data-history-year>
-        <button type="button" class="history-card__year-btn" data-history-year-toggle aria-haspopup="listbox" aria-expanded="${yearOpen}" aria-label="Year">
-          <span>${this._esc(yearLabel)}</span>
+        <button type="button" class="history-card__year-btn" data-history-year-toggle aria-haspopup="listbox" aria-expanded="${yearOpen}" aria-label="Previous year">
+          <span>${this._esc(this._historyYear)}</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
         </button>
-        <div class="history-card__year-list${yearOpen ? '' : ' hidden'}" role="listbox" aria-label="Year">
-          <button type="button" class="history-card__year-pick" role="option" data-history-pick="" aria-selected="${this._historyYear == null}">Average</button>
+        <div class="history-card__year-list${yearOpen ? '' : ' hidden'}" role="listbox" aria-label="Previous year">
           ${years.map((year) => `<button type="button" class="history-card__year-pick" role="option" data-history-pick="${this._esc(year)}" aria-selected="${this._historyYear === year}">${this._esc(year)}</button>`).join('')}
         </div>
-      </div>` : '';
-    const highLabel = reading ? 'High' : 'Usual high';
-    const lowLabel = reading ? 'Low' : 'Usual low';
-    const high = reading ? reading[1] : view.high;
-    const low = reading ? reading[2] : view.low;
-    const note = reading
-      ? `${this._historyDateLabel(this._historyDay)} ${this._historyYear}.`
-      : this._historyYear != null
-        ? `No reading for ${this._historyDateLabel(this._historyDay)} ${this._historyYear}.`
-        : `Average for ${this._historyDateLabel(this._historyDay)}, ${view.from} to ${view.to}.`;
+      </div>` : `<span class="history-card__label">${this._esc(this._historyYear || '')}</span>`;
     card.innerHTML = `
-      <div class="history-card__date">
-        <button type="button" class="daylight__step" data-history-step="-1" aria-label="Previous date">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 18l-6-6 6-6"/></svg>
-        </button>
-        <strong>${this._esc(when)}</strong>
-        ${yearMenu}
-        <button type="button" class="daylight__step" data-history-step="1" aria-label="Next date" aria-disabled="${nextOff}">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"/></svg>
-        </button>
+      <h2 class="hourly-later__title">History</h2>
+      <div class="history-card__pair">
+        <div class="history-card__now">
+          <div class="history-card__date" data-history-date>
+            <button type="button" class="history-card__date-btn" data-history-date-toggle aria-haspopup="dialog" aria-expanded="${dateOpen}" aria-label="Pick a date">
+              <span>${this._esc(when)}</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+          </div>
+          <strong>${this._esc(pair(now))}</strong>
+          <span>${this._esc(this._historyRainText(now && now.rain, units, !now || now.metric !== false))}</span>
+        </div>
+        <div class="history-card__then">
+          ${yearMenu}
+          <strong>${this._esc(pair(then))}</strong>
+          <span>${this._esc(this._historyRainText(then && then.rain, units, !then || then.metric !== false))}</span>
+        </div>
       </div>
-      ${row('warmer', highLabel, this._esc(temp(high)))}
-      ${row('colder', lowLabel, this._esc(temp(low)))}
-      ${wet}
-      ${last}
-      ${rain}
-      <p class="place-card__note">${this._esc(note)}</p>`;
+      ${dateOpen ? this._historyCalendar(today, history) : ''}`;
     if (!card.dataset.historyBound) {
       card.dataset.historyBound = '1';
-      const showDay = (next) => {
-        const todayKey = this._lastHistory.day || this._todayDateKey();
-        const pastYear = this._historyYear != null && this._historyYear < Number(todayKey.slice(0, 4));
-        if (!next || (!pastYear && next > todayKey) || (this._lastHistory.days && !this._lastHistory.days[next.slice(5)])) return false;
-        this._historyDay = next;
-        return true;
-      };
-      const pickYear = (value) => {
-        const year = Number(value);
-        this._historyYear = Number.isInteger(year) && year >= 1900 && year <= 2100 ? year : null;
+      const closeMenus = () => {
+        if (!this._historyYearOpen && !this._historyDateOpen) return;
         this._historyYearOpen = false;
-        this.renderHistoryCard(this._lastHistory, this._lastUnits || units);
-        card.querySelector('[data-history-year-toggle]')?.focus({ preventScroll: true });
+        this._historyDateOpen = false;
+        if (this._lastHistory) this.renderHistoryCard(this._lastHistory, this._lastUnits || units);
       };
       card.addEventListener('click', (e) => {
+        const dateToggle = e.target.closest('[data-history-date-toggle]');
+        if (dateToggle && this._lastHistory) {
+          e.stopPropagation();
+          this._historyDateOpen = !this._historyDateOpen;
+          this._historyYearOpen = false;
+          if (this._historyDateOpen) this._historyCalMonth = String(this._historyDay || this._lastHistory.day || '').slice(0, 7);
+          this.renderHistoryCard(this._lastHistory, this._lastUnits || units);
+          card.querySelector('[data-history-date-toggle]')?.focus({ preventScroll: true });
+          return;
+        }
+        const monthBtn = e.target.closest('[data-history-month]');
+        if (monthBtn && this._lastHistory) {
+          e.stopPropagation();
+          const step = Number(monthBtn.dataset.historyMonth);
+          const todayKey = this._historyTodayKey(this._lastHistory);
+          const earliest = this._historyEarliestMonth(todayKey);
+          const latest = String(todayKey).slice(0, 7);
+          const next = this._shiftHistoryMonth(this._historyCalMonth || String(this._historyDay).slice(0, 7), step);
+          if (!next || next < earliest || next > latest) return;
+          this._historyCalMonth = next;
+          this._historyDateOpen = true;
+          this.renderHistoryCard(this._lastHistory, this._lastUnits || units);
+          card.querySelector(`[data-history-month="${step}"]`)?.focus({ preventScroll: true });
+          return;
+        }
+        const dayBtn = e.target.closest('[data-history-day]');
+        if (dayBtn && this._lastHistory) {
+          e.stopPropagation();
+          const todayKey = this._historyTodayKey(this._lastHistory);
+          const next = dayBtn.dataset.historyDay;
+          if (!this._historyCanPick(next, todayKey, this._lastHistory)) return;
+          this._historyDay = next;
+          this._historyDateOpen = false;
+          this._historyYearOpen = false;
+          this._historyCalMonth = String(next).slice(0, 7);
+          this.renderHistoryCard(this._lastHistory, this._lastUnits || units);
+          card.querySelector('[data-history-date-toggle]')?.focus({ preventScroll: true });
+          return;
+        }
         const toggle = e.target.closest('[data-history-year-toggle]');
         if (toggle && this._lastHistory) {
           e.stopPropagation();
           this._historyYearOpen = !this._historyYearOpen;
+          this._historyDateOpen = false;
           this.renderHistoryCard(this._lastHistory, this._lastUnits || units);
           card.querySelector('[data-history-year-toggle]')?.focus({ preventScroll: true });
           return;
@@ -227,37 +371,22 @@ Object.assign(UI, {
         const pick = e.target.closest('[data-history-pick]');
         if (pick && this._lastHistory) {
           e.stopPropagation();
-          pickYear(pick.dataset.historyPick);
-          return;
+          const year = Number(pick.dataset.historyPick);
+          this._historyYear = Number.isInteger(year) && year >= 1900 && year <= 2100 ? year : null;
+          this._historyYearOpen = false;
+          this.renderHistoryCard(this._lastHistory, this._lastUnits || units);
+          card.querySelector('[data-history-year-toggle]')?.focus({ preventScroll: true });
         }
-        const btn = e.target.closest('[data-history-step]');
-        if (!btn || !this._lastHistory) return;
-        const step = Number(btn.dataset.historyStep);
-        const todayKey = this._lastHistory.day || this._todayDateKey();
-        const pastYear = this._historyYear != null && this._historyYear < Number(todayKey.slice(0, 4));
-        let next = this._shiftHistoryDay(this._historyDay, step);
-        if (pastYear && next.slice(0, 4) !== this._historyDay.slice(0, 4)) next = `${this._historyDay.slice(0, 4)}-${next.slice(5)}`;
-        if (this._lastHistory.days) {
-          for (let n = 0; n < 4 && !this._lastHistory.days[next.slice(5)]; n++) {
-            next = this._shiftHistoryDay(next, step);
-            if (pastYear && next.slice(0, 4) !== this._historyDay.slice(0, 4)) next = `${this._historyDay.slice(0, 4)}-${next.slice(5)}`;
-          }
-        }
-        if (!showDay(next)) return;
-        this._historyYearOpen = false;
-        this.renderHistoryCard(this._lastHistory, this._lastUnits || units);
-        card.querySelector(`[data-history-step="${step}"]`)?.focus({ preventScroll: true });
       });
       document.addEventListener('click', (e) => {
-        if (!this._historyYearOpen || card.contains(e.target)) return;
-        this._historyYearOpen = false;
-        if (this._lastHistory) this.renderHistoryCard(this._lastHistory, this._lastUnits || units);
+        if ((!this._historyYearOpen && !this._historyDateOpen) || card.contains(e.target)) return;
+        closeMenus();
       });
       document.addEventListener('keydown', (e) => {
-        if (e.key !== 'Escape' || !this._historyYearOpen) return;
-        this._historyYearOpen = false;
-        if (this._lastHistory) this.renderHistoryCard(this._lastHistory, this._lastUnits || units);
-        card.querySelector('[data-history-year-toggle]')?.focus({ preventScroll: true });
+        if (e.key !== 'Escape' || (!this._historyYearOpen && !this._historyDateOpen)) return;
+        const dateWasOpen = this._historyDateOpen;
+        closeMenus();
+        card.querySelector(dateWasOpen ? '[data-history-date-toggle]' : '[data-history-year-toggle]')?.focus({ preventScroll: true });
       });
     }
     section.classList.remove('hidden');
@@ -285,6 +414,7 @@ Object.assign(UI, {
       return;
     }
     card.innerHTML = `
+      <h2 class="hourly-later__title">Looking Ahead</h2>
       ${months}
       <p class="place-card__note">A broad look at the months ahead, compared with usual. Not a daily forecast.</p>`;
     section.classList.remove('hidden');

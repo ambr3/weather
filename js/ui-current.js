@@ -36,92 +36,43 @@ Object.assign(UI, {
     if (arcHost) {
       if (arcSec) arcSec.classList.remove('hidden');
       arcHost.innerHTML = `
-      ${located && this._arc.basis ? `<div class="earth-arc__stage">
-      <div class="earth-arc__pages" data-earth-pages>
-      <div class="earth-arc__page" data-earth-page="globe">
-      <div class="current-weather__arc" aria-hidden="true">
-        <div class="current-weather__globe-stack">
-          <canvas class="current-weather__globe-canvas" id="earthCanvas" width="360" height="360" aria-hidden="true"></canvas>
-          <div class="current-weather__arc-orb current-weather__arc-sun is-hidden"><img class="earth-arc__sun-image" src="./assets/icons/globe-sun.png" alt=""></div>
-          <div class="current-weather__arc-orb current-weather__arc-moon is-hidden">
-            <svg viewBox="0 0 100 100" focusable="false">
-              <defs>
-                <clipPath id="earthMoonClip"><circle cx="50" cy="50" r="34"/></clipPath>
-                <clipPath id="earthMoonLit"><path class="earth-arc__moon-light-clip"/></clipPath>
-              </defs>
-              <g clip-path="url(#earthMoonClip)">
-                <image href="./assets/icons/globe-moon-new.png" x="16" y="16" width="68" height="68"/>
-                <image href="./assets/icons/globe-moon-full.png" x="16" y="16" width="68" height="68" clip-path="url(#earthMoonLit)"/>
-              </g>
-            </svg>
+      ${located && this._arc.basis ? `<section class="earth-arc sky-card" data-earth-page="globe">
+      <h2 class="hourly-later__title">Globe</h2>
+      <div class="sky-card__body">
+        <div class="current-weather__arc" aria-hidden="true">
+          <div class="current-weather__globe-stack">
+            <canvas class="current-weather__globe-canvas" id="earthCanvas" width="360" height="360" aria-hidden="true"></canvas>
+            <div class="current-weather__arc-orb current-weather__arc-sun is-hidden"><img class="earth-arc__sun-image" src="./assets/icons/globe-sun.png" alt=""></div>
+            <div class="current-weather__arc-orb current-weather__arc-moon is-hidden">
+              <svg viewBox="0 0 100 100" focusable="false">
+                <defs>
+                  <clipPath id="earthMoonClip"><circle cx="50" cy="50" r="34"/></clipPath>
+                  <clipPath id="earthMoonLit"><path class="earth-arc__moon-light-clip"/></clipPath>
+                </defs>
+                <g clip-path="url(#earthMoonClip)">
+                  <image href="./assets/icons/globe-moon-new.png" x="16" y="16" width="68" height="68"/>
+                  <image href="./assets/icons/globe-moon-full.png" x="16" y="16" width="68" height="68" clip-path="url(#earthMoonLit)"/>
+                </g>
+              </svg>
+            </div>
           </div>
         </div>
+        <div class="sky-card__read" data-earth-sun></div>
       </div>
       <p class="earth-arc__caption earth-arc__asset-note" data-earth-image-note></p>
-      <div data-earth-sun></div>
-      </div>
-      <div class="earth-arc__page" data-earth-page="daylight">
-      ${this._daylightMarkup()}
-      </div>
-      <div class="earth-arc__page" data-earth-page="moon">
+      </section>
+      <section class="earth-arc sky-card sky-card--sun" data-earth-page="daylight">
+      <h2 class="hourly-later__title">Sun times</h2>
+      ${this._daylightMarkup(clocksBar)}
+      </section>
+      <section class="earth-arc sky-card" data-earth-page="moon">
+      <h2 class="hourly-later__title">Moon</h2>
       ${this._moonMarkup()}
-      </div>
-      </div>
-      <div class="forecast-card__pager earth-arc__pager">
-        <button type="button" class="forecast-card__pagerlabel earth-arc__pagerback hidden" data-earth-back aria-label="Swipe back for globe">
-          <span class="forecast-card__pagerlead">Back for globe</span>
-        </button>
-        <button type="button" class="forecast-card__pagerlabel is-forward" data-earth-swipe>
-          <span class="forecast-card__pagerlead">Swipe to view daylight times</span>
-          <span class="swipe-arrow" aria-hidden="true"><svg class="swipe-arrow__head swipe-arrow__head--left" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3L3 8l5 5M17 3l-5 5 5 5"/></svg><span></span><svg class="swipe-arrow__head swipe-arrow__head--right" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l5 5-5 5M12 3l5 5-5 5"/></svg></span>
-        </button>
-      </div>
-      </div>`
-        : `<p class="earth-arc__caption">${located ? 'Earth image unavailable' : 'Search for a place to show its globe and sky.'}</p>`}
-      ${located && !this._tz ? '<p class="earth-arc__caption">Times shown in UTC</p>' : ''}
-      ${located && this._arc.basis ? `<details class="detail-box earth-arc__more"${arcHost.querySelector('.earth-arc__more')?.open ? ' open' : ''}>
-        <summary class="earth-arc__more-toggle">
-          <span>Sun and Earth Tilt</span>
-          <svg class="earth-arc__more-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-        </summary>
-      <div class="earth-arc__explain">
-        <div class="earth-arc__explain-item">
-          <svg class="earth-arc__explain-icon" viewBox="0 0 72 72" aria-hidden="true" focusable="false">
-            <line x1="5" y1="36" x2="68" y2="36" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
-            <line data-earth-diagram="sun-line" x1="16" y1="36" x2="40" y2="22" stroke="#F0A520" stroke-width="2.5" stroke-linecap="round"/>
-            <path data-earth-diagram="sun-arc" d="" fill="none" stroke="#F0A520" stroke-width="2"/>
-            <circle cx="16" cy="36" r="3.5" fill="currentColor"/>
-            <circle data-earth-diagram="sun" cx="40" cy="22" r="7" fill="#FFD93D" stroke="#F0A520" stroke-width="1.5"/>
-          </svg>
-          <div>
-            <p class="earth-arc__sky">Sun angle <span data-earth-field="sun-angle">—</span></p>
-            <p class="earth-arc__explain-text" data-earth-field="sun-angle-help">How high the Sun is above the horizon.</p>
-            <p class="earth-arc__explain-text">0° = horizon · 90° = straight overhead</p>
-          </div>
-        </div>
-        <div class="earth-arc__explain-item">
-          <svg class="earth-arc__explain-icon" viewBox="0 0 72 72" aria-hidden="true" focusable="false">
-            <line x1="36" y1="5" x2="36" y2="67" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 3" opacity="0.6"/>
-            <g transform="rotate(23.44 36 36)">
-              <line x1="36" y1="5" x2="36" y2="67" stroke="#F97316" stroke-width="2.5" stroke-linecap="round"/>
-              <circle cx="36" cy="36" r="18" fill="#2786C5"/>
-              <path d="M25 25l8-4 7 5-3 7-8 2-5-4zM39 39l10-4 4 7-7 10-8 3-3-7z" fill="#65B96E"/>
-              <line x1="36" y1="5" x2="36" y2="18" stroke="#F97316" stroke-width="2.5" stroke-linecap="round"/>
-              <line x1="36" y1="54" x2="36" y2="67" stroke="#F97316" stroke-width="2.5" stroke-linecap="round"/>
-            </g>
-          </svg>
-          <div>
-            <p class="earth-arc__sky">Earth tilt 23°</p>
-            <p class="earth-arc__explain-text">Earth is tilted 23° from upright. This tilt causes the seasons.</p>
-          </div>
-        </div>
-        <p class="earth-arc__caption earth-arc__legend">Seen from space &middot; <span class="earth-arc__key earth-arc__key--you"></span> Selected place<br><span class="earth-arc__key earth-arc__key--sun"></span> Sun path &middot; <span class="earth-arc__key earth-arc__key--moon"></span> Moon path<br>Dim icons are below the local horizon.</p>
-      </div>
-      </details>` : ''}
-      ${clocksBar}`;
+      </section>`
+        : `<section class="earth-arc sky-card"><h2 class="hourly-later__title">Sun &amp; Moon</h2><p class="earth-arc__caption">${located ? 'Earth image unavailable' : 'Search for a place to show its globe and sky.'}</p></section>`}
+      ${located && !this._tz ? '<p class="earth-arc__caption">Times shown in UTC</p>' : ''}`;
       this._bindDaylight(arcHost);
       this._bindMoon(arcHost);
-      this._bindEarthPager(arcHost);
     }
 
     this.startLiveClock(now, sky);
@@ -170,169 +121,6 @@ Object.assign(UI, {
       </div>${body ? `<dl class="earth-arc__list">${body}</dl>` : ''}</section>`;
   },
 
-  _bindEarthPager(host) {
-    if (this._earthPageObserver) this._earthPageObserver.disconnect();
-    this._earthPageObserver = null;
-    const pagesEl = host.querySelector('[data-earth-pages]');
-    const pagerEl = host.querySelector('.earth-arc__pager');
-    if (!pagesEl || !pagerEl) return;
-    const hintEl = pagerEl.querySelector('[data-earth-swipe]');
-    const backEl = pagerEl.querySelector('[data-earth-back]');
-    const leadEl = hintEl?.querySelector('.forecast-card__pagerlead');
-    const syncHint = () => {
-      const page = pagesEl.clientWidth ? (Math.round(pagesEl.scrollLeft / pagesEl.clientWidth) || 0) : 0;
-      this._earthPage = page;
-      const text = ['Swipe to view daylight times', 'Moon calendar', 'Swipe back for daylight times'][page] || '';
-      pagerEl.classList.toggle('is-middle', page === 1);
-      backEl?.classList.toggle('hidden', page !== 1);
-      if (hintEl) {
-        hintEl.classList.toggle('is-back', page > 0);
-        hintEl.classList.toggle('is-forward', page < 2);
-        hintEl.setAttribute('aria-label', page === 1 ? 'Swipe for moon calendar' : text);
-      }
-      if (leadEl) leadEl.textContent = text;
-    };
-    pagesEl.addEventListener('scroll', syncHint, { passive: true });
-    pagerEl.addEventListener('click', (e) => {
-      const back = e.target.closest('[data-earth-back]');
-      if (!back && !e.target.closest('[data-earth-swipe]')) return;
-      const page = back ? 0 : this._earthPage >= 2 ? 1 : (this._earthPage || 0) + 1;
-      pagesEl.scrollTo({ left: page * pagesEl.clientWidth, behavior: 'smooth' });
-      this._earthPage = page;
-    });
-    this._bindEarthDrag(pagesEl);
-    const restore = this._earthPage || 0;
-    if (restore) pagesEl.scrollLeft = restore * pagesEl.clientWidth;
-    syncHint();
-    this.$('earthArc')?.querySelector('.earth-arc__more')?.addEventListener('toggle', () => this._syncEarthPageHeight());
-    if (typeof ResizeObserver !== 'undefined') {
-      this._earthPageObserver = new ResizeObserver(() => this._syncEarthPageHeight());
-      pagesEl.querySelectorAll('.earth-arc__page:not([data-earth-page="moon"]), [data-moon]').forEach((page) => this._earthPageObserver.observe(page));
-    }
-  },
-
-  // Follows a drag across the pages, then settles on the nearest page.
-  _earthDrag(pagesEl) {
-    const w = pagesEl.clientWidth || 1;
-    const from = this._earthSettle?.pagesEl === pagesEl ? this._earthSettle.to : Math.round(pagesEl.scrollLeft / w);
-    const last = pagesEl.children.length - 1;
-    let dx = 0;
-    clearTimeout(this._earthSettle?.timer);
-    this._earthSettle = null;
-    pagesEl.classList.remove('is-settling');
-    pagesEl.classList.add('is-dragging');
-    return {
-      move(d) {
-        dx = d;
-        pagesEl.scrollLeft = Math.max(0, Math.min(last * w, from * w - d));
-      },
-      end(cancel = false) {
-        const far = !cancel && Math.abs(dx) > Math.min(80, w * 0.18);
-        const to = Math.max(0, Math.min(last, from + (far ? (dx < 0 ? 1 : -1) : 0)));
-        pagesEl.classList.remove('is-dragging');
-        // Snapping stays off until the page has slid into place.
-        pagesEl.classList.add('is-settling');
-        pagesEl.scrollTo({ left: to * w, behavior: 'smooth' });
-        const settle = { pagesEl, to, tries: 0 };
-        const check = () => {
-          if (this._earthSettle !== settle) return;
-          settle.tries += 1;
-          if (pagesEl.isConnected && Math.abs(pagesEl.scrollLeft - to * w) > 1 && settle.tries < 20) {
-            settle.timer = setTimeout(check, 60);
-            return;
-          }
-          this._earthSettle = null;
-          pagesEl.classList.remove('is-settling');
-        };
-        this._earthSettle = settle;
-        settle.timer = setTimeout(check, 60);
-      },
-    };
-  },
-
-  // Mouse and pen drags turn the pages, except on the daylight ring.
-  _bindEarthDrag(pagesEl) {
-    let start = null;
-    let drag = null;
-    let dragged = false;
-    pagesEl.addEventListener('dragstart', (e) => e.preventDefault());
-    pagesEl.addEventListener('pointerdown', (e) => {
-      dragged = false;
-      start = null;
-      if (e.pointerType === 'touch' || e.button !== 0) return;
-      if (e.target.closest('button, summary, a')) return;
-      const dial = e.target.closest('.daylight__dial');
-      if (dial && this._onDaylightRing(dial, e)) return;
-      start = { x: e.clientX, y: e.clientY, id: e.pointerId };
-    });
-    pagesEl.addEventListener('pointermove', (e) => {
-      if (!start || e.pointerId !== start.id) return;
-      if ((e.buttons & 1) === 0) { finish(true); return; }
-      const dx = e.clientX - start.x;
-      const dy = e.clientY - start.y;
-      if (!drag) {
-        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-        if (Math.abs(dx) <= Math.abs(dy)) { start = null; return; }
-        drag = this._earthDrag(pagesEl);
-        dragged = true;
-        pagesEl.setPointerCapture(e.pointerId);
-      }
-      e.preventDefault();
-      drag.move(dx);
-    });
-    const finish = (cancel) => {
-      start = null;
-      if (drag) drag.end(cancel);
-      drag = null;
-    };
-    pagesEl.addEventListener('pointerup', () => finish(false));
-    pagesEl.addEventListener('pointercancel', () => finish(true));
-    pagesEl.addEventListener('click', (e) => {
-      if (!dragged) return;
-      dragged = false;
-      e.preventDefault();
-      e.stopPropagation();
-    }, true);
-  },
-
-  _syncEarthPageHeight() {
-    const pagesEl = this.$('earthArc')?.querySelector('[data-earth-pages]');
-    if (!pagesEl || this._fittingEarthPages) return;
-    const globe = pagesEl.querySelector('[data-earth-page="globe"]');
-    const year = pagesEl.querySelector('[data-earth-page="daylight"]');
-    const dial = year?.querySelector('.daylight__dial');
-    if (!globe || !year) return;
-    this._fittingEarthPages = true;
-    const moon = pagesEl.querySelector('[data-moon]');
-    const base = globe.offsetHeight;
-    const moonH = moon?.offsetHeight || 0;
-    // One height for every page. It only resets when the layout itself changes.
-    const layout = `${pagesEl.clientWidth}|${base}|${moonH}|${!!this._daylight?.ready}|${this._arc?.lat}`;
-    if (this._earthFit?.layout !== layout) this._earthFit = { layout, height: 0, dial: 0 };
-    const fit = this._earthFit;
-    if (dial && this._daylight?.ready) {
-      const globeArc = globe.querySelector('.current-weather__arc');
-      const read = year.querySelector('.daylight__read');
-      const body = year.querySelector('.daylight__body');
-      const beside = !!(read && body && getComputedStyle(body).display === 'grid');
-      const room = (year.clientWidth || 380) - (beside ? read.offsetWidth + 28 : 0);
-      const max = Math.min(Math.max(220, room), globeArc?.clientWidth || (window.innerWidth >= 640 ? 460 : 380));
-      if (!fit.dial) {
-        Utils.dynCSS.set('earth-dial', `#earthArc .daylight__dial{width:${max}px}`);
-        const target = Math.max(base, moonH);
-        const extra = year.offsetHeight - target;
-        fit.dial = Math.max(220, Math.min(max, max - extra));
-      }
-      Utils.dynCSS.set('earth-dial', `#earthArc .daylight__dial{width:${fit.dial}px}`);
-    }
-    fit.height = Math.max(fit.height, base, year.offsetHeight, moonH);
-    Utils.dynCSS.set('earth-pages', `#earthArc .earth-arc__pages{height:${Math.ceil(fit.height)}px}`);
-    const gap = (h) => Math.max(0, Math.floor((fit.height - h) / 2));
-    Utils.dynCSS.set('earth-globe-gap', `#earthArc [data-earth-page="globe"]{margin-top:${gap(base)}px}`);
-    Utils.dynCSS.set('earth-day-gap', `#earthArc [data-earth-page="daylight"]{margin-top:${gap(year.offsetHeight)}px}`);
-    this._fittingEarthPages = false;
-  },
-
   _updateEarthCard(arc, sky, now) {
     const host = this.$('earthArc');
     if (!host || !sky) return;
@@ -345,7 +133,7 @@ Object.assign(UI, {
       this._syncMoon(host);
     }
     const set = (field, text) => {
-      host.querySelectorAll(`[data-earth-field="${field}"]`).forEach((el) => {
+      document.querySelectorAll(`[data-earth-field="${field}"]`).forEach((el) => {
         if (el.textContent !== text) el.textContent = text;
       });
     };
@@ -355,7 +143,7 @@ Object.assign(UI, {
     set('sun-angle-help', sunAngle < 0
       ? 'The Sun is below the horizon. The minus sign means below.'
       : 'How high the Sun is above the horizon.');
-    const sunLine = host.querySelector('[data-earth-diagram="sun-line"]');
+    const sunLine = document.querySelector('[data-earth-diagram="sun-line"]');
     if (sunLine) {
       const a = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, sky.sun.altitude));
       const x = 16 + 28 * Math.cos(a);
@@ -363,10 +151,10 @@ Object.assign(UI, {
       const end = `${(16 + 14 * Math.cos(a)).toFixed(2)} ${(36 - 14 * Math.sin(a)).toFixed(2)}`;
       sunLine.setAttribute('x2', x.toFixed(2));
       sunLine.setAttribute('y2', y.toFixed(2));
-      const sunDot = host.querySelector('[data-earth-diagram="sun"]');
+      const sunDot = document.querySelector('[data-earth-diagram="sun"]');
       sunDot.setAttribute('cx', x.toFixed(2));
       sunDot.setAttribute('cy', y.toFixed(2));
-      host.querySelector('[data-earth-diagram="sun-arc"]').setAttribute('d',
+      document.querySelector('[data-earth-diagram="sun-arc"]').setAttribute('d',
         Math.abs(a) < 0.01 ? '' : `M30 36 A14 14 0 0 ${a > 0 ? 0 : 1} ${end}`);
     }
     set('moon', sky.moon.horizon >= 0 ? 'Above horizon' : 'Below horizon');

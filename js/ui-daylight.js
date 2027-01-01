@@ -1,8 +1,20 @@
 Object.assign(UI, {
-  _daylightMarkup() {
+  _daylightMarkup(clocks) {
     return `<section class="daylight" data-daylight aria-label="Daylight through the year">
       <div class="daylight__body" data-daylight-body></div>
+      ${clocks || ''}
     </section>`;
+  },
+
+  _parkDaylightClocks(panel) {
+    const clocks = panel?.querySelector('.earth-arc__clocks');
+    if (clocks && clocks.parentElement !== panel) panel.appendChild(clocks);
+  },
+
+  _placeDaylightClocks(panel) {
+    const clocks = panel?.querySelector('.earth-arc__clocks');
+    const read = panel?.querySelector('.daylight__read');
+    if (clocks && read) read.appendChild(clocks);
   },
 
   _bindDaylight(host) {
@@ -28,8 +40,6 @@ Object.assign(UI, {
     clearTimeout(this._daylightEarthRetry);
     if (this._daylightObserver) this._daylightObserver.disconnect();
     this._daylightObserver = null;
-    if (this._earthPageObserver) this._earthPageObserver.disconnect();
-    this._earthPageObserver = null;
     this._daylight = null;
   },
 
@@ -89,6 +99,7 @@ Object.assign(UI, {
       return;
     }
     const body = panel.querySelector('[data-daylight-body]');
+    this._parkDaylightClocks(panel);
     body.innerHTML = '<p class="daylight__loading" role="status">Working out the year…</p>';
     if (state.timer) return;
     const run = () => {
@@ -203,6 +214,7 @@ Object.assign(UI, {
 
   _drawDaylight(panel, state) {
     const body = panel.querySelector('[data-daylight-body]');
+    this._parkDaylightClocks(panel);
     const { days } = state.data;
     const todayIdx = days.findIndex((d) => d.key === state.today);
     if (state.sel < 0) state.sel = Math.max(0, todayIdx);
@@ -324,6 +336,7 @@ Object.assign(UI, {
         </div>
         <div class="daylight__grab" aria-hidden="true"></div>
       </div>`;
+    this._placeDaylightClocks(panel);
 
     const dial = body.querySelector('.daylight__dial');
     const pick = (e) => {
@@ -362,17 +375,12 @@ Object.assign(UI, {
       if (!touch.mode) {
         const moved = Math.hypot(dx, dy);
         if (moved < 10) return;
-        // A finger moving across the ring swipes or scrolls. Along the ring picks a day.
+        // A finger moving across the ring scrolls the page. Along the ring picks a day.
         const across = Math.abs(dx * touch.rx + dy * touch.ry) / (moved * (Math.hypot(touch.rx, touch.ry) || 1));
-        const pagesEl = dial.closest('[data-earth-pages]');
-        if (across > 0.7 && pagesEl && Math.abs(dx) > Math.abs(dy)) {
-          touch.mode = 'page';
-          touch.drag = this._earthDrag(pagesEl);
-        } else if (across > 0.7) touch.mode = 'scroll';
+        if (across > 0.7) touch.mode = 'scroll';
         else touch.mode = 'day';
       }
       if (touch.mode === 'day') pick(e);
-      else if (touch.mode === 'page') touch.drag.move(dx);
       else {
         window.scrollBy({ top: touch.lastY - e.clientY, behavior: 'instant' });
         touch.lastY = e.clientY;
@@ -486,6 +494,5 @@ Object.assign(UI, {
     dial.setAttribute('aria-valuenow', String(state.sel + 1));
     dial.setAttribute('aria-valuetext', `${field('date').textContent}: ${polar || `Sunrise ${rise}, sunset ${set}, ${length} of daylight`}`);
     this._showDaylightSky();
-    this._syncEarthPageHeight();
   },
 });

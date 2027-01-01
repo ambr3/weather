@@ -8,9 +8,11 @@ const stored = (a) => a.Store.getData().savedPlaces;
 
 test('A place can be saved, reopened and removed', async () => {
   const a = boot();
-  assert.equal(a.shown('placesBtn'), false);
+  assert.equal(a.shown('placesBtn'), true);
+  assert.equal(a.shown('savedPlacesSection'), false);
   await a.load();
   assert.equal(a.shown('placesBtn'), true);
+  assert.equal(a.shown('savedPlacesSection'), true);
   a.$('placesBtn').fire('click');
   assert.equal(a.shown('savedPlaces'), true);
   assert.equal(add(a).textContent, '+ Save London');

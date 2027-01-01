@@ -201,6 +201,7 @@ Object.assign(UI, {
     container.innerHTML = `
       <div class="detail-grid">
         <div class="detail-box detail-box--conditions">
+          <h2 class="hourly-later__title">Details</h2>
           <div class="conditions-grid">
             ${conditionsGrid}
             ${aqiBlock}
@@ -317,35 +318,35 @@ Object.assign(UI, {
                aria-label="${dirDeg != null ? this._esc(`Wind from ${fromDir}, blowing toward ${toDir}`) : 'Wind direction not available'}">
             <defs>
               <linearGradient id="compassBezel" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#f6d3a4"/>
-                <stop offset="16%" stop-color="#b8753d"/>
-                <stop offset="32%" stop-color="#70401f"/>
-                <stop offset="48%" stop-color="#e8ac70"/>
-                <stop offset="62%" stop-color="#f4ce9e"/>
-                <stop offset="78%" stop-color="#9d5b2e"/>
-                <stop offset="100%" stop-color="#d99a5c"/>
+                <stop offset="0%" class="weather-compass__metal weather-compass__metal--hi"/>
+                <stop offset="16%" class="weather-compass__metal weather-compass__metal--mid"/>
+                <stop offset="32%" class="weather-compass__metal weather-compass__metal--lo"/>
+                <stop offset="48%" class="weather-compass__metal weather-compass__metal--glow"/>
+                <stop offset="62%" class="weather-compass__metal weather-compass__metal--hi"/>
+                <stop offset="78%" class="weather-compass__metal weather-compass__metal--mid"/>
+                <stop offset="100%" class="weather-compass__metal weather-compass__metal--glow"/>
               </linearGradient>
               <radialGradient id="compassPivot" cx="35%" cy="28%" r="75%">
-                <stop offset="0%" stop-color="#fff0d5"/>
-                <stop offset="35%" stop-color="#efb77c"/>
-                <stop offset="70%" stop-color="#c77c3d"/>
-                <stop offset="100%" stop-color="#70401f"/>
+                <stop offset="0%" class="weather-compass__metal weather-compass__metal--hi"/>
+                <stop offset="35%" class="weather-compass__metal weather-compass__metal--glow"/>
+                <stop offset="70%" class="weather-compass__metal weather-compass__metal--mid"/>
+                <stop offset="100%" class="weather-compass__metal weather-compass__metal--lo"/>
               </radialGradient>
             </defs>
-            <circle cx="50" cy="50" r="49.5" fill="none" stroke="#49301f" stroke-width="0.4"/>
+            <circle class="weather-compass__edge" cx="50" cy="50" r="49.5" fill="none" stroke-width="0.4"/>
             <path fill="url(#compassBezel)" fill-rule="evenodd" d="M50,0.7 A49.3,49.3 0 1 1 49.99,0.7 Z M50,4.3 A45.7,45.7 0 1 0 50.01,4.3 Z"/>
-            <path d="${knurling}" fill="none" stroke="#4b2c18" stroke-opacity="0.48" stroke-width="0.38"/>
-            <circle cx="50" cy="50" r="47.1" fill="none" stroke="#ffe2bb" stroke-opacity="0.65" stroke-width="0.3"/>
-            <circle cx="50" cy="50" r="46.5" fill="none" stroke="#5e3b23" stroke-width="0.4"/>
+            <path class="weather-compass__knurl" d="${knurling}" fill="none" stroke-opacity="0.48" stroke-width="0.38"/>
+            <circle class="weather-compass__rim" cx="50" cy="50" r="47.1" fill="none" stroke-opacity="0.65" stroke-width="0.3"/>
+            <circle class="weather-compass__edge" cx="50" cy="50" r="46.5" fill="none" stroke-width="0.4"/>
             ${ticks.join('')}
             ${trailMarks}
             ${arrow}
             ${cardinals}
             <polygon class="weather-compass__north" points="50,0.8 52.3,5.5 50,4.5 47.7,5.5"/>
             <circle cx="50" cy="50" r="4.4" fill="#000" opacity="0.22"/>
-            <circle cx="50" cy="49.7" r="3.9" fill="url(#compassPivot)" stroke="#75451f" stroke-width="0.4"/>
-            <circle cx="50" cy="49.7" r="2.3" fill="none" stroke="#fff0d5" stroke-opacity="0.6" stroke-width="0.35"/>
-            <circle cx="50" cy="49.7" r="1.05" fill="#5d371e"/>
+            <circle class="weather-compass__pivot" cx="50" cy="49.7" r="3.9" fill="url(#compassPivot)" stroke-width="0.4"/>
+            <circle class="weather-compass__pivot-ring" cx="50" cy="49.7" r="2.3" fill="none" stroke-opacity="0.6" stroke-width="0.35"/>
+            <circle class="weather-compass__pivot-dot" cx="50" cy="49.7" r="1.05"/>
           </svg>
         </div>
         ${safeToday ? `
